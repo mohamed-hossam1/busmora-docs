@@ -7,14 +7,14 @@
 
 1. Phase 1 and Phase 2 are fully feasible and committed within 16 weeks under the owner-confirmed, benchmarked 3×–5× AI-assisted execution model: 99 tasks, seven Epics, four people, zero scope reduction.
 2. The 1,950-hour traditional manual-effort baseline becomes 390–650 human developer hours. Additional DoD and human-review allowances bring the planning envelope to 577.4–877 hours, leaving capacity for repair and integration.
-3. Publishing uses Scrapling adaptive parsing and Playwright with clients' encrypted browser sessions, dashboard reauthentication and durable duplicate-prevention/read-back controls. All 57 active scenarios, including AC-30, are fully scheduled without a Meta API approval gate.
+3. Publishing uses **Composio Managed OAuth (`FACEBOOK_*` tools) exclusively**, with Temporal `PostReleaseWorkflow` holding scheduled Posts until the exact dispatch minute and single owner-supplied image support. Direct Meta App Review / Tester Mode and Scrapling/Playwright browser publishing are eliminated. All 57 active scenarios, including AC-30, are fully scheduled.
 4. Staging deployment, dogfooding, quality tuning and cumulative regression happen every week. Week 16 completes stabilization, polish and certification of the final repaired build.
 
 ## Problem, goals and phase outcomes
 
 BUSMORA helps an owner turn business context into useful marketing work, inspect its evidence, approve content and publish it under their control. The plan delivers the complete Phase 1/2 feature set with bilingual operation, data controls and truthful execution states.
 
-Phase 1 (Weeks 1–6) establishes delivery tooling, accounts, isolation, durable records, browser connection, model evaluation and retrieval. Its current increment is deployed and exercised every week. Phase 2 (Weeks 7–16) completes Director work, Brain governance and graph, Roadmap, research, documents, analysis, Scheduling, browser publishing, Settings and notifications, with continuous validation and final release certification.
+Phase 1 (Weeks 1–6) establishes delivery tooling, accounts, isolation, durable records, Composio Page connection, model evaluation and Hybrid Brain retrieval. Its current increment is deployed and exercised every week. Phase 2 (Weeks 7–16) completes Director work (`Orchestrator -> Director -> Specialists`, `SKILL.md`), Brain governance and React Flow `BrainGraph`, Roadmap (`AI Prefill` & inline `Ask Director`), research with fixed ceilings, documents, active `marketing-analyst` CSV/.xlsx analysis, Scheduling, Composio publishing, Settings (Arabic & English only), guarded Admin Web UI (`/admin/*`), and notifications, with continuous validation and final release certification.
 
 Later-phase products already excluded by the PRD remain outside this plan. No Phase 1 or Phase 2 feature is removed, swapped out or deferred.
 
@@ -38,9 +38,9 @@ Later-phase products already excluded by the PRD remain outside this plan. No Ph
 
 ## Architecture and alternatives
 
-The approved topology uses four repositories: `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Python workflow/publishing workers), and `busmora-docs` (documentation). The three code repositories produce four deployables (web, API, workers, AI) and eight process roles: web, api-http, api-activities, workers-workflows, workers-publish, ai-http, ai-agent and ai-crawl. Next.js calls the public NestJS API; Python Temporal workflows coordinate activities, and FastAPI remains internal AI/retrieval compute. NestJS is the sole domain writer. Only the publishing worker decrypts browser sessions and executes exact-version approved Posts through Scrapling/Playwright; the research crawler has no publishing credentials.
+The approved topology uses four repositories: `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Python workflow/publishing workers), and `busmora-docs` (documentation). The three code repositories produce four deployables (web, API, workers, AI) and eight process roles: web, api-http, api-activities, workers-workflows, workers-publish, ai-http, ai-agent and ai-crawl. Next.js calls the public NestJS API; Python Temporal workflows coordinate activities, and FastAPI remains internal AI/retrieval compute. NestJS is the sole domain writer. Only `workers-publish` decrypts Composio/OAuth credential envelopes and executes exact-version approved Posts via Composio (`FACEBOOK_*`) at the dispatch minute held by Temporal `PostReleaseWorkflow`; `ai-crawl` uses Scrapling exclusively for website crawling (`JSON-LD` + page content) and has no publishing credentials.
 
-Authority links: [System Architecture](../core/SYSTEM-ARCHITECTURE.md), [Backend Design](../core/BACKEND-TECHNICAL-DESIGN.md), [Frontend Design](../core/FRONTEND-TECHNICAL-DESIGN.md), [Design System](../core/DESIGN-SYSTEM.md). The [execution contract](./11-execution-contract.md#architecture-and-resolution-status) records the alternatives and current decision provenance, including the replacement of API-gated publishing.
+Authority links: [System Architecture](../core/SYSTEM-ARCHITECTURE.md), [Backend Design](../core/BACKEND-TECHNICAL-DESIGN.md), [Frontend Design](../core/FRONTEND-TECHNICAL-DESIGN.md), [Design System](../core/DESIGN-SYSTEM.md). The [execution contract](./11-execution-contract.md#architecture-and-resolution-status) records the alternatives and current decision provenance, including Composio Managed OAuth publishing.
 
 ## Definition of Done for every task
 
@@ -66,11 +66,12 @@ A capital-T **Task** is one product record of marketing work. A lowercase task o
 | Brain | Stored business knowledge with source, epistemic status and lifecycle |
 | Director | AI Marketing Director that responds to owner requests |
 | Candidate | Proposed knowledge awaiting owner confirmation |
-| Canvas | View of recorded activity for the selected conversation's Tasks |
-| Discovery / Roadmap | Saved planning questions / approved actionable marketing plan |
+| Canvas (`AgentCanvas`) | Clean structured side panel in Employee Chat (stages, thinking, sources, drafts + accessible event list) showing the selected conversation's Tasks |
+| `BrainGraph` | React Flow interactive graph of Business Brain entities and relationships |
+| Discovery / Roadmap | Saved planning questions (`AI Prefill` & inline `Ask Director`) / approved actionable marketing plan |
 | Deliverable / Post | A versioned document / social content managed in Scheduling |
-| Register | English, Egyptian Arabic, Gulf-oriented Arabic or Modern Standard Arabic |
-| Browser session | Encrypted owner-authorized authentication state isolated to a workspace |
+| Languages | **Arabic and English only** across UI, conversation, and generated content (`D-07`) |
+| Connected Account | Owner-authorized Facebook Page connected via **Composio Managed OAuth (`FACEBOOK_*`)** |
 | Authorization generation | Counter advanced on disconnect to invalidate earlier dispatch authority |
 | Planning zone / lateness allowance | Scheduling time zone / allowed delay before a Post must be held |
 | Two-slot admission | At most two running product Tasks per workspace; others wait |
@@ -89,10 +90,10 @@ FR/NFR/AC identifiers refer to the PRD. ADR/OD identifiers refer to the linked a
 | 64 primary plus 35 additional tasks | PASS — same task identifiers, owners and scheduled weeks |
 | AI-assisted capacity | PASS — owner-confirmed benchmarked 3×–5× throughput; full schedule validated |
 | Parallel delivery | PASS — domain/module isolation, schema ownership and automated PR linting are settled |
-| Publishing delivery | PASS — Scrapling/Playwright, encrypted sessions, dashboard recovery, fail-closed deduplication and verified read-back; no API-approval dependency |
+| Publishing delivery | PASS — Composio Managed OAuth (`FACEBOOK_*`), Temporal `PostReleaseWorkflow` dispatch hold, fail-closed deduplication and verified read-back; no Meta App Review or browser-automation dependency |
 | Epic sequencing and dependencies | PASS — earlier-week startup dependencies plus explicit same-week integration/certification handoffs |
 | Staging and value validation | PASS — every week from Week 1, with growing functionality and recorded feedback |
 | Quality and regression | PASS — per-change checks, weekly cumulative suites and final post-repair T98 certification |
 | Full requirements mapping | PASS — 57 FR, 9 NFR and 57 AC fully planned; retired IDs excluded |
-| Internal operations | PASS — accounts, keys and servers provisioned week-by-week; commercial setup and optional dialect feedback remain parallel |
+| Internal operations | PASS — accounts, keys and servers provisioned week-by-week; guarded Admin Web UI (`/admin/*`) handles promos/quotas; commercial setup and optional bilingual review remain parallel |
 | Release evidence | Required at execution — planning PASS is not a record of successful software tests |

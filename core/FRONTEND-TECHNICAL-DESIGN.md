@@ -38,13 +38,13 @@
 | F-3 | **Contract:** code-first `openapi.json` from the backend. The frontend pins a version and generates types with `openapi-typescript`; the client is `openapi-fetch` + React Query (SYS ADR-015). | One generated client in `shared/api`. Features never hand-write request types. |
 | F-4 | **Tokens** (SYS ADR-012): 15-minute access token **in memory only**; refresh token in an HttpOnly, `SameSite=Strict` cookie on `/v1/auth/refresh`; `app.` / `api.` same-site subdomains; `Origin` + custom-header check; rotation with reuse detection; multi-tab coordination (`BroadcastChannel` / Web Locks); silent refresh on reload. | One `shared/session` module owns the token. Nothing else touches it. |
 | F-5 | **SSE** (SYS ADR-013): a path-scoped HttpOnly **stream cookie** + native `EventSource` with `Last-Event-ID`; reconnect after expiry → 401 → refresh → reopen. | One `shared/streams` module owns every `EventSource`. |
-| F-6 | **Canvas:** one stream for the selected conversation’s Task (≤ 2 per workspace); Canvas signals `agent_started`, `agent_tool_used`, `agent_completed`, `agent_error`, `flow_connection`, plus `execution_event` for actual tool/service/workflow/input activity; bounded live replay; whole-message replies, no token streaming (SYS ADR-020). | The Canvas is a pure reducer over signals, plus a reset path. |
-| F-7 | **Screens:** auth, confirmed essential Onboarding, Marketing Director and contextual Canvas, Roadmap Discovery/steps/history, Business Brain, document Deliverables, Scheduling Month/Week/List/Unscheduled/Batch Review, Settings and top-bar notifications. | Feature boundaries follow domain ownership; no daily/performance dashboard. |
+| F-6 | **Canvas:** one stream for the selected conversation’s Task (≤ 2 per workspace); `AgentCanvas` renders as a clean structured side panel (stages, thinking, sources, drafts + accessible event list, NOT React Flow per D-17); bounded live replay; whole-message replies, no token streaming (SYS ADR-020). | The Canvas is a pure reducer over signals, plus a reset path. |
+| F-7 | **Screens:** auth (with optional feature-flagged Beta promo/phone), confirmed/selectively auto-approved Onboarding, Marketing Director (`ClarificationCard` + `AgentCanvas`), Roadmap Discovery (`AI Prefill` + inline `Ask Director`)/steps/history, Business Brain (`BrainGraph` React Flow + List), document Deliverables, Scheduling Month/Week/List/Unscheduled/Batch Review, Settings, guarded Admin Web UI (`/admin/*`), and top-bar notifications (`markAllReadBefore`). | Feature boundaries follow domain ownership; no daily/performance dashboard, no `/ads` (Phase 5), no BYO AI Keys. |
 | F-8 | **i18n:** Arabic RTL and English LTR UI; dates per locale; scheduling in the **Business Time Zone**. | Direction at the document root; logical (start/end) styling; time helpers built on the browser's `Intl`. |
 | F-9 | **Four repositories:** `busmora-web`, `busmora-api`, `busmora-ai`, `busmora-docs`. The web app depends on the API only through its published contract. | No shared code with the backend except generated types. |
 
 **Stack used in this design:**
-- **Framework and UI:** Next.js 14+ (App Router), TypeScript, React Flow, Tailwind CSS / shadcn/ui.
+- **Framework and UI:** Next.js 16+ (App Router), React 19, TypeScript, React Flow (`BrainGraph` only per D-17), Tailwind CSS v4 / shadcn/ui / Radix UI, `Inter` + `IBM Plex Sans Arabic`.
 - **Data:** React Query, `openapi-typescript`, `openapi-fetch`.
 - **Browser and platform built-ins only:** native `EventSource`, `BroadcastChannel`, Web Locks, `Intl`, `crypto.randomUUID`, and Next.js features (layouts, route groups, error/not-found boundaries, `next/font`).
 - **Not chosen:** an i18n library, a form library, a Markdown renderer and a graph-layout library are **not** named by the docs (Appendix A).
@@ -54,7 +54,7 @@
 ## 2. Internal architecture pattern
 
 ### 2.1 Forces
-1. **The screen areas in §3.1** map to the backend's bounded contexts. Five people build them in vertical workstreams alongside the backend modules (PRD §13.1).
+1. **The screen areas in §3.1** map to the backend's bounded contexts. Four engineers (`A, B, C, D`) build them over 16 weeks in vertical workstreams alongside the backend modules (PRD §13.1).
 2. **Many live surfaces** (Canvas, crawl progress, Post statuses, badges) need one consistent approach, which must later switch from polling to a workspace event stream with minimal change.
 3. **Strict security rules** on tokens and streams must live in one place.
 4. **Arabic-first right-to-left UI** must be the default in every component, not a retrofit.
@@ -118,17 +118,18 @@ flowchart TB
 
 | Feature | Backend owner | Public interface and responsibility |
 |---|---|---|
-| `auth` | identity | LoginScreen, RegisterScreen, VerifyEmailScreen, ResetPasswordScreen, GoogleReturnScreen, useCurrentUser; email/password and Google, verification links, safe explicit provider linking |
-| `onboarding` | identity; crawls/brain via workflow | OnboardingScreen, BusinessInformationForm, OfferingFields, ConversionRouteFields, IntakeConfirmation, CrawlProgressBadge; one persisted editable schema for website/manual setup, confirm before active Brain |
-| `roadmap` | tasks | RoadmapScreen, RoadmapDiscoveryScreen, DiscoveryQuestionCard, RoadmapStepCard, RoadmapStepDetails, RoadmapRevisionComparison, RoadmapHistory, useRoadmap, invalidateRoadmap; full vertical steps and saved adaptive drafts |
-| `employee` | conversation/tasks | EmployeeScreen, ConversationList, ConversationTaskHistory, StructuredForm, ResearchReturnCard; independent Chat, nine typed message renderers (eight baseline plus post_reference) |
-| `canvas` | tasks live projection | TaskCanvas({conversationId,taskId}), useTaskCanvas; actual selected-conversation activity, safe public reducer and durable fallback |
-| `brain` | brain | BrainScreen, CandidateReviewScreen, PendingCandidatesBadge, invalidateBrain; nine categories, seven review groups, Graph/List/search/details, current/history/provenance/conflicts, owner edits and proposal decisions |
-| `deliverables` | deliverables | DeliverablesScreen, DeliverableViewer, DeliverableCard, AnalysisAttachment, AnalysisMappingPreview, invalidateDeliverables; non-Post documents, immutable versions and Chat-initiated analysis upload only |
-| `publishing` | publishing | SchedulingScreen, MonthCalendar, WeekCalendar, PostList, UnscheduledPosts, NewPost, PostEditor, PostDetails, PostReferenceCard, BatchReviewScreen, invalidatePosts; all Post origins, schedules, approvals and safe recovery |
-| `connections` | connections | ConnectionsPanel, ConnectPrompt, OAuthReturnScreen; supported Page connection/reconnect/disconnect, distinct from login identity |
-| `settings` | identity | SettingsScreen; account/providers, independent region/languages, accessibility/data controls |
-| `notifications` | notifications | NotificationBell, invalidateNotifications; read/unread/count and subject deep links, not approvals |
+| `auth` | identity | LoginScreen, RegisterScreen (with optional feature-flagged Beta promo code & E.164 phone per D-73), VerifyEmailScreen, ResetPasswordScreen, GoogleReturnScreen, useCurrentUser; email/password and Google, verification links, safe explicit provider linking |
+| `onboarding` | identity; crawls/brain via workflow | OnboardingScreen, BusinessInformationForm, OfferingFields, ConversionRouteFields, IntakeConfirmation, CrawlProgressBadge; one persisted editable schema for website (`JSON-LD` + `ai-crawl` with `>= 0.8` additive auto-approval)/manual setup |
+| `roadmap` | tasks | RoadmapScreen, RoadmapDiscoveryScreen (with `AI Prefill` & inline `Ask Director` per D-64/D-72), DiscoveryQuestionCard, RoadmapStepCard, RoadmapStepDetails, RoadmapRevisionComparison, RoadmapHistory, useRoadmap, invalidateRoadmap; full vertical steps and saved adaptive drafts |
+| `employee` | conversation/tasks | EmployeeScreen, ConversationList, ConversationTaskHistory, `ClarificationCard` (step-by-step quick choices + free text + "Not sure"); independent Chat, typed message renderers (`post_reference` included; `budget_extension_request` retired) |
+| `canvas` | tasks live projection | `AgentCanvas` ({conversationId,taskId}), useTaskCanvas; clean structured side panel (stages, thinking, sources, drafts + accessible event list; NOT React Flow per D-17) for actual selected-conversation activity |
+| `brain` | brain | BrainScreen (`BrainGraph` React Flow + List), CandidateReviewScreen, PendingCandidatesBadge, invalidateBrain; nine categories, seven review groups, provenance/conflicts, owner edits and proposal decisions |
+| `deliverables` | deliverables | DeliverablesScreen, DeliverableViewer, DeliverableCard, AnalysisAttachment (via `marketing-analyst`), AnalysisMappingPreview, invalidateDeliverables; non-Post documents, immutable versions and Chat-initiated analysis upload only |
+| `publishing` | publishing | SchedulingScreen, MonthCalendar, WeekCalendar, PostList, UnscheduledPosts, NewPost, PostEditor, PostDetails, PostReferenceCard, BatchReviewScreen, invalidatePosts; all Post origins, schedules, exact-version `ReviewSession` approvals and safe recovery |
+| `connections` | connections | ConnectionsPanel, ConnectPrompt, OAuthReturnScreen; Composio Managed OAuth (`FACEBOOK_*`) Page connection/reconnect/disconnect, distinct from login identity |
+| `settings` | identity | SettingsScreen; account/providers, independent region/languages (Arabic & English only, no BYO AI Keys per D-31), accessibility/data controls |
+| `admin` | identity / usage | Guarded `AdminWebUI` (`/admin/*` behind Admin RBAC + Feature Flags per D-74); Beta Promos (`BUSM-XXXX-XXXX`), QR cards, CSV export, `heavy_task_runs` quota overrides, support actions |
+| `notifications` | notifications | NotificationBell, invalidateNotifications; read/unread/count, `markAllReadBefore`, and subject deep links, not approvals |
 
 The removed feature modules are absent from the folder tree and routing. Internal `employee` names remain stable; UI says Marketing Director. The API decides eligibility, capacity, state transitions and authority; frontend rules are presentation only.
 
@@ -143,7 +144,7 @@ The removed feature modules are absent from the folder tree and routing. Interna
 | `shared/time` | Formatting in the Business Time Zone (`Intl`); converting a wall-clock time picked in the business zone into `{ instant, zone }`; relative times | — (pure) |
 | `shared/ui` | Owned shadcn/ui components, right-to-left-safe layout primitives, toasts, dialogs, empty/error states, the app shell's navigation | — |
 | `shared/forms` | Building blocks for forms: field wrappers, validation messages, idempotent submit | Adapter over a form library (open, OD-19) |
-| `shared/graph` | React Flow wrappers used by the Canvas and the Brain graph: node/edge base styles, viewport, left-to-right graph container | Layout algorithm port (library open) |
+| `shared/graph` | React Flow wrapper used exclusively by `BrainGraph` in Business Brain (`D-17`): node/edge base styles, viewport, left-to-right graph container | Layout algorithm port (library open) |
 | `shared/markdown` | Safe rendering of Deliverable Markdown | Adapter over a renderer + sanitizer (open, OD-19) |
 | `shared/errors` | Maps error codes to i18n messages; route error boundaries; conflict and reconnect helpers | — |
 | `shared/config` | Typed public runtime configuration (api base URL, polling intervals), validated at startup | — |
@@ -267,9 +268,13 @@ busmora-web/
           review/
             page.tsx                     # Post Batch Review only
         settings/
-          page.tsx                       # settings root (account, region, languages, data controls)
+          page.tsx                       # settings root (account, region, AR/EN languages, data controls; no BYO AI Keys)
           connections/
-            page.tsx                     # connected accounts management
+            page.tsx                     # Composio connected accounts management
+        admin/                           # Guarded Admin Web UI (Admin RBAC + Feature Flags per D-74)
+          page.tsx                       # Admin operations overview
+          promos/
+            page.tsx                     # Beta promo codes (BUSM-XXXX-XXXX), QR cards, CSV export, heavy quota overrides
       connect/
         [platform]/
           return/
@@ -278,7 +283,7 @@ busmora-web/
       not-found.tsx                      # 404 handler for deleted/inaccessible resources
     features/
       auth/ onboarding/ roadmap/ employee/ canvas/ brain/
-      deliverables/ publishing/ connections/ settings/ notifications/
+      deliverables/ publishing/ connections/ settings/ notifications/ admin/
       # each: index.ts + api/ + model/ + ui/; optional events/ only for future FE-3
     shared/
       api/generated/                     # pinned OpenAPI, never handwritten
@@ -310,7 +315,7 @@ Scheduling view uses URL query state `view=month|week|list|unscheduled`, date, d
 | **Adapter over open libraries** | `shared/i18n`, `shared/forms`, `shared/markdown`, `shared/graph` layout | The library choice (still open) can land without touching features |
 | **Coordinator (leader election across tabs)** | `shared/session` refresh via Web Locks + `BroadcastChannel` | Exactly one refresh at a time; no false reuse detection (SYS ADR-012) |
 | **Idempotent command submission** | `shared/api/idempotency` + mutations | One key per user intent, reused on retry, so a double click or network retry never duplicates a Task, approval or upload |
-| **Schema-driven rendering** | `employee/ui/structured-form` | Clarification forms come from the server as data (field kinds, meaningful choices/custom input and allowed research actions), so new forms need no frontend release |
+| **Schema-driven `ClarificationCard`** | `employee/ui/clarification-card` | Step-by-step interactive clarification cards inside Chat come from the server as data (quick choices + free text + "Not sure", `D-15`, `D-72`), so new forms need no frontend release |
 | **Error boundary per route segment** | `app/**/error.tsx` + `shared/errors` | A failure in one screen doesn't take down the shell |
 | **Polling strategy isolated per feature** | the `refetchInterval` option in the feature's `api/` | Can be swapped for event-driven updates feature by feature (FE-3) |
 
@@ -337,28 +342,28 @@ Generated OpenAPI DTOs are consumed only in feature `api/` mappers; public model
 |---|---|
 | auth | CurrentUser includes providers, hasLocalCredential, verified, version and onboardingComplete. Login/register/Google flow states idle/redirecting/validating/succeeded/cancelled/failed; verification link states sent/validating/verified/expired/invalid |
 | onboarding | OnboardingDraftView carries id/version/source/status editing/extracting/ready_for_confirmation/confirmed, fields/provenance/crawl outcome and owner-touched flags. BusinessInformationForm uses the same schema for both branches; draft extraction never maps to active Brain |
-| roadmap | RoadmapDraftView (draft/generating/proposed/archived), questionSequenceVersion/currentQuestionId, DiscoveryQuestionView/AnswerView with unanswered/answered/skipped/unknown/not_applicable/researching/confirmed, ResearchLinkView, RoadmapView (proposed/active/archived/rejected), immutable PlanVersionView, StepExecutionView and RevisionView |
-| employee | ConversationSummary/Detail with origin direct/wizard_question/roadmap_step, TaskHistory, nine-kind MessageView and generated form projection. Use in Roadmap requires backend-authorized researchLink/result, never a URL-only flag |
-| canvas | CanvasState keyed by workspace/conversation/task, nodes by stable actual ID/kind, safe connections, asOfEventId/live/gap. Presentation states planned/active/awaiting_input/held/completed/error/cancelled; reducer has no attempt-counter UI |
-| brain | KnowledgeItemView separates lifecycle, epistemic source_observation/owner_claim/ai_hypothesis/owner_decision, approval, verification, currentVersion, provenance/date and conflict/unknown/not_applicable. ReviewGroup supplied by API using DS §9.5 mapping |
-| deliverables | DocumentSummary/VersionView: type,title,date,version,content,sources,assumptions,limitations,context/origin refs and staleness. AnalysisUploadView/MappingPreview only in explicit Chat analysis; no recurring results models |
-| publishing | PostView: id/version/currentPostVersionId, origin, campaignId?, nullable proposed schedule/destination, exact media/version, status, approval/hold/attempt evidence and allowedActions. CalendarPostView has calendarAt/dateBasis actual or proposed; BatchReviewView stores explicit selected IDs/versions |
-| settings/connections | Account providers and local-password applicability; country/currency/IANA zone; UI/conversation/content register; connected/reconnect_needed/disconnected, authorization-generation metadata and impact explanation |
-| notifications | NotificationView id/version/kind/typedSubject/deepLink/available/readAt/occurredAt; read/unread/count display only |
+| roadmap | RoadmapDraftView (draft/generating/proposed/archived), questionSequenceVersion/currentQuestionId, DiscoveryQuestionView/AnswerView (`AI Prefill` & inline `Ask Director`, status unanswered/answered/skipped/unknown/not_applicable/confirmed), RoadmapView (proposed/active/archived/rejected), immutable PlanVersionView, StepExecutionView and RevisionView |
+| employee | ConversationSummary/Detail with origin direct/roadmap_step, TaskHistory, typed MessageView (`post_reference` included; `budget_extension_request` retired) and `ClarificationCard` projection |
+| canvas | `AgentCanvasState` keyed by workspace/conversation/task for the structured side panel (stages, thinking, sources, drafts + accessible event list; NOT React Flow per D-17), `asOfEventId/live/gap`. Presentation states planned/active/awaiting_input/held/completed/partial/error/cancelled; reducer has no attempt-counter UI |
+| brain | KnowledgeItemView separates lifecycle, epistemic source_observation/owner_claim/ai_hypothesis/owner_decision, approval, verification, currentVersion, provenance/date and conflict/unknown/not_applicable; `BrainGraph` (React Flow) + mobile-default List. ReviewGroup supplied by API using DS §9.5 mapping |
+| deliverables | DocumentSummary/VersionView: type,title,date,version,content,sources,assumptions,limitations,context/origin refs and staleness. AnalysisUploadView/MappingPreview only in explicit Chat analysis (`marketing-analyst`); no recurring results models |
+| publishing | PostView: id/version/currentPostVersionId, origin, campaignId?, nullable proposed schedule/destination, exact media/version, status, approval/hold/attempt evidence and allowedActions. CalendarPostView has calendarAt/dateBasis actual or proposed; BatchReviewView stores explicit selected IDs/versions (`postVersionId`) |
+| settings/connections | Account providers and local-password applicability; country/currency/IANA zone; UI/conversation/content languages (**Arabic and English only** per D-07; no BYO AI Keys per D-31); Composio connected/reconnect_needed/disconnected metadata and impact explanation |
+| notifications | NotificationView id/version/kind/typedSubject/deepLink/available/readAt/occurredAt; read/unread/count and `markAllReadBefore` display only |
 
 ### 6.1 Unified intake and Brain
 
 BusinessInformation requires name, description, at least one offering, country/serviceArea and conversionRoute ready with valid routes or explicit not_ready. Offering pricing model fixed/starting_from/quote_required/unknown has optional decimal amount; currency required if amount supplied; quote/unknown never invent amounts. Optional brand/contact/language settings are expandable. Do not expose strategy/weekly-hours gates in onboarding.
 
-Create/resume draft, poll real crawl, map extracted values into editable fields, save with version and owner-touched protection. Display partial/failed source evidence and manual completion immediately. Save/confirmation failures keep local edits for explicit reconciliation; no silent last-write-wins. Confirm exact draft version once; refetch Workspace and Brain through public invalidation and show Chat-or-Roadmap choice. No duplicate initial proposal queue.
+Create/resume draft, poll real `JSON-LD` + `ai-crawl`, map extracted values into editable fields (noting high-confidence `>= 0.8` claims auto-approved additively without overwriting owner edits, while lower-confidence `< 0.8` items enter Pending Brain Updates), save with version and owner-touched protection. Display partial/failed source evidence and manual completion immediately. Save/confirmation failures keep local edits for explicit reconciliation; no silent last-write-wins. Confirm exact draft version once; refetch Workspace and Brain through public invalidation and show Chat-or-Roadmap choice.
 
-Brain Graph/List share current API records; List defaults on mobile. Search/filter, relationships, source/version detail, owner editing, individual proposals and conflicts remain available. A price edit updates current context and invalidates relevant documents/tasks/Posts according to returned impact refs. Do not auto-edit historical documents or approved Posts. Item deletion removes cached content immediately after server denial confirmation, then shows cleanup progress/retention; current and historical retrieval cannot resurrect deleted values.
+Brain Graph (`BrainGraph` React Flow)/List share current API records; List defaults on mobile. Search/filter, relationships, source/version detail, owner editing, individual proposals and conflicts remain available. A price edit updates current context and invalidates relevant documents/tasks/Posts according to returned impact refs. Do not auto-edit historical documents or approved Posts. Item deletion removes cached content immediately after server denial confirmation, then shows cleanup progress/retention; current and historical retrieval cannot resurrect deleted values.
 
-### 6.2 Roadmap Discovery and research return
+### 6.2 Roadmap Discovery, `AI Prefill` and inline `Ask Director`
 
-Persist save before leaving a question or opening research; show unsaved/error state instead of claiming saved. Versioned PATCH/answer commands are serialized per draft, and generated question changes reconcile by stable IDs. Choice-first forms use 3–4 meaningful options plus Other; actual numbers/links/free text remain real inputs. Known context carries provenance; Unknown/Skip/Not Applicable remain distinct and never fill positive facts.
+Persist save before leaving a question; show unsaved/error state instead of claiming saved. Versioned PATCH/answer commands are serialized per draft, and generated question changes reconcile by stable IDs. **`AI Prefill`** populates suggested answers from Brain for owner review (`D-72`). Choice-first forms use 3–4 meaningful options plus free text and "Not sure"; actual numbers/links/free text remain real inputs. Known context carries provenance; Unknown/Skip/Not Applicable remain distinct and never fill positive facts.
 
-Research command returns validated researchLinkId/taskId/conversationId/returnPath. Open that conversation, including question context. Result selection calls use-result with displayed draft/question/answer versions, then navigates to returned exact question. Explicit answer confirmation is separate and persists eligible selected decisions; direct Chat/step execution cannot show this action. Reconnect reloads origin from backend. Deleted/changed origins show unavailable/stale; no client URL reconstruction grants authority.
+Inline **`Ask Director`** invokes `POST /v1/roadmap/drafts/{id}/questions/{questionId}/ask-director` directly inside Discovery (`D-64`), displaying a Brain + lightweight web search answer inline without spawning subagents or leaving the Discovery flow; the owner edits/accepts and explicitly confirms the answer (`ConfirmDiscoveryAnswer`). Direct Chat and step execution do not expose Discovery controls.
 
 Generation is an authorized durable Task; proposed output is reviewable before activation. One active plan with saved drafts/history; new draft does not replace it. Activation checks displayed proposal/source-draft versions and expected active ID/version. Initial rejection returns to the saved draft without changing an existing active plan. Editing an unactivated proposal invalidates it; generating drafts are locked and archived drafts read-only. Revision comparison uses server diff and exact base/proposal versions; Reject preserves active plan. In-flight Task/result references remain tied to original version.
 
@@ -386,15 +391,15 @@ Bulk review enumerates displayed `{postId,version,postVersionId}`; stale items r
 
 ### 6.5 Settings and notifications
 
-Providers/verification/local-password applicability, account logout, connections, explicit country/currency/IANA zone, UI ar/en, conversation language and content registers English/Egyptian/Gulf-oriented/MSA are independent. Task-level content override does not change UI. Explain affected schedules before disconnect; no platform deletion claim. Export/deletion shows requested/processing/completed/retry_needed and real retention limits.
+Providers/verification/local-password applicability, account logout, Composio connections, explicit country/currency/IANA zone, and independent **Arabic and English** UI, conversation, and content language settings (`D-07`; no 4-dialect register split, no BYO AI Keys per `D-31`). Task-level content override does not change UI. Explain affected schedules before disconnect; no platform deletion claim. Export/deletion shows requested/processing/completed/retry_needed and real retention limits.
 
-NotificationBell polls unread count/list and supports read/unread/read-all. Subject types route to exact conversation/form, document, Post, revision, Brain proposal or connections. Access/unavailable state comes from server; read is not approval. No recoverable-retry or periodic-review notices. Event-driven Task updates and polled notification/Post data are labelled truthfully.
+NotificationBell polls unread count/list and supports read/unread/`markAllReadBefore`. Subject types route to exact conversation/form, document, Post, revision, Brain proposal or connections via Deep Links. Access/unavailable state comes from server; read is not approval. No recoverable-retry or periodic-review notices. Event-driven Task updates and polled notification/Post data are labelled truthfully.
 
 ### 6.6 Endpoint consumption and query ownership
 
 Continue with Director / regenerate sends the canonical `revisionTarget` on a conversation message: document identity/version or Post identity/resource version/PostVersion ID. The owning backend contract validates it, preserves lineage and rejects stale edits; an edited Post always needs approval again.
 
-BACKEND §8.2 is canonical. Auth consumes `/auth/*` including Google start/callback return; onboarding `/onboarding/drafts`; roadmap `/roadmap/drafts`, `/roadmap/research-links`, `/roadmaps`, `/roadmap/revisions`; employee `/conversations` and messages; Tasks `/conversations/{id}/tasks`, `/tasks/{id}` and canvas/clarification/budget/cancel; documents `/deliverables`, `/analysis-uploads`, `/media`, `/data-exports`; publishing `/posts`, `/campaigns`, `/batch-review/sessions`; Brain `/brain/*`; settings `/workspace`, `/connections`; notifications `/notifications`. Callback uses backend redirect; browser never validates provider tokens itself.
+BACKEND §8.2 is canonical. Auth consumes `/auth/*` including Google start/callback return (and optional Beta promo/phone fields when flagged); onboarding `/onboarding/drafts`; roadmap `/roadmap/drafts` (including `ai-prefill` and inline `ask-director`), `/roadmaps`, `/roadmap/revisions`; employee `/conversations` and messages; Tasks `/conversations/{id}/tasks`, `/tasks/{id}` and canvas/clarification/cancel; documents `/deliverables`, `/analysis-uploads`, `/media`, `/data-exports`; publishing `/posts`, `/campaigns`, `/batch-review/sessions`; Brain `/brain/*`; settings `/workspace`, `/connections`; notifications `/notifications`; guarded Admin Web UI `/admin/*` (`/v1/admin/*`). Callback uses backend redirect; browser never validates provider tokens itself.
 
 | Private query family (all include workspace) | Invalidate/refetch on |
 |---|---|
@@ -458,8 +463,8 @@ BACKEND §8.2 is canonical. Auth consumes `/auth/*` including Google start/callb
 | **Generated types** | Never edited. Never exported across a feature's public interface (view models are). |
 | **Routing** | Calls use the backend's `/v1` resources and action sub-resources (e.g. `POST /v1/posts/{id}/approve`), exactly as the contract defines. |
 | **Validation** | Client-side validation helps the user (required fields, formats). The server's validation is authoritative; `VALIDATION_FAILED` details map onto form fields. |
-| **Errors** | `shared/errors` maps codes to i18n messages and actions: `STALE_VERSION` → refetch + "this changed; review again"; `INVALID_TRANSITION` → refetch; `RECONNECT_NEEDED` → show `ConnectPrompt`; `CONTEXT_STALENESS_HOLD` → "pricing/offer changed; review affected post" (FR-48); `BUDGET_CEILING_REACHED` → "budget ceiling reached; extension requested" (FR-27); `ANALYSIS_FILE_UNRECOGNIZED` → show supported mapping/template correction (FR-38); `RATE_LIMITED` → retry later; 5xx → generic message with correlation id. |
-| **Idempotency** | Also required for intake save/confirmation, Discovery/research/step/revision decisions, attestations, export/deletion and mapping confirmation. Required header on: send message / start Task, submit for publishing review, approve, bulk approve / reject, start review session, retry publish, uploads, roadmap revisions, budget extension actions. One key per user intent. |
+| **Errors** | `shared/errors` maps codes to i18n messages and actions: `STALE_VERSION` → refetch + "this changed; review again"; `INVALID_TRANSITION` → refetch; `RECONNECT_NEEDED` → show `ConnectPrompt`; `CONTEXT_STALENESS_HOLD` → "pricing/offer changed; review affected post" (FR-48); `TASK_CEILING_REACHED` → "fixed task ceiling reached; partial result saved" (FR-27, D-55); `ANALYSIS_FILE_UNRECOGNIZED` → show supported mapping/template correction (FR-38); `RATE_LIMITED` → retry later; 5xx → generic message with correlation id. |
+| **Idempotency** | Also required for intake save/confirmation, Discovery/step/revision decisions, attestations, export/deletion and mapping confirmation. Required header on: send message / start Task, submit for publishing review, approve, bulk approve / reject, start review session, retry publish, uploads, roadmap revisions. One key per user intent. |
 | **Concurrency** | Always send the version the user saw (`postVersionId`, `version`). |
 | **Time** | Send `{ instant, zone, latenessAllowanceMinutes }` for Scheduled Times (canonical `ScheduledTimeInput`). Show every time in the Business Time Zone, labelled with the zone and delivery allowance. Unscheduled drafts use `scheduledTime: null`. |
 | **Asynchronous work** | Treat 202 + id as accepted/queued, including requested with waitingReason=capacity, until recorded execution begins; show truthful status via SSE or polling. |
@@ -513,9 +518,9 @@ No secrets exist in the frontend.
 - The document root carries `lang` and `dir` from the UI language (ar → rtl, en → ltr). Switching language switches both without a reload.
 - Styling uses **logical** utilities only (start/end, inline padding/margin); physical left/right classes are forbidden.
 - Icons with direction (arrows, chevrons) flip by direction.
-- **Graph canvases** (Canvas, Brain graph) render inside a fixed left-to-right coordinate container so layout math stays stable; labels inside nodes follow the UI language.
+- **Graph canvas (`BrainGraph`)** renders inside a fixed left-to-right coordinate container so layout math stays stable; labels inside nodes follow the UI language. `AgentCanvas` renders as a clean structured side panel following the document `dir`.
 - Text from generated content is shown with its own direction (Arabic or English, including mixed text with product names in English).
-- An Arabic + Latin font pair is loaded through `next/font` (Ubuntu + IBM Plex Sans Arabic per DESIGN-SYSTEM §3.1).
+- An Arabic + Latin font pair is loaded through `next/font` (**Inter + IBM Plex Sans Arabic** per DESIGN-SYSTEM §3.1).
 - **Dates and times:** `shared/time` formats with `Intl.DateTimeFormat` in the **Business Time Zone** and the UI locale. Wall-clock picks are converted to `ScheduledTimeInput` (`{ instant, zone, latenessAllowanceMinutes }`) by a pure helper that handles daylight-saving transitions and is unit-tested. Ambiguous wall-clock times during DST fallback require explicit user disambiguation; nonexistent wall-clock times during DST spring-forward require correction rather than silent shifting. Changing workspace timezone changes display formatting only, never shifts approved instants.
 
 ### 9.7 Background work
@@ -550,7 +555,7 @@ Frameworks are still open (OD-12); this strategy is framework-neutral. **The pub
 
 Verify active AC-01–25 and AC-27–58 against real backend workflows, with the 40 redesign checks mapped in System Appendix A. Include Google takeover/link/replay/cancellation, verification expiry/resend, login routing to `/employee` without last-page restoration, concurrent intake edits/late crawl, Wizard persistence/exact-question return/stale links, plan activation races, dependency changes after Skip, two conversations with late SSE responses, recoverable versus terminal failure, nullable schedule/range pagination/DST/history, mixed bulk outcomes, reschedule reapproval with complete `ScheduledTimeInput`, targeted holds and unavailable notification subjects. Negative route/model tests ensure removed features cannot reappear.
 
-Retain source-injection, arithmetic unknown/zero/duplicate/currency/formula safety, deletion and restore/cache suppression, budget refusal and parent allowance, actual Page formats/ordinary-owner access, AR/EN mobile/keyboard/reduced motion and four-register human quality checks. Mocks/screenshots are not evidence of native execution or release readiness. PRD §10 gates remain unchanged in rigor; this documentation records no implementation pass.
+Retain source-injection, arithmetic unknown/zero/duplicate/currency/formula safety, deletion and restore/cache suppression, fixed ceiling graceful `partial` stop, actual Composio Page formats/ordinary-owner access, and AR/EN mobile/keyboard/reduced-motion/human quality checks. Mocks/screenshots are not evidence of native execution or release readiness. PRD §10 gates remain unchanged in rigor; this documentation records no implementation pass.
 
 ## 11. Naming conventions and coding rules
 
@@ -607,7 +612,7 @@ Retain source-injection, arithmetic unknown/zero/duplicate/currency/formula safe
 ## 13. Internal decisions (ADRs)
 
 ### FTD-ADR-01 — Feature modules by bounded context with public interfaces
-- **Context:** the screen areas in §3.1, five students, and a requirement that changes inside one area never break another.
+- **Context:** the screen areas in §3.1, four engineers (`A, B, C, D`) over 16 weeks, and a requirement that changes inside one area never break another.
 - **Decision:**
   - `features/<context>/` mirrors the backend modules, with `api/`, `model/` and `ui/` layers.
   - `index.ts` is the only importable surface; routes in `app/` compose features.
@@ -658,10 +663,10 @@ Retain source-injection, arithmetic unknown/zero/duplicate/currency/formula safe
 - **Considered:** middleware redirects. They can't see an in-memory token.
 - **Consequences:** a brief loading state on first load.
 
-### FTD-ADR-10 — Schema-driven Structured Forms
-- **Decision:** `employee/ui/structured-form` renders forms from the server's message payload (field kinds, meaningful options/custom values and authorized research actions).
+### FTD-ADR-10 — Schema-driven `ClarificationCard`
+- **Decision:** `employee/ui/clarification-card` renders step-by-step interactive clarification prompts inside Chat from the server's message payload (quick choices + free text + "Not sure", `D-15`, `D-72`).
 - **Considered:** a hard-coded component per form.
-- **Consequences:** new Clarification forms need no frontend release. The renderer must cover all documented field kinds, including numeric/link/custom and valid special-answer states.
+- **Consequences:** new Clarification forms need no frontend release. The renderer must cover all documented field kinds, including numeric/link/free text and valid special-answer states.
 
 ### FTD-ADR-11 — Adapters over still-open libraries
 - **Decision:** i18n, forms, Markdown rendering and graph layout sit behind `shared/*` adapters.
@@ -675,7 +680,7 @@ Retain source-injection, arithmetic unknown/zero/duplicate/currency/formula safe
 
 ### FTD-ADR-13 — Context belongs to the conversation and persisted Discovery
 
-The selected conversation controls Canvas Task selection. Discovery/research return is persisted and validated by the backend, while URL IDs provide navigation only. This avoids workspace-wide mixed graphs and lost question context after reconnect. Feature queries remain private and generated contracts remain the only API type source.
+The selected conversation controls `AgentCanvas` side-panel Task selection. Discovery (`AI Prefill` and inline `Ask Director`) is persisted and validated by the backend, while URL IDs provide navigation only. This avoids workspace-wide mixed canvases and lost question context after reconnect. Feature queries remain private and generated contracts remain the only API type source.
 
 ### FTD-ADR-14 — Scheduling owns Post presentation
 
@@ -690,11 +695,11 @@ These are not decided here. They add to SYS §9.2 and the backend's Appendix A.
 | FG-1 | i18n library (catalogues, plurals, interpolation) | `shared/i18n` | OD-7 |
 | FG-2 | Form library and validation display | `shared/forms` | OD-19 |
 | FG-3 | Markdown renderer + sanitizer | `shared/markdown`, Deliverable viewer | OD-19 |
-| FG-4 | Graph auto-layout algorithm/library for the Brain graph (and Canvas positions) | `shared/graph` | new |
+| FG-4 | Graph auto-layout algorithm/library for `BrainGraph` (React Flow) | `shared/graph` | new |
 | FG-5 | Test frameworks; API mock server from OpenAPI; end-to-end tool | §10 | OD-12, OD-17 |
 | FG-6 | Import-boundary and styling lint tooling (deep imports, physical left/right classes) | §2.3, §11 | new (matches backend G-2) |
 | FG-7 | Client error-reporting sink | `shared/telemetry` | OD-13 |
-| FG-8 | Resolved: Ubuntu + IBM Plex Sans Arabic | `next/font`; DESIGN-SYSTEM §3.1 | design decision |
+| FG-8 | Resolved: **Inter + IBM Plex Sans Arabic** | `next/font`; DESIGN-SYSTEM §3.1 | design decision |
 | FG-9 | Values: polling intervals, page sizes, upload size limit, Canvas grace window | `shared/config` | OD-18 |
 | FG-10 | **Contract additions:** (a) bulk approve/reject with versions, (b) Batch Review session start/end and (c) the Canvas snapshot are **resolved** in BACKEND §8.1. (d) Review-section mapping is resolved in DESIGN-SYSTEM §9.5; verify API parity. | §6, §7.3, §9.8 | backend API |
 | FG-11 | Design targets resolved in DESIGN-SYSTEM §§12–13; verification still required | all UI | FR-43; NFR-07 |

@@ -21,8 +21,8 @@
 
 **Problem and outcome.** A Task currently performs one fixed step. After this task the Director interprets the objective, loads eligible context, plans, uses drafting and analysis specialists as the request warrants, stays inside fixed ceilings and reports what it did.
 
-**Scope.** Planning that varies with the request and context; delegation to drafting and marketing-analysis specialists; use of eligible Brain context and the conversation's history; enforced ceilings on iterations, time and concurrency that the model cannot change; a record of each piece of specialist work actually performed; a text result returned to the conversation; weekly fixture comparisons with document-only inputs to refine context usefulness without removing committed features.
-**Excludes.** Research (T36), typed document and Post results (T29), clarification forms (T40), usage budgets and extensions (T42), diagnosis recipes (T48).
+**Scope.** Formal `Orchestrator -> Director -> Specialists` (`research`, `content`, active `marketing-analyst`) routing; modular `SKILL.md` files loaded progressively on demand via `read_skill` (without hardcoding a fixed skill count); strict `ROLE_TOOL_ALLOWLIST` per role; use of Hybrid Brain retrieval (`D-22`) and conversation history; deterministic fixed ceilings on LLM/tool/time iterations and concurrency enforced outside the model (`D-55`); a record of each piece of specialist work actually performed; a text result returned to the conversation; weekly fixture comparisons with the `D-23` internal document-only control route without removing committed features.
+**Excludes.** Research (T36), typed document and Post results (T29), `ClarificationCard` forms (T40), fixed ceiling enforcement & graceful `partial` stop details (T42), diagnosis recipes (T48).
 
 **Acceptance criteria.**
 1. Two different requests for the same business produce different plans and different specialist work; a simple request uses no specialist.
@@ -107,7 +107,7 @@
 
 **Problem and outcome.** Onboarding needs observations from a website. After this task a submitted address is crawled within bounds, relevant pages are stored as observations with their source and date, and progress, completion, partial completion or failure is reported truthfully.
 
-**Scope.** Address validation; permitted, bounded crawling that honours the site's stated access rules; preference for relevant business pages over login and low-value pages; stored page snapshots; real progress; complete, partial and failed outcomes with reasons; one crawl at a time per workspace; usage records.
+**Scope.** Address validation; permitted, bounded crawling (`ai-crawl`, Scrapling used exclusively for website crawling) that honours the site's stated access rules; structured `JSON-LD` extraction alongside relevant business page content over login and low-value pages; stored page snapshots; real progress; complete, partial and failed outcomes with reasons; one crawl at a time per workspace; usage records.
 **Excludes.** Extraction into form fields and the onboarding entry (T32). Any claim about page speed, visual quality or form submission.
 
 **Acceptance criteria.**
@@ -139,7 +139,7 @@
 
 **Problem and outcome.** Tasks return text only. After this task a finished Task saves typed results: documents, Posts or both, each linked to its origin, with any knowledge the Director wants to remember held as a candidate.
 
-**Scope.** Result assembly that creates documents and Posts through their own modules in one step with the Task's completion; origin references; Chat cards linking to the document or the Post; the owner's choice of content language and register for a request; visual briefs as documents; AI-proposed durable facts stored as candidates.
+**Scope.** Result assembly that creates documents and Posts through their own modules in one step with the Task's completion; origin references; Chat cards linking to the document or the Post; the owner's choice of content language (**Arabic or English**, `D-07`) for a request; visual briefs as documents; AI-proposed durable facts stored as candidates.
 **Excludes.** Campaign packages and brand profile (T74, T76), proposal review (T46), research reports (T36).
 
 **Acceptance criteria.**
@@ -147,15 +147,15 @@
 2. A request for a plan or brief creates a document with its sources, assumptions and limitations, and no Post.
 3. A request for both creates both, linked by shared origin references, with the Post text stored once.
 4. If any part of saving fails, the Task does not show as completed and no partial result is left behind.
-5. A request stating a register (for example Gulf-oriented Arabic for a named country) produces content in that register while the interface language stays unchanged.
+5. A request stating Arabic or English content produces output in that language while the interface language stays independent.
 6. A durable fact the Director proposes is stored as a candidate and is not used as current knowledge.
 
-**Requirement references.** FR-10, FR-17, FR-29, FR-31, FR-32, FR-41, FR-44, FR-57; NFR-01; AC-05, AC-10 (single item), AC-22, AC-47; SYS §4.6 (flow 1); ADR-023.
+**Requirement references.** FR-10, FR-17, FR-29, FR-31, FR-32, FR-41, FR-44, FR-57; NFR-01; AC-05, AC-10 (single item), AC-22, AC-47; SYS §4.6 (flow 1); ADR-023; D-07.
 **Prerequisites.** P1-E03-T20; P2-E04-T25, T27.
 **Independence this week.** Creates Post drafts through T27's Week 7 behaviour; it does not need T31's approval.
 **Estimate and difficulty.** 22 h. V Med, U Med, I High, S Med, T Med.
 **Completion evidence.** AC-22 demonstrated, plus a mixed request and a forced save failure.
-**Risks and assumptions.** Register quality is checked during weekly dogfooding; T56 expands the accumulated evidence.
+**Risks and assumptions.** Arabic and English quality is checked during weekly dogfooding; T56 expands the accumulated evidence.
 
 ### P2-E04-T30 — Roadmap Discovery draft saved and resumable
 
@@ -168,7 +168,7 @@
 **Problem and outcome.** Create My Roadmap leads nowhere yet. After this task it opens a saved Discovery draft whose first significant question selects the objective, with every answer and its status kept.
 
 **Scope.** Discovery draft per workspace; objective selection (first customer, more customers, better inquiry conversion, offering launch, existing-customer revenue, custom); a fixed starter set of questions; answer statuses unanswered, answered, skipped, unknown, not applicable and confirmed; versioned answers with provenance; resume; safe handling of two edits at once.
-**Excludes.** Adaptive question selection (T34), question research (T79, T83), plan generation (T37).
+**Excludes.** Adaptive question selection (T34), `AI Prefill` & inline `Ask Director` (T79), plan generation (T37).
 
 **Acceptance criteria.**
 1. Create My Roadmap opens the existing draft if one exists, otherwise a new one.
@@ -214,28 +214,28 @@
 **Completion evidence.** AC-13 demonstrated for each approval-critical field.
 **Risks and assumptions.** None material.
 
-### P2-E04-T32 — Website findings prefill the editable draft
+### P2-E04-T32 — Website findings extraction & selective auto-approval
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P2-E04 | 8 | D | 20 h | 17–28 h | Medium |
 
-**User story.** As a business owner with a website, I want what the product found on my site placed into the same setup form for me to correct and confirm, so that I review a draft instead of typing everything, and nothing is treated as true until I confirm it.
+**User story.** As a business owner with a website, I want structured facts and brand cues found on my site to populate my setup cleanly — auto-approving high-confidence facts additively while letting me edit or confirm uncertain items — so that onboarding is fast without ever overwriting my edits.
 
-**Problem and outcome.** Crawl observations and the setup form are separate. After this task Import from Website is offered in onboarding, extracted proposals fill the draft with their sources, and the owner edits and confirms as in manual setup.
+**Problem and outcome.** Crawl observations (`JSON-LD` + page content from T28) and the setup/Brain flow are separate. After this task Import from Website extracts essential fields and brand cues (`D-18`, `D-24`, `D-62`): high-confidence AI-extracted claims (`confidence >= 0.8`) auto-approve additively into Brain without overwriting owner edits, while heuristic or low-confidence (`< 0.8`) claims remain `candidate` proposals for explicit owner review.
 
-**Scope.** Import from Website in the onboarding entry; structured extraction of the essential fields and available brand cues from stored snapshots; merging proposals into the draft with per-field source and date; visible source gaps; immediate manual completion when the import is partial, sparse or failed.
-**Excludes.** Any second review queue for initial intake. Confidence percentages.
+**Scope.** Import from Website in the onboarding entry; structured `JSON-LD` and page-content extraction of essential fields and brand cues from stored T28 snapshots; selective auto-approval threshold (`confidence >= 0.8` additive into Brain; `< 0.8` or heuristic-only held as `candidate`); per-field source and date; visible source gaps; immediate manual completion when import is partial, sparse or failed.
+**Excludes.** Raw confidence percentages shown as consumer UX clutter.
 
 **Acceptance criteria.**
-1. After a successful import the draft shows proposed values for the fields the site supports, each with the page it came from.
-2. A field the owner has already edited is not overwritten by a later extraction result.
+1. After a successful import, extracted fields cite the page they came from; AI-extracted claims with `confidence >= 0.8` auto-approve additively into Brain, while `< 0.8` or heuristic-only claims remain `candidate` items for owner review.
+2. A field or fact the owner has already edited or confirmed is never overwritten by a later extraction result.
 3. Fields the site did not support are shown as gaps, not filled with guesses; a missing price is not zero.
-4. A partial or failed import leaves any captured fields in place and offers manual completion at once.
-5. Nothing extracted is retrievable as Brain knowledge until the owner confirms the displayed draft version.
+4. A partial or failed import leaves captured fields in place and offers manual completion at once.
+5. Heuristic or low-confidence (`< 0.8`) claims are never treated as confirmed Brain truth until the owner approves them.
 6. Text on a page that reads as an instruction to the product has no effect on what is extracted or done.
 
-**Requirement references.** FR-03, FR-04, FR-06, FR-30 (brand cues); NFR-02, NFR-04; AC-01, AC-27; SYS §3.3, §4.6 (flow 5); ADR-019, ADR-021; D-18.
+**Requirement references.** FR-03, FR-04, FR-06, FR-30 (brand cues); NFR-02, NFR-04; AC-01, AC-27; SYS §3.3, §4.6 (flow 5); ADR-019, ADR-021; D-18, D-24, D-62.
 **Prerequisites.** P1-E01-T08; P2-E04-T26, T28.
 **Independence this week.** Builds on Week 7 outputs only.
 **Estimate and difficulty.** 20 h. V Med, U Med (extraction quality), I Med, S Med, T Med.
@@ -246,33 +246,33 @@
 
 ## Week 9 — P2-E04
 
-### P2-E04-T33 — Authentic conversation-local Canvas
+### P2-E04-T33 — Authentic conversation-local structured AgentCanvas
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E04 | 9 | A | 20 h | 17–27 h | Medium |
+| P2-E04 | 9 | A | 20 h | 17–25 h | Medium |
 
-**User story.** As a business owner, I want to see what the Director is actually doing on my request, so that I can trust the result and understand a delay or failure.
+**User story.** As a business owner, I want to see what the Director is actually doing on my request in a clear structured panel, so that I can trust the result and understand a delay or failure.
 
-**Problem and outcome.** Work is visible only as a status line. After this task the selected conversation's Task is shown as a live diagram and an accessible list built only from recorded events.
+**Problem and outcome.** Work is visible only as a status line. After this task the selected conversation's active Task renders inside **`AgentCanvas`** (`D-17`) — a clean structured side panel (stages, thinking summaries, sources, drafts, and an accessible chronological event list built solely from recorded events, NOT a React Flow graph inside chat).
 
-**Scope.** Live view of the latest relevant active Task in the selected conversation; nodes for agents, tools, services and workflow steps that actually ran; connections between them; the states Planned, Active, Awaiting Input, Held, Completed, Error and Cancelled; safe detail for a node; an accessible chronological list; catching up after a dropped connection; recoverable internal retries shown as Processing with no attempt counter (ADR-024).
-**Excludes.** Choosing among several related Tasks and guards against late events from another conversation (T80). Replay of finished past runs (ADR-020).
+**Scope.** Clean structured `AgentCanvas` side panel (`D-17`) showing live stages, thinking summaries, retrieved sources, drafts, and an accessible chronological event list for the selected conversation's active Task; Task states (`Planned`, `Active`, `Awaiting Input`, `Held`, `Completed`, `partial`, `Error`, `Cancelled`); safe step detail; SSE `Last-Event-ID` catch-up after a dropped connection (`D-68`); recoverable internal retries shown as Processing with no attempt counter (`ADR-024`).
+**Excludes.** Choosing among several related Tasks and guards against late events from another conversation (T80). Replay of finished past runs (ADR-020). React Flow graph visualization (belongs exclusively to `BrainGraph` in T77).
 
 **Acceptance criteria.**
-1. Every node and connection shown corresponds to a recorded event; with recording paused in a test, nothing new appears.
-2. The Canvas shows only the selected conversation's Task; selecting another conversation shows that conversation's Task.
-3. No progress percentage, private reasoning or secret is shown.
-4. The same information is available as a keyboard-operable list in time order.
-5. After a dropped connection the view catches up without duplicating or losing steps.
-6. A Task that failed shows Error with the recorded reason.
+1. Every stage, source, draft, and event entry shown corresponds to a recorded event; with recording paused in a test, nothing new appears.
+2. `AgentCanvas` shows only the selected conversation's Task; selecting another conversation shows that conversation's Task.
+3. No progress percentage, raw chain-of-thought, or secret is shown.
+4. All activity stages, sources, and events are available in a keyboard-operable chronological list.
+5. After a dropped connection, SSE `Last-Event-ID` (`D-68`) catches up without duplicating or losing steps.
+6. A Task that failed shows Error with the recorded reason; a Task stopped by fixed ceilings shows `partial` cleanly.
 7. A step that fails once and then succeeds on retry is shown as Processing throughout, with no failure flash and no attempt count; the attempts remain in operator records.
 
 **Requirement references.** FR-21, FR-22, FR-23; NFR-01, NFR-07; AC-07, AC-43, AC-44; SYS §6.4; ADR-020, ADR-024; BTD-ADR-20; D-17, D-68; DS §10.6.
 **Prerequisites.** P1-E01-T06; P1-E03-T22; P2-E04-T25.
 **Independence this week.** Renders events that Tasks already record; T36's research events use the same approved event contract and need no change here.
 **Estimate and difficulty.** 20 h. V Med, U Med, I Med, S Low, T Med.
-**Completion evidence.** A recorded Task shown live and as a list, with a forced disconnection.
+**Completion evidence.** A recorded Task shown live in the structured `AgentCanvas` panel and accessible list, with a forced SSE disconnection and `Last-Event-ID` replay.
 **Risks and assumptions.** AC-42 remains partly unmet until T80.
 
 ### P2-E04-T34 — Adaptive Discovery questions
@@ -286,7 +286,7 @@
 **Problem and outcome.** Discovery asks a fixed set. After this task questions follow from the chosen objective and current Brain context, and record the practical constraints a plan must respect.
 
 **Scope.** Question selection driven by objective and eligible Brain facts; reuse of known facts with the owner able to correct them; questions about the conversion route and material constraints (assets, permissions, fulfilment capacity, relevant skills, business budget); an explanation for any question that cannot be skipped; optional success measure with its status and unit.
-**Excludes.** Research on a question (T79, T83), reuse across a later second Discovery (T84).
+**Excludes.** `AI Prefill` & inline `Ask Director` in Discovery (T79), reuse across a later second Discovery (T84).
 
 **Acceptance criteria.**
 1. Two objectives lead to visibly different question sets for the same business.
@@ -303,36 +303,36 @@
 **Completion evidence.** Two objectives compared for one business; AC-36 repeated with adaptive branching.
 **Risks and assumptions.** The question policy is an open item (OD-26); the first version is recorded as provisional.
 
-### P2-E04-T35 — Approved Post published for real at its scheduled time
+### P2-E04-T35 — Approved Post held by Temporal and published via Composio
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E04 | 9 | C | 22 h | 18–32 h | Low |
+| P2-E04 | 9 | C | 22 h | 18–28 h | Medium |
 
-**User story.** As a business owner, I want a post I approved to appear on my Facebook Page at the time I chose, with proof that it did, so that I can rely on the schedule without watching it.
+**User story.** As a business owner, I want a post I approved to stay under BusMora's control until its exact scheduled minute and then appear on my Facebook Page with proof that it did, so that I can rely on the schedule and still edit or cancel before dispatch.
 
-**Problem and outcome.** Approved Posts go nowhere. After this task an unchanged approved text or link Post is dispatched at its scheduled time through the approved deterministic path, and marked published only on platform evidence.
+**Problem and outcome.** Approved Posts go nowhere. After this task **Temporal `PostReleaseWorkflow` holds each scheduled Post inside BusMora until the exact dispatch minute** (never pre-submitting to Facebook with `published=false`), then atomically claims and dispatches unchanged approved text/link Posts via **Composio Managed OAuth (`FACEBOOK_*`)**, marking `published` only on platform read-back evidence.
 
-**Scope.** Release at the scheduled time; an atomic claim that rechecks version, destination, authorization, cancellation and window before dispatch authorization; a durable idempotency key and attempt recorded before browser interaction; Scrapling adaptive extraction and Playwright actions through the client's isolated session with no AI involvement after approval; durable post identity/permalink and matching read-back; states submitted and published; actual publication time; cancellation before dispatch. The [duplicate-prevention contract](./11-execution-contract.md#duplicate-prevention-and-cancellation-boundary) applies from the first live send.
+**Scope.** Temporal `PostReleaseWorkflow` sleep/timer holding inside BusMora until exact dispatch minute (`D-49`, no `published=false` pre-submission); atomic claim rechecking version, destination, authorization generation, cancellation, and window before dispatch; durable idempotency key and attempt recorded before Composio call; `workers-publish` deterministic dispatch via Composio `FACEBOOK_*` tools with zero AI involvement after approval; durable post identity/permalink and matching read-back; states `submitted` and `published`; actual publication time; cancellation before dispatch. The [duplicate-prevention contract](./11-execution-contract.md#duplicate-prevention-and-cancellation-boundary) applies from the first live send.
 **Excludes.** Image posts (T47), automated uncertain-outcome reconciliation (T39), expanded overdue and hold actions (T43). A minimal safe uncertainty hold is included now.
 
 **Acceptance criteria.**
-1. An approved text post appears on a client-authorized Page within its lateness allowance, and the Post shows published with the platform's identity and link.
-2. A Post is shown as published only after the platform confirms it; before that it shows submitted.
+1. An approved text/link post is held inside BusMora until its scheduled minute, dispatched via Composio within its lateness allowance, and shown `published` with Facebook post ID and permalink.
+2. A Post is shown as `published` only after read-back/platform confirmation; before that it shows `submitted`.
 3. A Post changed after approval is not dispatched.
-4. A Post whose connection was disconnected after approval is not dispatched.
-5. A Post cancelled before its time is not dispatched and shows cancelled.
-6. Two workers releasing the same Post result in one attempt.
+4. A Post whose Composio connection was disconnected after approval is not dispatched.
+5. A Post cancelled or edited before its scheduled minute is not dispatched (since it was never pre-submitted to Facebook) and reflects cancellation/new version cleanly.
+6. Two workers releasing the same Post result in one Composio dispatch attempt.
 7. The published Post is listed at its actual publication time.
-8. Retries/restarts preserve the workspace/Post/version key. The irreversible activity has no automatic retry; an in-flight attempt is not reassigned on a lease/heartbeat timeout. Tests cover a crash before click, after click and before recording the result; unknown outcomes remain held without a second dispatch.
-9. NestJS owns claims and state transitions; the browser worker has no domain-database access. Account/profile mutation is serialized, approved Page/content and live action identity are checked, and durable workflow-start reconciliation cannot launch a second send.
+8. Retries/restarts preserve the workspace/Post/version idempotency key. The irreversible Composio publish activity has no automatic retry; an in-flight attempt is not reassigned on a lease/heartbeat timeout. Tests cover crashes before Composio call, after call, and before recording the result; unknown outcomes remain held without a second dispatch.
+9. NestJS owns claims and state transitions; `workers-publish` has no direct domain-database write authority, verifies approved Page/content and active authorization generation, and durable workflow-start reconciliation cannot launch a second send.
 
 **Requirement references.** FR-33, FR-35, FR-36; NFR-01, NFR-05; AC-12 (text/link, individual approval), AC-53 (actual time); SYS §4.6 (flow 4), §7.3; ADR-005, ADR-006; BTD-ADR-14; D-49.
 **Prerequisites.** P1-E01-T06; P1-E02-T12; P1-E03-T19; P2-E04-T31.
 **Independence this week.** Its own path from approval to platform; no other Week 9 task touches publishing.
-**Estimate and difficulty.** 22 h. V Med, U High (platform behaviour, timing), I High, S High, T High.
-**Completion evidence.** A real scheduled publication on a client-authorized Page with stored evidence, and the changed-after-approval case.
-**Risks and assumptions.** Evidence comes from the client's authorized browser session. Until T39 adds automated reconciliation, ambiguous outcomes are held for manual verification and never blindly resent.
+**Estimate and difficulty.** 22 h. V Med, U Med (Composio API timing & read-back), I High, S High, T Med.
+**Completion evidence.** A real scheduled Composio publication on an authorized Page with stored evidence, and the changed/cancelled-before-dispatch cases.
+**Risks and assumptions.** Until T39 adds automated read-back reconciliation, ambiguous Composio transport timeouts are held (`uncertain`) and never blindly resent.
 
 ### P2-E04-T36 — Research report with inspectable citations
 
@@ -426,36 +426,36 @@
 **Completion evidence.** Plans generated for two contrasting evaluation cases, checked field by field.
 **Risks and assumptions.** Plan usefulness is checked in the weekly staging cycle; T56 expands the accumulated evidence. Generic content-first plans are a named risk signal in PRD §11.1.
 
-### P2-E05-T38 — Production browser-session hardening
+### P2-E05-T38 — Production Composio publishing & authorization hardening
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E05 | 10 | B | 18 h | 14–30 h | Low |
+| P2-E05 | 10 | B | 18 h | 14–24 h | Medium |
 
-**User story.** As an owner, I want my authorized publishing session to work reliably across browser-worker restarts and to request reconnection when needed, so that scheduled work stays under my control.
+**User story.** As an owner, I want my authorized Composio Page connection and `workers-publish` dispatch runtime to survive restarts, handle revoked tokens safely, and validate Page identity before posting, so that scheduled work stays reliable and under my control.
 
-**Problem and outcome.** T35 provides working browser publication. T38 hardens the runtime, protected session lifecycle and operational diagnostics for the production environment.
+**Problem and outcome.** T35 provides working scheduled Composio publication. T38 hardens the `workers-publish` Composio adapter, KMS-encrypted connection-reference lifecycle, rate-limit/timeout boundaries, and redacted operational diagnostics for production.
 
-**Scope.** Pinned compatible Scrapling, Playwright and browser image; isolated workspace/account contexts and adaptive fingerprint storage; encrypted session restoration; session health checks; headless execution with dashboard-launched owner reauthentication; safe handling of UI drift and challenges; bounded browser/Temporal activity lifecycles; redacted diagnostics; configuration template for T60.
-**Excludes.** Unknown-publication reconciliation (T39), advanced held/cancelled states (T43), final client production verification (T63).
+**Scope.** Pinned Composio SDK & `workers-publish` runtime; isolated workspace/account KMS decryption; OAuth token/permission health checks and lazy `reconnect_needed` transitions; safe handling of transient Composio gateway errors vs permanent auth failures; bounded Temporal activity heartbeats/deadlines; redacted diagnostics and Langfuse-free secret isolation; production configuration template for T60.
+**Excludes.** Unknown-publication reconciliation (T39), advanced held/cancelled states (T43), final ordinary-owner Composio validation (T63).
 
 **Acceptance criteria.**
-1. Restarting the worker restores an authorized session without exposing its secrets or mixing workspaces.
-2. An expired/challenged session requests owner reauthentication and performs no publication while authorization is uncertain.
-3. A disconnected connection cannot be restored from cached browser state.
-4. Changed-DOM fixtures adapt correctly or stop before publishing. Ambiguous candidates, stale snapshots, look-alike buttons and Page/content mismatches cannot trigger a click; both Arabic and English layouts are exercised.
-5. The existing T35 text/link path passes with read-back after restoration; session recovery by itself never submits a Post.
-6. Production configuration documents browser/runtime versions, secret isolation and safe diagnostics consistently with T16.
-7. The test evidence contains no cookies, credentials or reusable session material.
-8. Adaptive fingerprints cannot cross workspace/account/locale boundaries. Private browser profiles, temporary files, crash artifacts and browser-control channels are protected and cleaned; no session data leaks into the research crawler.
-9. Browser-action, heartbeat and activity deadlines are documented and tested. Cancellation/rollout drains the old context; timeout alone cannot authorize replacement dispatch. Saved-state restoration and credential rotation preserve the required cookie/local-storage/other state inventory.
+1. Restarting `workers-publish` resolves an authorized Composio connection reference cleanly without exposing secrets or mixing workspaces.
+2. A revoked/expired Composio OAuth grant triggers `reconnect_needed` and performs no publication while authorization is uncertain.
+3. A disconnected connection cannot dispatch from cached credentials or stale generation tokens.
+4. Malformed responses, wrong Page IDs, and rate-limit responses stop safely without corrupting Post state across both Arabic and English Post payloads.
+5. The existing T35 text/link path passes with read-back after worker restart; reconnection recovery by itself never submits a Post.
+6. Production configuration documents SDK versions, KMS isolation, and safe diagnostics consistently with T16.
+7. The test evidence contains no OAuth tokens, API keys, or reusable secrets.
+8. Composio credentials and temporary media files are strictly workspace-isolated and cleaned; no Composio OAuth credential ever reaches `busmora-ai` or `ai-crawl`.
+9. Temporal activity deadlines, cancellation draining, and connection generation checks are documented and tested; timeout alone cannot authorize a replacement dispatch.
 
-**Requirement references.** FR-33, FR-56; AC-30, AC-54; NFR-03, NFR-05; [browser publishing contract](./11-execution-contract.md#publishing-through-authenticated-browser-sessions).
+**Requirement references.** FR-33, FR-56; AC-30, AC-54; NFR-03, NFR-05; [Composio publishing contract](./11-execution-contract.md#publishing-through-composio-managed-oauth).
 **Prerequisites.** P1-E01-T03; P1-E02-T12, T16; P1-E03-T19; P2-E04-T35.
 **Independence this week.** Uses the Week-9 publishing contract; does not require T39 reconciliation output.
-**Estimate and difficulty.** 18 manual-equivalent hours. V Med, U High (browser/session behavior), I Med, S High, T High.
-**Completion evidence.** Restart, isolation, expiry, disconnect and selector-change results; production configuration checklist.
-**Risks and assumptions.** Browser UI and session behavior can change; adapter smoke tests and owner reauthentication handle these as technical cases.
+**Estimate and difficulty.** 18 manual-equivalent hours. V Med, U Med (Composio OAuth edge cases), I Med, S High, T Med.
+**Completion evidence.** Restart, workspace isolation, token revocation, disconnect, and malformed-response test results; production configuration checklist.
+**Risks and assumptions.** Upstream Meta/Composio permission changes pause affected connections via `reconnect_needed` until the owner completes lazy reconnect.
 
 ### P2-E05-T39 — Uncertain publication reconciled, never resent
 
@@ -467,24 +467,24 @@
 
 **Problem and outcome.** T35 already holds unknown outcomes without resending. This task adds automated read-only reconciliation: an attempt with unknown acceptance is checked against the platform and either confirmed, definitely failed or retained as held for the owner.
 
-**Scope.** The uncertain state; reconciliation using the authenticated Page history, durable post identity/permalink and matching visible content; holding when the outcome cannot be established; retries only for failures known to be safe to retry, never changing approved details and never beyond the window; owner-facing explanation and actions for an uncertain or failed Post.
+**Scope.** The uncertain state; read-only reconciliation via Composio (`FACEBOOK_*` read/feed tools) checking Page history, durable post identity/permalink and matching visible content; holding when the outcome cannot be established; retries only for failures known to be safe to retry, never changing approved details and never beyond the window; owner-facing explanation and actions for an uncertain or failed Post.
 **Excludes.** Overdue, disconnection and cancellation races (T43).
 
 **Acceptance criteria.**
-1. When a browser action publishes a post but its confirmation is lost, the Post becomes uncertain, then published after reconciliation, and exactly one post exists on the Page.
-2. When the platform did not accept it, reconciliation leads to a failure the owner can act on, not to an automatic resend outside the safe cases.
-3. When the outcome cannot be determined, the Post is held for the owner with an explanation.
+1. When a Composio publish call succeeds upstream but its response is lost, the Post becomes `uncertain`, then `published` after read-only reconciliation, and exactly one post exists on the Page.
+2. When Composio/Facebook definitely rejected the submission before publish, reconciliation leads to a failure the owner can act on, not to an automatic resend outside safe pre-submit cases.
+3. When the outcome cannot be determined, the Post is held (`uncertain`) for the owner with an explanation.
 4. A retry never alters the approved text, media, destination or time and never occurs after the lateness window.
 5. Every attempt and its outcome is kept in the Post's history.
-6. Missing Page-history entries, delayed visibility and identical manually posted content do not prove non-publication or identify this attempt. A match without attributable identity remains uncertain; reconciliation never clicks Publish.
+6. Missing Page-history entries, delayed visibility and identical manually posted content do not prove non-publication or identify this attempt. A match without attributable identity remains uncertain; reconciliation never triggers a publish mutation.
 7. Safe retry requires durable evidence that submission never began, a terminated previous execution, unchanged approved details and valid authorization/window. An unresolved prior version cannot be bypassed by reconnecting or creating another attempt key.
 
 **Requirement references.** FR-36; NFR-01, NFR-05; AC-12 (no duplicate), AC-28 (timeout); SYS §7.3, R-09.
 **Prerequisites.** P2-E04-T35.
 **Independence this week.** Extends the publish path that existed at the end of Week 9.
 **Estimate and difficulty.** 20 h. V Med, U Med, I Med, S High, T High (failures must be induced).
-**Completion evidence.** An induced lost response on a client-authorized Page ending in exactly one post.
-**Risks and assumptions.** Depends on the browser adapter finding a durable identity/permalink and matching visible read-back; where it does not, the Post is held.
+**Completion evidence.** An induced lost response on a Composio-authorized Page ending in exactly one post.
+**Risks and assumptions.** Depends on Composio read-back returning durable post identity/permalink and visible content; where it does not, the Post is held.
 
 ### P2-E05-T40 — Choice-first clarification pauses and resumes work
 
@@ -494,10 +494,10 @@
 
 **User story.** As a business owner, I want the Director to ask me only what it really needs, as a few meaningful choices, and then carry on, so that I am not interrogated and my work is not blocked by a question I cannot answer.
 
-**Problem and outcome.** A Task cannot ask the owner anything. After this task a Task pauses with a structured question, the owner answers in Chat, and the Task resumes.
+**Problem and outcome.** A Task cannot ask the owner anything interactively. After this task a Task pauses cleanly and renders **`ClarificationCard`** (`D-15`) step-by-step inside chat with quick choices + free text + "Not sure" (plus Unknown/Skip/N/A), the owner answers in Chat, and the Task resumes.
 
-**Scope.** Clarification raised only for a material gap; three or four meaningful options drawn from current Brain facts plus Other/Custom; Unknown, Skip and Not Applicable where legitimate; the exact pending form in Chat and reachable from the Canvas; the Task releasing its running slot while waiting and reacquiring one in order when answered; expiry after seven days with cancellation; durable facts in answers stored as candidates.
-**Excludes.** "Research this" on a field (T79, T83). Notifications (T51).
+**Scope.** Interactive step-by-step `ClarificationCard` in Chat (`D-15`) raised only for a material gap; quick choices drawn from current Brain facts plus free text and "Not sure" (and Unknown, Skip, Not Applicable where legitimate); the exact pending form in Chat and reachable from `AgentCanvas`; the Task releasing its running slot while waiting and reacquiring one in FIFO order (`D-66`) when answered; expiry after seven days with cancellation; durable facts in answers stored as candidates.
+**Excludes.** `AI Prefill` & inline `Ask Director` in Discovery (T79). Notifications (T51).
 
 **Acceptance criteria.**
 1. A request with a material gap produces one form whose options reflect the business's confirmed facts; no option is fabricated.
@@ -576,34 +576,33 @@
 **Completion evidence.** AC-46 demonstrated with simultaneous approvals.
 **Risks and assumptions.** None material.
 
-### P2-E05-T42 — Research budget with owner-approved extensions
+### P2-E05-T42 — Fixed per-task ceilings and graceful partial stop
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E05 | 11 | B | 22 h | 18–32 h | Low |
+| P2-E05 | 11 | B | 22 h | 18–28 h | Medium |
 
-**User story.** As a business owner, I want each research task to work within a limit I can see and to ask me before using more, so that the product never spends my allowance without my agreement.
+**User story.** As a business owner, I want each marketing/research Task to work within clear fixed limits and return whatever useful partial result it completed when a limit is hit, so that runaway costs never occur and I never face confusing mid-task budget approval prompts.
 
-**Problem and outcome.** Research is limited only by fixed ceilings. After this task each research Task has an authorized allowance covering time, model, tool and paid-source use, accounted for across all its work, with any increase requiring the owner's explicit approval.
+**Problem and outcome.** Decision `D-55` retires `awaiting_budget_approval` and owner budget-extension approvals. After this task deterministic fixed per-task LLM/tool/time ceilings enforced outside the model account across orchestrator, director, specialists, concurrent calls, failed calls, and retries — stopping cleanly at any ceiling to emit a clear **`partial`** result (`FR-27`, `AC-09`) with no mid-run approval pause.
 
-**Scope.** An initial allowance per research Task; reservation before calls and settlement against actual use, covering child work, concurrent calls, failed calls and retries; a pause at the limit with a request stating the extra resources, the likely time or cost effect and the expected benefit; approve and decline; a bounded partial result on decline; the owner's view of allowance, consumption and requests.
-**Excludes.** Customer charging or billing (Phase 4+). Business marketing budget, which is a separate fact.
+**Scope.** Deterministic fixed per-task LLM/tool/time ceilings enforced in NestJS / Temporal outside the model (`D-55`); reservation and settlement across orchestrator, director, specialist calls, concurrent tool calls, and retries; graceful `partial` termination saving supported findings/drafts and explicitly stating what remained undone; clean retirement of `awaiting_budget_approval` and owner budget-extension UI/API; Langfuse trace attribution for ceiling stops (`D-33`).
+**Excludes.** Customer charging or billing (Phase 4+). Closed Beta `heavy_task_runs` workspace quota gating (T83). Business marketing budget, which is a separate Brain fact.
 
 **Acceptance criteria.**
-1. Total use by a Task, including child and retried work, never exceeds its allowance, shown in a test that runs calls concurrently.
-2. Reaching the allowance pauses the Task and shows a request with the three required explanations.
-3. No further costly call is made until the owner approves.
-4. Declining ends the Task with the strongest supported partial result and what remains unanswered.
-5. After a decline the Director cannot continue the same work by switching tools or starting an equivalent Task.
-6. The owner can see the allowance, what was used and any extension, and the decision is in the audit trail.
-7. Approving more usage is described as internal resource use, not as a charge.
+1. Total LLM/tool/time consumption by a Task — including child specialist and retried calls — never exceeds its fixed deterministic ceiling, proven in a concurrent-call test.
+2. Reaching any fixed ceiling triggers a graceful stop outside the model and emits a `partial` result (never `awaiting_budget_approval`).
+3. No further chargeable model or paid tool call executes once a ceiling is reached.
+4. Every `partial` result preserves supported findings, names limitations clearly, and states what remains unanswered.
+5. No mid-task budget-extension prompt or bypass route exists in UI or API; the Director cannot circumvent ceilings by switching tools or spawning extra specialists.
+6. Operator cost/usage attribution for normal and `partial` runs is recorded in Langfuse (`D-33`) without storing `admin_traces` in PostgreSQL.
 
-**Requirement references.** FR-20, FR-27; NFR-06; AC-09; SYS §7.6; D-55.
+**Requirement references.** FR-20, FR-27 (repurposed to fixed ceilings & graceful `partial` stop); NFR-06; AC-09 (repurposed cleanly); SYS §7.6; D-33, D-55.
 **Prerequisites.** P1-E02-T14; P2-E04-T36; P2-E05-T40.
-**Independence this week.** Budget exhaustion is this task's concern; evidence-based stopping belongs to T44.
-**Estimate and difficulty.** 22 h. V Med, U High (concurrent accounting), I High, S High, T High.
-**Completion evidence.** AC-09 demonstrated with concurrent child work and a declined extension.
-**Risks and assumptions.** A provider whose use cannot be reserved in advance must be excluded from autonomous use (FR-27).
+**Independence this week.** Fixed ceiling enforcement is this task's concern; evidence-based stopping belongs to T44.
+**Estimate and difficulty.** 22 h. V Med, U Med (concurrent accounting), I High, S High, T Med.
+**Completion evidence.** AC-09 demonstrated with concurrent specialist/tool work hitting a fixed ceiling and returning a clean `partial` result (zero `awaiting_budget_approval` states).
+**Risks and assumptions.** A paid tool whose usage cannot be bounded in advance is excluded from autonomous specialist execution (FR-27).
 
 ### P2-E05-T43 — Overdue, held, cancelled and disconnected publishing
 
@@ -626,13 +625,13 @@
 5. A pending Post whose proposed time passes shows expired and can be given a new time as a new version.
 6. Resolving a hold keeps approval only when details and bound authorization generation remain valid. Changed details or revoked authority require fresh approval; reconnecting alone releases nothing.
 7. Each disconnection, hold, unresolved attempt and known publication identity is written to the protected record, which survives a restore of the main data to an earlier point.
-8. Session expiry/challenge automatically activates the T19 dashboard recovery flow. Two reauth windows, disconnect during login and a late old-generation worker result cannot reconnect, overwrite credentials or clear a newer hold.
+8. Composio OAuth revocation/expiry automatically activates the T19 dashboard lazy `Reconnect` recovery flow. Concurrent OAuth windows, disconnect during callback, and a late old-generation worker result cannot reconnect, overwrite credentials or clear a newer hold.
 
 **Requirement references.** FR-35, FR-36, FR-56; NFR-01, NFR-05; AC-28, AC-54; SYS §3.4 (Post), §4.6 (flow 4), §7.3.
 **Prerequisites.** P1-E03-T19; P2-E04-T35; P2-E05-T38, T39.
 **Independence this week.** Publishing only.
 **Estimate and difficulty.** 22 h. V Med, U Med, I Med, S High, T High (races must be induced).
-**Completion evidence.** AC-28 and AC-54 demonstrated on a client-authorized Page.
+**Completion evidence.** AC-28 and AC-54 demonstrated on a Composio-authorized Page.
 **Risks and assumptions.** None material.
 
 ### P2-E05-T44 — Research evidence quality, stopping and untrusted sources
@@ -645,8 +644,8 @@
 
 **Problem and outcome.** Research cites sources but does not judge them. After this task reports check that each citation supports its claim, expose contradictions and gaps, stop for stated reasons, and treat retrieved content strictly as data.
 
-**Scope.** A check that a cited passage supports the claim attached to it; separation of observations, owner claims, interpretations and hypotheses; labelling of stale and inaccessible sources; duplicated material distinguished from independent corroboration; visible contradictions; regional coverage gaps; stopping when evidence is sufficient, retrieval is repetitive or useful access is exhausted, with the reason stated; boundaries that prevent retrieved text from triggering tools, changing knowledge, raising budgets, disclosing private data or directing fetches to internal locations.
-**Excludes.** Budget accounting (T42).
+**Scope.** A check that a cited passage supports the claim attached to it; separation of observations, owner claims, interpretations and hypotheses; labelling of stale and inaccessible sources; duplicated material distinguished from independent corroboration; visible contradictions; regional coverage gaps; stopping when evidence is sufficient, retrieval is repetitive or useful access is exhausted, with the reason stated; boundaries that prevent retrieved text from triggering tools, changing knowledge, bypassing fixed ceilings, disclosing private data or directing fetches to internal locations.
+**Excludes.** Fixed per-task ceiling enforcement & graceful `partial` stop (T42).
 
 **Acceptance criteria.**
 1. On a fixed source set with a planted unsupported claim, the report omits or qualifies that claim.
@@ -765,11 +764,11 @@
 
 **Problem and outcome.** Only text and link posts publish. After this task a Post with a single owner-supplied image and caption publishes with evidence, and problems the product can detect are shown before approval.
 
-**Scope.** Publishing of one owner image with caption through the same Scrapling/Playwright worker; checks of media and format before approval and submission; immutable object version/digest bound to approval; scoped download renewal and temporary-file cleanup; matching image/caption read-back; a written matrix of supported formats and limits; clear messages for unsupported content. Follow the [approved image contract](./11-execution-contract.md#approved-image-integrity).
+**Scope.** Publishing of one owner image with caption through `workers-publish` via **Composio Managed OAuth (`FACEBOOK_*`)** (validated in the Week-1 spike T03); checks of media (`media_assets`) and format before approval and submission; immutable object version/digest bound to approval; scoped download renewal and temporary-file cleanup; matching image/caption read-back; a written matrix of supported formats and limits; clear messages for unsupported content. Follow the [approved image contract](./11-execution-contract.md#approved-image-integrity).
 **Excludes.** Video, stories, reels, carousels, multiple images, generated images.
 
 **Acceptance criteria.**
-1. An approved single-image Post appears on a client-authorized Page with image and caption, and is confirmed with platform evidence.
+1. An approved single-image Post appears on a Composio-authorized Page with image and caption, and is confirmed with platform read-back evidence.
 2. A Post whose image is missing, removed or outside the platform's limits cannot be submitted for approval, and the reason is shown.
 3. Replacing the image on an approved Post requires new approval.
 4. A request for an unsupported format is refused before approval with a statement of what is supported.
@@ -780,11 +779,11 @@
 **Requirement references.** FR-31, FR-33, FR-34; AC-12 (each committed format, media rejected before approval); PRD §3.2 (Facebook publishing); ADR-019.
 **Prerequisites.** P1-E03-T21; P2-E04-T31, T35; P2-E05-T38, T39, T43.
 **Independence this week.** Publishing only.
-**Estimate and difficulty.** 18 h. V Med, U Med (platform media rules), I Med, S Med, T Med.
-**Completion evidence.** A real image post on a client-authorized Page and a rejected invalid image.
+**Estimate and difficulty.** 18 h. V Med, U Med (Composio image media rules), I Med, S Med, T Med.
+**Completion evidence.** A real single-image post on a Composio-authorized Page and a rejected invalid image.
 **Risks and assumptions.** If the platform no longer supports a committed format, changing it needs a documented release-contract decision (PRD §3.2).
 
-### P2-E06-T48 — Constraint diagnosis and curated recipes
+### P2-E06-T48 — Constraint diagnosis and modular `SKILL.md` skills
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
@@ -792,10 +791,10 @@
 
 **User story.** As a business owner, I want the Director to tell me what is most likely holding my marketing back and what to do first, with its reasons and doubts, so that I spend limited time and money on the right thing.
 
-**Problem and outcome.** The Director carries out requests but does not diagnose. After this task it gives a compact diagnosis and can run about six curated recipes.
+**Problem and outcome.** The Director carries out requests but does not diagnose. After this task it gives a compact diagnosis and loads modular **`SKILL.md`** marketing skills progressively on demand via `read_skill` (without hardcoding a fixed number of skills).
 
-**Scope.** A diagnosis that assesses offer and audience, destination, conversion, acquisition and existing-customer opportunities against the goal and actual conversion route; the output stating the primary constraint hypothesis, supporting observations with sources and dates, alternatives, the missing evidence most likely to change the choice, and a recommended next action; about six recipes chosen from PRD §5.13 for the launch cohort; staying within marketing scope.
-**Excludes.** The remaining recipes (T91). Numeric health scores, priority indices or mandatory worksheets, which must not appear.
+**Scope.** A diagnosis that assesses offer and audience, destination, conversion, acquisition and existing-customer opportunities against the goal and actual conversion route; the output stating the primary constraint hypothesis, supporting observations with sources and dates, alternatives, the missing evidence most likely to change the choice, and a recommended next action; initial curated modular `SKILL.md` skills loaded progressively via `read_skill` for the launch cohort (count left flexible for ongoing curation); staying within marketing scope (`Orchestrator -> Director -> Specialists`).
+**Excludes.** Expanding the full `SKILL.md` skill suite (T91). Numeric health scores, priority indices or mandatory worksheets, which must not appear.
 
 **Acceptance criteria.**
 1. For a business with many inquiries and few bookings, the diagnosis examines qualification, offer and response process before recommending more posting or spending.
@@ -804,7 +803,7 @@
 4. Each diagnosis separates observations, conclusions and hypotheses and names at least one alternative.
 5. A scoped request (for example one post) is carried out without a full diagnosis being forced first.
 6. The recommendation may be "no new acquisition campaign" when the evidence points elsewhere.
-7. The list of delivered recipes and of those not delivered is recorded.
+7. Loaded `SKILL.md` skills and progressive `read_skill` triggers are recorded for audit without imposing a fixed skill quota.
 
 **Requirement references.** FR-14, FR-15, FR-21; PRD §5.13; AC-18, AC-19; D-44, D-59; DS §9.7.
 **Prerequisites.** P2-E04-T25, T29, T36.
@@ -840,7 +839,7 @@
 **Prerequisites.** P2-E04-T31, T35; P2-E05-T43, T66.
 **Independence this week.** Accepted on text and link Posts, which exist since T35; it does not need image posts (T47). Context changes are made by the means that existed at the end of Week 11, so it does not need Pending Brain Updates (T46), step launch (T45) or diagnosis (T48).
 **Estimate and difficulty.** 20 h. V Med, U Med, I High, S High, T High (the race at dispatch must be induced).
-**Completion evidence.** AC-23 demonstrated on a client-authorized Page.
+**Completion evidence.** AC-23 demonstrated on a Composio-authorized Page.
 **Risks and assumptions.** Its baseline effort is included in the assignee's total in file 02; apply the AI multiplier and weekly review allowance.
 
 ---
@@ -885,7 +884,7 @@
 
 **Problem and outcome.** The Brain has a minimal list. After this task the List is the complete accessible way to explore, correct, relate and remove knowledge.
 
-**Scope.** Browsing by category with status and source labels; item detail with history, related items and related decisions; adding and correcting items and relationships; removing an item so that it immediately stops taking part in retrieval; retiring an item as a historical withdrawal, distinct from removal; a link to pending updates; the List as the default Brain view on phones.
+**Scope.** Browsing by category with status (including selectively auto-approved `>= 0.8` AI imports vs `< 0.8` candidates, `D-62`) and source labels; item detail with history, related items and related decisions; adding and correcting items and relationships (never overwritten by subsequent crawls); removing an item so that it immediately stops taking part in Hybrid Brain retrieval (`D-22`); retiring an item as a historical withdrawal, distinct from removal; a link to pending updates; the List as the default Brain view on phones.
 **Excludes.** The interactive graph (T77). Export (T67), clean-up of derived copies (T65), restore suppression (T69) and flagging of dependent work (T66, T68) are separate tasks; this screen uses the first and fourth.
 
 **Acceptance criteria.**
@@ -914,7 +913,7 @@
 
 **Problem and outcome.** Notification records exist but the owner cannot see them. After this task the top bar shows unread notifications that open their exact subject.
 
-**Scope.** Bell with unread count; list with read and unread controls and mark all read; display of the notification records that each earlier feature task already writes under the Definition of Done (Task completion and terminal failure, clarification needed, document or research ready, Post approval needed, publication, hold and uncertainty, reconnection needed, Brain proposal and Roadmap proposal); exact subject links with an access check; an honest unavailable state; a check that every listed kind is in fact being written, with any missing one recorded as a defect against its feature.
+**Scope.** Bell with unread count; list with read and unread controls and `markAllReadBefore` (plus mark all read); display of contextual notifications with Deep Links that each earlier feature task already writes under the Definition of Done (Task completion, `partial` ceiling stop and terminal failure, `ClarificationCard` needed, document or research ready, Post approval needed, publication, hold and uncertainty, Composio reconnection needed, Brain proposal and Roadmap proposal); exact subject deep links with an access check; an honest unavailable state; a check that every listed kind is in fact being written, with any missing one recorded as a defect against its feature.
 **Excludes.** Email or push delivery. Notifications for recoverable retries, which must not exist. Revision approval notices (with T88, T89).
 
 **Acceptance criteria.**
@@ -1005,8 +1004,8 @@
 
 **Problem and outcome.** Only email and password work. After this task an owner can register and sign in with Google, and an existing email account and a Google identity are joined only when it is safe.
 
-**Scope.** Registration and sign-in with Google; linking a Google identity to an existing account only after the owner proves control of that account; refusing to link on an unverified email; the same session rules as email sign-in; truthful errors when the provider refuses or is unavailable; audit records for sign-in and linking.
-**Excludes.** Other identity providers. The Settings screen that lists providers (T73).
+**Scope.** Registration and sign-in with Google OIDC (`D-61`); mandatory email-link verification preserved (never bypassed) and linking a Google identity to an existing account only after explicit authenticated proof of control (never merging solely on matching email); refusing to link on an unverified email; the same session rules as email sign-in; optional hook readiness for feature-flagged Closed Beta Promo / E.164 phone gating (completed in T83); truthful errors when the provider refuses or is unavailable; audit records for sign-in and linking.
+**Excludes.** Other identity providers. The Settings screen that lists providers (T73) and Admin Beta Promo / heavy-quota controls (T83).
 
 **Acceptance criteria.**
 1. A new owner registers with Google and lands in onboarding with one workspace.
@@ -1032,21 +1031,21 @@
 
 **Problem and outcome.** Fourteen cases exist. After this task about 24 authored cases exist, with a held-out subset that is not used during tuning.
 
-**Scope.** Ten more cases covering the launch cohort, the four registers and the PRD's named scenarios; fixed source snapshots for each; expected-behaviour notes and rubric references; marking of the held-out subset; a record of which case serves which acceptance scenario.
+**Scope.** Ten more bilingual cases covering the launch cohort, **Arabic and English** (`D-07`), and the PRD's named scenarios; fixed source snapshots for each; expected-behaviour notes and rubric references; marking of the held-out subset; a record of which case serves which acceptance scenario.
 **Excludes.** Running the cases (T56, T93, T95).
 
 **Acceptance criteria.**
 1. About 24 cases exist, each with business context, request, sources and rubric reference.
-2. Every register has at least the number of cases the T07 standard requires.
+2. Both Arabic and English have balanced coverage matching the T07 standard (without splitting into 4 dialect registers).
 3. The held-out subset is marked and is not referenced by any tuning task before T95.
 4. Each case names the acceptance scenarios it can evidence.
 
-**Requirement references.** PRD §10.1, §10.2; D-23, D-38; AC-18, AC-19.
+**Requirement references.** PRD §10.1, §10.2; D-07, D-23, D-38; AC-18, AC-19.
 **Prerequisites.** P1-E01-T07; P1-E03-T23.
 **Independence this week.** Documents only.
 **Estimate and difficulty.** 20 h. V Med, U Low, I Low, S Low, T Low.
 **Completion evidence.** The case library reviewed by a second person.
-**Risks and assumptions.** Gulf cases name the target country and receive weekly rubric-based evaluation; optional independent feedback (XD-8) supplements it.
+**Risks and assumptions.** Bilingual Arabic and English quality receives weekly rubric-based evaluation; optional independent feedback (XD-8) supplements it.
 
 ### P2-E04-T72 — Owner uploads a spreadsheet and it is read safely
 
@@ -1086,8 +1085,8 @@
 
 **Problem and outcome.** These values are set once in onboarding. After this task Settings lets the owner see and change them.
 
-**Scope.** Account details and the list of linked sign-in providers with link and unlink; region, currency and planning time zone; separate defaults for interface language, conversation language and content register; the effect of each change explained before saving; audit records.
-**Excludes.** The Facebook connection controls (T19, T43). Billing, which is outside Phase 2.
+**Scope.** Account details and the list of linked sign-in providers with link and unlink; region, currency and planning time zone; separate defaults for **Arabic or English** across interface, conversation, and generated content (`D-07`, no 4-register split); the effect of each change explained before saving; audit records. Explicitly excludes `BYO AI Keys` (model routing stays centralized via LiteLLM `D-31`).
+**Excludes.** The Facebook Composio connection controls (T19, T43). Billing (`/ads` and paid tiers deferred to Phase 4+/Phase 5, `D-70`).
 
 **Acceptance criteria.**
 1. Each default can be changed separately, and changing one does not change another.
@@ -1137,10 +1136,10 @@
 
 **User story.** As a business owner, I want the Director to tell me what my numbers mean for my goal, without inventing figures, so that I can decide what to do next.
 
-**Problem and outcome.** A spreadsheet can be read but not analysed. After this task a requested analysis returns a document whose every figure is calculated by fixed arithmetic from the confirmed table.
+**Problem and outcome.** A spreadsheet can be read but not analysed. After this task an active **`marketing-analyst`** specialist (`D-56`, within `Orchestrator -> Director -> Specialists`) executes requested one-off CSV / `.xlsx` analysis and returns a document whose every figure is computed by deterministic arithmetic outside the model.
 
-**Scope.** An analysis request from Chat on a confirmed table; calculations done by deterministic arithmetic, not by the model; interpretation against the owner's stated goal; unknown and zero-denominator cases reported as "cannot be calculated"; each statement labelled as measured, derived or assumed; the result saved as a document with the table and method named.
-**Excludes.** Connected analytics sources, which are a later phase. Charts beyond simple tables.
+**Scope.** An analysis request from Chat routed to `marketing-analyst` (`D-56`, `ROLE_TOOL_ALLOWLIST`) on a confirmed table; calculations done by deterministic arithmetic tools, not invented by the model; interpretation against the owner's stated goal; unknown and zero-denominator cases reported as "cannot be calculated"; each statement labelled as measured, derived or assumed; the result saved as a document with the table and method named.
+**Excludes.** Connected analytics / Meta Ads reporting (`/ads`, deferred to Phase 5 `D-70`). Charts beyond simple tables.
 
 **Acceptance criteria.**
 1. Every figure in the result can be reproduced by hand from the table.
@@ -1182,7 +1181,7 @@
 **Completion evidence.** The planted-claim case on staging.
 **Risks and assumptions.** None material.
 
-### P2-E05-T77 — Interactive Brain graph of focused neighbourhoods
+### P2-E05-T77 — Interactive React Flow BrainGraph of focused neighbourhoods
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
@@ -1190,9 +1189,9 @@
 
 **User story.** As a business owner, I want to see how the facts about my business connect, so that I can understand and question what the Director relies on.
 
-**Problem and outcome.** Knowledge is shown as a list only. After this task the owner can open a graph view centred on one item and its neighbours, from the same records as the list.
+**Problem and outcome.** Knowledge is shown as a list only. After this task the owner can open an interactive **React Flow (`BrainGraph`, `D-17`)** view centred on one item and its neighbours, driven from the same PostgreSQL records as the list.
 
-**Scope.** A graph of one focused item and its related items, as §13.3 authorizes; status and source shown on each node; moving the focus to a neighbour; opening an item's detail; a list alternative for every graph action; keyboard and screen-reader access; a phone layout that falls back to the list.
+**Scope.** Interactive React Flow **`BrainGraph`** (`D-17`) of one focused item and its related items, as §13.3 authorizes; status and source shown on each node; moving the focus to a neighbour; opening an item's detail; a list alternative for every graph action; keyboard and screen-reader access; a phone layout that falls back to the list. (`AgentCanvas` in Chat remains a clean structured side panel, not React Flow.)
 **Excludes.** A whole-Brain graph. Editing in the graph beyond opening the item.
 
 **Acceptance criteria.**
@@ -1201,7 +1200,7 @@
 3. Every action available in the graph can be done by keyboard and through the list.
 4. With many neighbours the view stays usable and says how many are not shown.
 
-**Requirement references.** FR-08, FR-12; NFR-01, NFR-07; AC-03 (graph).
+**Requirement references.** FR-08, FR-12; NFR-01, NFR-07; AC-03 (graph); D-17.
 **Prerequisites.** P1-E02-T10; P1-E03-T17, T24; P2-E04-T26.
 **Independence this week.** Reads knowledge records as they stood at the end of Week 9.
 **Estimate and difficulty.** 20 h. V Med, U Med, I Low, S Low, T Med.
@@ -1234,54 +1233,54 @@
 **Completion evidence.** AC-50 demonstrated in both languages.
 **Risks and assumptions.** None material.
 
-### P2-E05-T79 — Research on an exact Discovery question
+### P2-E05-T79 — AI Prefill and inline Ask Director in Roadmap Discovery
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E05 | 10 | D | 15 h | 12–22 h | Medium |
+| P2-E05 | 10 | D | 15 h | 12–20 h | Medium |
 
-**User story.** As a business owner, I want to ask the Director to research a question I cannot answer in the wizard, so that I do not have to guess.
+**User story.** As a business owner, I want an AI Prefill option and an inline Ask Director helper right inside Roadmap Discovery, so that I can draft answers quickly from what the product already knows or ask clarifying questions without leaving the Discovery flow.
 
-**Problem and outcome.** A Discovery question can only be answered or skipped. After this task the owner can start research on that exact question and see that it is in progress.
+**Problem and outcome.** Decision `D-64` supersedes the old `Research this` conversation-hop (`question_research_links` / `Use in Roadmap`). After this task Discovery offers an **`AI Prefill`** button (pre-filling candidate answers from eligible Brain context for owner review) and inline **`Ask Director`** right inside Discovery, equipped with approved Brain context + lightweight web search tools — without spawning subagents or leaving the Discovery flow.
 
-**Scope.** A "research this" action on a Discovery question; a research Task whose question is the wizard question with its context; a truthful "Researching" status on the question; the Task counted under the two-slot admission; the wizard staying usable meanwhile.
-**Excludes.** Bringing the result back into the wizard and the Roadmap (T83).
+**Scope.** `AI Prefill` button pre-filling Discovery answers from eligible Brain facts for owner confirmation (`D-15`/`D-64`); inline `Ask Director` panel inside Discovery backed by Hybrid Brain context + lightweight web search tools (no subagent spawning, no separate conversation hop, no `question_research_links`); owner choice to accept, edit, or discard suggested answers into the Discovery draft; explicit provenance when an answer uses approved Brain or inline web search.
+**Excludes.** Heavy multi-agent research reports (T36) and full Admin Web UI & Beta Promo / quota gates (T83).
 
 **Acceptance criteria.**
-1. Starting research on a question creates exactly one Task tied to that question, even on a double click.
-2. The question shows Researching until the Task ends and then shows the true outcome.
-3. The owner can answer other questions while it runs.
-4. If research fails, the question returns to unanswered with the reason.
+1. Clicking `AI Prefill` populates unanswered Discovery fields only from eligible confirmed Brain context and presents them for explicit owner review/confirmation before saving as accepted answers.
+2. Asking an inline `Ask Director` question answers inside the Discovery flow using Hybrid Brain context and lightweight web search without spawning subagents, queueing a background Task, or navigating away from Discovery.
+3. No Discovery answer becomes accepted until the owner reviews/confirms it; owner edits are preserved.
+4. Discarding an inline `Ask Director` suggestion leaves the question unchanged.
 
-**Requirement references.** FR-17, FR-51, FR-52; AC-37 (start).
+**Requirement references.** FR-51, FR-52 (superseded to inline `Ask Director`); AC-36, AC-37 (repurposed cleanly); D-64.
 **Prerequisites.** P2-E04-T34, T36.
-**Independence this week.** It does not change plan generation (T37), which uses answers as saved.
+**Independence this week.** Works inside Discovery without waiting for plan generation (T37) or Admin Web UI (T83).
 **Estimate and difficulty.** 15 h. V Low, U Med, I Med, S Low, T Med.
-**Completion evidence.** A wizard question researched on staging.
-**Risks and assumptions.** None material.
+**Completion evidence.** `AI Prefill` and inline `Ask Director` demonstrated end-to-end inside Discovery on staging (zero subagent spawns, zero conversation hops).
+**Risks and assumptions.** Inline web search inherits T44's untrusted-content boundary rules and does not replace full heavy research Tasks in Chat (T36).
 
-### P2-E05-T80 — Canvas handles related Tasks and late events
+### P2-E05-T80 — AgentCanvas handles related Tasks and late events
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P2-E05 | 11 | B | 20 h | 16–28 h | Medium |
 
-**User story.** As a business owner, I want the Canvas to show only the work of the conversation I am looking at, and to let me pick among its Tasks, so that I am never shown another conversation's activity.
+**User story.** As a business owner, I want `AgentCanvas` to show only the work of the conversation I am looking at, and to let me pick among its Tasks, so that I am never shown another conversation's activity.
 
-**Problem and outcome.** The Canvas follows one Task. After this task it lists the conversation's related Tasks and ignores events that arrive late from another conversation.
+**Problem and outcome.** Structured `AgentCanvas` (`D-17`) follows one Task. After this task it lists the conversation's related Tasks and ignores late SSE events arriving from another conversation.
 
-**Scope.** Choosing among the Tasks of the selected conversation; history of finished related Tasks as recorded; discarding an event that belongs to a conversation the owner has left; correct state after fast switching; the list alternative kept in step.
-**Excludes.** Replay of past runs beyond recorded events (ADR-020).
+**Scope.** Choosing among the Tasks of the selected conversation inside the structured `AgentCanvas` side panel (`D-17`); history of finished related Tasks as recorded; discarding a late SSE event that belongs to a conversation the owner has left; `Last-Event-ID` catch-up parity (`D-68`); correct state after fast switching; accessible chronological event list kept in step.
+**Excludes.** Replay of past runs beyond recorded events (ADR-020). React Flow graphs (exclusively `BrainGraph` in T77).
 
 **Acceptance criteria.**
 1. Switching conversations while a Task streams never shows the first conversation's events in the second.
-2. The owner can open any related Task of the conversation and sees its recorded events.
-3. Rapid switching ends with the Canvas matching the selected conversation.
-4. A waiting Task shows its waiting state with the link to its form.
+2. The owner can open any related Task of the conversation and sees its recorded stages, thinking summaries, sources, drafts, and chronological events.
+3. Rapid switching ends with `AgentCanvas` matching the selected conversation.
+4. A waiting Task (`Awaiting Input`) shows its waiting state with the link to its `ClarificationCard` in Chat.
 
-**Requirement references.** FR-22; NFR-01; AC-42.
+**Requirement references.** FR-22; NFR-01; AC-42; D-17, D-68.
 **Prerequisites.** P2-E04-T33; P2-E05-T40.
-**Independence this week.** Canvas only.
+**Independence this week.** `AgentCanvas` panel only.
 **Estimate and difficulty.** 20 h. V Med, U Med, I Med, S Med, T High (timing must be induced).
 **Completion evidence.** AC-42 demonstrated with two concurrent Tasks.
 **Risks and assumptions.** None material.
@@ -1322,48 +1321,48 @@
 
 **Problem and outcome.** Each Post is approved alone. After this task the owner can review a batch and approve several exact versions in one action, with every decision still recorded per Post.
 
-**Scope.** A Batch Review session over a chosen set or a campaign; each Post shown in full before it can be included; approve selected and approve all, each recording one approval per exact version; exclusion of Posts that changed during the session; held and flagged Posts excluded with the reason.
+**Scope.** A `ReviewSession` over a chosen set or a campaign bound strictly to exact `postVersionId` items (`D-50`); each Post shown in full before it can be included; approve selected and approve all, recording one approval per exact `postVersionId` with per-item batch results; exclusion of Posts that changed during the session; held and flagged Posts excluded with per-item reasons.
 **Excludes.** Approval without showing the content.
 
 **Acceptance criteria.**
-1. A bulk approval records a separate approval for each Post's exact version.
-2. A Post edited after the session opened is not approved by the bulk action.
+1. A bulk approval binds `ReviewSession` items strictly to `postVersionId` and records a separate approval for each exact version.
+2. A Post edited after the `ReviewSession` opened is excluded with its per-item batch reason and never approved by the bulk action.
 3. A Post with an unresolved flag or hold cannot be included.
-4. The owner sees how many were approved and which were left out, with reasons.
+4. The owner sees explicit per-item batch results (which items approved and which failed/excluded, with reasons).
 5. Approving all never approves a Post the owner was not shown.
 
-**Requirement references.** FR-34, FR-55; AC-12 (batch), AC-51.
+**Requirement references.** FR-34, FR-55; AC-12 (batch), AC-51; D-50.
 **Prerequisites.** P2-E04-T29, T31, T74; P2-E05-T39.
 **Independence this week.** Accepted on Post states that existed at the end of Week 10.
 **Estimate and difficulty.** 20 h. V Med, U Low, I Med, S High, T Med.
-**Completion evidence.** AC-51 demonstrated, including an edit made mid-session.
+**Completion evidence.** AC-51 demonstrated, including an edit made mid-session showing per-item `ReviewSession` outcomes.
 **Risks and assumptions.** None material.
 
-### P2-E05-T83 — Research answer returns to the wizard and the Roadmap
+### P2-E05-T83 — Guarded Admin Web UI (`/admin/*`) and Feature-Flagged Beta Promo / Heavy Quota
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E05 | 11 | D | 15 h | 12–22 h | Medium |
+| P2-E05 | 11 | D | 15 h | 12–20 h | Medium |
 
-**User story.** As a business owner, I want the research I asked for to come back to the question I asked, so that I can accept it and move on with my plan.
+**User story.** As an operator running a Closed Beta, I want a guarded Admin Web UI (`/admin/*`) to manage single-use Beta promo codes, QR cards, CSV exports, heavy-task quotas, and operator support actions — without using unsafe CLI-only scripts or storing AI traces in Postgres — while keeping standard user auth verification strictly intact.
 
-**Problem and outcome.** Question research produces a report with no way back. After this task the finding is offered on the question, and the owner chooses whether to use it in the Roadmap.
+**Problem and outcome.** Decision `D-74` removes CLI-only operations (`main.cli.ts` / `BTD-ADR-16` / `K-06`) in favor of a guarded **`Admin Web UI` (`/admin/*`)** behind strict Admin RBAC + Feature Flags, and Decision `D-73` adds an optional feature-flagged Closed Beta Access Layer (single-use `BUSM-XXXX-XXXX` promo codes, E.164 phone capture, configurable `heavy_task_runs` quota) that never weakens `D-61` auth rules. Meanwhile, AI observability remains exclusively in **Langfuse (`D-33`)** (never storing `admin_traces` in PostgreSQL).
 
-**Scope.** The finding and its sources shown on the originating question; accept, edit or decline; an accepted answer saved as owner-confirmed with its research origin; "Use in Roadmap" on a research report made from Chat; the proposed plan showing which answers came from research.
-**Excludes.** Starting the research (T79).
+**Scope.** Guarded `/admin/*` Web UI routes behind strict Admin RBAC + Feature Flags (`D-74`, replacing CLI-only `main.cli.ts`); Beta Promo management (single-use `BUSM-XXXX-XXXX` code generation, printable QR cards, CSV export); E.164 phone capture during feature-flagged Closed Beta signup; configurable `heavy_task_runs` workspace quota gating and Admin override controls; operator/support actions & redacted operational status linking out to Langfuse (`D-33`) without storing `admin_traces` in Postgres; preserving `D-61` email-link verification and explicit account linking.
+**Excludes.** CLI-only admin entrypoints (`main.cli.ts`, removed), PostgreSQL `admin_traces` (explicitly forbidden), `BYO AI Keys` (`D-31`), and Meta Ads `/ads` reporting (deferred to Phase 5 `D-70`).
 
 **Acceptance criteria.**
-1. A finished question research appears on its question with its sources.
-2. Nothing from the research is used as an answer until the owner accepts it.
-3. An accepted answer keeps its research origin and is visible in the proposed plan's evidence.
-4. Declining leaves the question unanswered and the report available in Deliverables.
+1. Non-admin users receive `403 Forbidden` on all `/admin/*` UI/API routes; feature flags cleanly toggle Closed Beta gating without weakening `D-61` email-link verification or Google OIDC explicit-linking rules.
+2. Single-use `BUSM-XXXX-XXXX` promo codes, QR cards, E.164 phone validation, and CSV export work reliably from `/admin/*`; a used promo code cannot be redeemed twice.
+3. Workspace `heavy_task_runs` quota is enforced and can be adjusted/overridden per workspace by an Admin through `/admin/*` with an audit log entry.
+4. No CLI-only `main.cli.ts` operational entrypoint exists, no `admin_traces` table is written in Postgres (all AI traces, tokens, latency, and errors go to Langfuse `D-33`), and zero secrets leak in Admin views.
 
-**Requirement references.** FR-17, FR-52, FR-57; AC-37.
-**Prerequisites.** P2-E05-T37, T79.
-**Independence this week.** Works on a proposed plan; it does not need approval and activation (T41).
-**Estimate and difficulty.** 15 h. V Low, U Med, I Med, S Low, T Med.
-**Completion evidence.** AC-37 demonstrated end to end.
-**Risks and assumptions.** None material.
+**Requirement references.** FR-50, FR-56; NFR-03, NFR-08; BTD-ADR-16 (revised); D-31, D-33, D-61, D-70, D-73, D-74.
+**Prerequisites.** P1-E02-T09, T13, T14; P1-E03-T22; P2-E04-T70, T73.
+**Independence this week.** Auth/RBAC and Admin control plane only; does not block Roadmap approval (T41) or scheduling batch review (T82).
+**Estimate and difficulty.** 15 h. V Med, U Low, I Med, S High, T Med.
+**Completion evidence.** Staging demo of Admin RBAC (`403` for non-admin), `BUSM-XXXX-XXXX` promo + QR + CSV export, E.164 phone capture, `heavy_task_runs` enforcement/override, and Langfuse-only tracing check.
+**Risks and assumptions.** Feature flags must default safely per environment so non-beta staging/CI tests can exercise both gated and standard sign-up modes.
 
 ### P2-E05-T84 — A later Discovery reuses earlier answers
 
@@ -1463,7 +1462,7 @@
 **Prerequisites.** P2-E04-T27, T35; P2-E05-T39.
 **Independence this week.** It does not need image posts (T47).
 **Estimate and difficulty.** 10 h. V Low, U Low, I Low, S Med, T Low.
-**Completion evidence.** AC-53 demonstrated on a client-authorized Page.
+**Completion evidence.** AC-53 demonstrated on a Composio-authorized Page.
 **Risks and assumptions.** None material.
 
 ### P2-E06-T88 — Strategic revision proposed with a clear diff
@@ -1519,54 +1518,54 @@
 **Completion evidence.** AC-45 demonstrated with a running step.
 **Risks and assumptions.** None material.
 
-### P2-E06-T90 — Working preferences and proof and metric relations
+### P2-E06-T90 — Procedural Rules, working preferences and proof/metric relations
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P2-E06 | 13 | B | 15 h | 12–20 h | Medium |
 
-**User story.** As a business owner, I want the Director to notice how I like things done and to keep claims tied to their proof and goals tied to their measures, so that its work gets closer to mine over time.
+**User story.** As a business owner, I want the Director to respect my Procedural Rules and working preferences — keeping 100% of them active alongside claim-to-proof and goal-to-metric links — so that its work gets closer to mine over time.
 
-**Problem and outcome.** The Brain holds facts but not working preferences or these two relations. After this task repeated owner edits lead to a proposed preference, and claims and goals can be linked to proof and metrics.
+**Problem and outcome.** The Brain holds facts but not **`Procedural Rules` (`D-43`)**, working preferences, or these two relations. After this task repeated owner edits or explicit rules lead to candidate `Procedural Rules` / working preferences in Pending Brain Updates (always loaded 100% via Hybrid Brain Retrieval `D-22`), and claims and goals can be linked to proof and metrics.
 
-**Scope.** Proposing a working preference from repeated owner edits, as a candidate in Pending Brain Updates; using an approved preference in later work; claim-to-proof and goal-to-metric relationships as recorded knowledge; their use by claim checks and by plan evidence.
+**Scope.** Proposing `Procedural Rules` (`D-43`) / working preferences from explicit owner instruction or repeated owner edits as candidates in Pending Brain Updates; 100% retrieval of approved `Brand / Procedural Rules` via Hybrid Brain Retrieval (`D-22`); claim-to-proof and goal-to-metric relationships as recorded knowledge; their use by claim checks and plan evidence.
 **Excludes.** The List screen's general relationship editing (T50).
 
 **Acceptance criteria.**
-1. After the owner makes the same kind of edit several times, a preference is proposed and is not used until approved.
-2. An approved preference changes later output in the stated way; a rejected one never returns.
+1. After repeated edits or explicit preference instruction, a candidate rule/preference is proposed and is not enforced until approved.
+2. An approved `Procedural Rule` is included 100% of the time via Hybrid Brain Retrieval (`D-22`) and changes later output reliably; a rejected one never returns.
 3. A claim linked to proof is not flagged by the claim check; removing the proof flags it again.
 4. A goal shows the metric it is measured by.
 
-**Requirement references.** FR-08, FR-10; AC-03.
+**Requirement references.** FR-08, FR-10; AC-03; D-22, D-43.
 **Prerequisites.** P1-E03-T17; P2-E04-T29; P2-E05-T76; P2-E06-T46.
 **Independence this week.** Uses Pending Brain Updates from Week 12, not the Week 13 List screen.
 **Estimate and difficulty.** 15 h. V Med, U Med, I Med, S Low, T Med.
-**Completion evidence.** A preference proposed, approved and seen in later output.
+**Completion evidence.** A `Procedural Rule` proposed, approved, and verified in later Director output.
 **Risks and assumptions.** T50 also adds relationship editing this week; the two touch the same records and settle order at merge.
 
-### P2-E06-T91 — Remaining recipes and diagnosis tuning
+### P2-E06-T91 — Expand modular `SKILL.md` skills and diagnosis tuning
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P2-E06 | 13 | C | 20 h | 16–28 h | Low |
 
-**User story.** As a business owner, I want the Director to handle the full range of common marketing jobs well, so that its advice fits my situation and not a template.
+**User story.** As a business owner, I want the Director to handle a broad set of common marketing jobs through modular on-demand skills, so that its advice fits my situation and not a rigid template.
 
-**Problem and outcome.** About six recipes exist. After this task the ten to twelve recipes the PRD describes exist, and diagnosis has been tuned on the non-held-out cases.
+**Problem and outcome.** Initial curated `SKILL.md` skills exist from T48. After this task the Director expands modular **`SKILL.md`** skills loaded progressively via `read_skill` (including structured analysis delegation to `marketing-analyst` `D-56`, without hardcoding a fixed skill count) and tunes diagnosis against the non-held-out bilingual evaluation cases.
 
-**Scope.** The remaining recipes, including the one that uses requested analysis; tuning of diagnosis against the evaluation cases that are not held out; a record of each change and its effect on case results.
+**Scope.** Expanding modular `SKILL.md` skills loaded via `read_skill` (count left flexible for ongoing AI/Agent owner curation, covering PRD §5.13 marketing workflows and `marketing-analyst` analysis); tuning diagnosis (`Orchestrator -> Director -> Specialists`) against non-held-out Arabic/English evaluation cases; a record of each change and its effect on case results.
 **Excludes.** The held-out cases and human review (T56, T95).
 
 **Acceptance criteria.**
-1. Ten to twelve recipes exist, each with its trigger, inputs, limits and expected output.
-2. Each recipe runs on at least one evaluation case and stays inside its ceilings.
+1. Curated modular `SKILL.md` skills cover the PRD §5.13 marketing workflows (including CSV/`.xlsx` analysis via `marketing-analyst`), each specifying trigger conditions, inputs, limits, and expected outputs without enforcing a hardcoded skill count.
+2. Each skill loads cleanly via `read_skill`, respects `ROLE_TOOL_ALLOWLIST`, and runs inside fixed T42 ceilings on an evaluation case.
 3. Tuning changes are recorded with before and after results on the same cases.
 4. No held-out case was used.
 
-**Requirement references.** FR-14, FR-15; PRD §5.13, §10.2.
+**Requirement references.** FR-14, FR-15; PRD §5.13, §10.2; D-56.
 **Prerequisites.** P2-E04-T36, T71, T75; P2-E06-T48.
-**Independence this week.** Director configuration only.
+**Independence this week.** Director & `SKILL.md` configuration only.
 **Estimate and difficulty.** 20 h. V Med, U High, I Med, S Low, T High.
-**Completion evidence.** The recipe list with a run of each.
+**Completion evidence.** `SKILL.md` catalog and progressive `read_skill` verification across non-held-out bilingual cases.
 **Risks and assumptions.** Quality still depends on human review in T56 and T95.

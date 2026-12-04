@@ -4,7 +4,7 @@
 
 ## A.1 Verdict
 
-**PASS — full Phase 1 and Phase 2 delivery is feasible and committed within 16 weeks under the approved AI-assisted model.** All 99 tasks remain scheduled; unscheduled overflow is zero. Publishing uses client-authorized browser sessions, and weekly staging, dogfooding and regression cover the full delivery period.
+**PASS — full Phase 1 and Phase 2 delivery is feasible and committed within 16 weeks under the approved AI-assisted model.** All 99 tasks remain scheduled; unscheduled overflow is zero. Publishing uses **Composio Managed OAuth (`FACEBOOK_*`) exclusively**, Temporal holds scheduled Posts until the exact dispatch minute, and weekly staging, dogfooding and regression cover the full delivery period.
 
 The 1,950-hour baseline measures traditional manual effort. The project owner confirms that the team's 3×–5× AI acceleration is benchmarked and proven. This audit accepts that confirmation; it does not independently reproduce the benchmark. The 16-week full-scope schedule is validated.
 
@@ -38,7 +38,7 @@ The earlier task estimates did not uniformly include the later-added cross-cutti
 
 ## A.4 Delivery architecture and full scope
 
-Retain the approved repositories, four deployables, eight process roles, managed stores, generated contracts and bilingual component base. Replace social API dispatch with the isolated browser publishing worker defined in [file 11](./11-execution-contract.md#publishing-through-authenticated-browser-sessions).
+Retain the approved repositories, four deployables, eight process roles, managed stores, generated contracts and bilingual component base (Design System 3.0). Publishing uses **Composio Managed OAuth (`FACEBOOK_*`)** in `workers-publish` with Temporal `PostReleaseWorkflow` holding scheduled Posts until the exact dispatch minute, as defined in [file 11](./11-execution-contract.md#publishing-through-composio-managed-oauth).
 
 Incremental sequencing does not reduce delivery scope: the Brain List precedes its graph; List/Unscheduled precede calendar views; the first recipes precede the remainder. T65–T99 complete every formerly listed overflow item. All are committed within the same 16 weeks.
 
@@ -54,10 +54,10 @@ Embedding selection remains in T24, object-storage selection in T12, and the com
 |---|---|---|
 | EA-1 | Benchmarked AI agents and tooling provide 3×–5× compression of manual effort | Use 3× for allocation; record execution actuals without reopening validated feasibility |
 | EA-2 | Four people deliver through settled domain/module boundaries | Automated PR linting, named schema ownership and peer review are established controls, not collaboration risks |
-| EA-3 | Approved process topology remains | Reuse established components; isolate browser execution in workers-publish |
+| EA-3 | Approved process topology remains | Reuse established components; isolate Composio publishing execution in workers-publish |
 | EA-4 | Accounts, keys and infrastructure are provisioned progressively | Internal ops supplies each milestone's inputs during its week; no front-loaded setup gate |
-| EA-5 | Publishing uses Scrapling and Playwright with client-owned encrypted sessions | T03, T19, T35, T38, T39, T43, T47, T55 and T63 verify adaptive matching, deduplication, dashboard recovery and read-back |
-| EA-6 | Register quality improves weekly | Team dogfooding plus rubric-based checks; optional external feedback does not delay core engineering |
+| EA-5 | Publishing uses Composio Managed OAuth (`FACEBOOK_*`) + Temporal `PostReleaseWorkflow` | T03, T19, T35, T38, T39, T43, T47, T55 and T63 verify Composio OAuth, single-image upload, deduplication, reconnect recovery and read-back |
+| EA-6 | Bilingual quality (Arabic & English) improves weekly | Team dogfooding plus rubric-based checks across Arabic and English; optional external feedback does not delay core engineering |
 | EA-7 | Regression and repair happen throughout delivery | Per-change checks, weekly suites, explicit final-build certification |
 | EA-8 | Full Phase 1/2 scope remains fixed | No feature removed, swapped or deferred; all 99 IDs retained |
 | EA-9 | Integration and completion handoffs are explicit | Assigned merge/review ownership and final T61/T62/T99 → T98 certification |
@@ -70,11 +70,10 @@ Weekly actuals account for implementation, review and use of the repair allowanc
 
 ## A.7 Technical uncertainties and controls
 
-- Browser UI changes: Scrapling adaptive matching, Playwright semantic/action checks, versioned fixtures and safe holds on uncertain matches.
-- Session expiry/challenges: owner reauthentication, encrypted storage and safe holds.
+- Composio connection & Page changes: OAuth expiry/revocation detection, lazy reconnection, KMS-encrypted credential envelopes, generation checks, and safe holds on uncertain matches.
 - Unknown publication result: reconciliation by durable identity/read-back; no blind resend.
 - Runtime boundary defects: typed HTTP/activity contracts, durable command reconciliation, isolation checks and cumulative regression.
-- Model grounding/register variance: weekly fixtures, comparative runs and tuning, with held-out results preserved.
+- Model grounding and Arabic/English quality variance: weekly fixtures, comparative Hybrid Brain vs. document-only runs, and tuning with held-out results preserved.
 - Runtime and resource limits: T07, T16 and T21 record values before dependent acceptance; weekly measurements precede T58 confirmation.
 
-Company registration, internal budget administration and optional outside dialect reviewers are parallel internal activities, not project-blocking prerequisites. Detailed responses and owners appear in [file 09](./09-risks-overflow-decisions.md).
+Company registration, internal budget administration and optional outside bilingual reviewers are parallel internal activities, not project-blocking prerequisites. Detailed responses and owners appear in [file 09](./09-risks-overflow-decisions.md).

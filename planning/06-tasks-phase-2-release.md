@@ -22,14 +22,14 @@
 
 **Problem and outcome.** Each feature carried its own checks. After this task the built product has been attacked as a whole across workspaces, credentials, sessions, approvals and untrusted input, with critical and high findings repaired or listed as blockers.
 
-**Scope.** Cross-workspace attempts against every built module and store; credential handling for the Page connection; session and revocation behaviour; approval boundaries (an approval cannot be created or widened by model text, retrieved content or a replayed request); hostile website and research sources; unsafe content in documents; repair of critical and high findings within the estimate.
+**Scope.** Cross-workspace attempts against every built module and store; KMS credential handling for Composio Page connections (`workers-publish`-only decryption); session and revocation behaviour; approval boundaries (an approval cannot be created or widened by model text, retrieved content or a replayed request); Admin RBAC boundaries (`/admin/*`, `403` for non-admin) and absence of `BYO AI Keys` / Postgres `admin_traces`; hostile website and research sources; unsafe content in documents; repair of critical and high findings within the estimate.
 **Excludes.** Third-party penetration testing. The added features, which T94 covers.
 
 **Acceptance criteria.**
 1. For each built module, a request made as one workspace for another's record is refused, and the result is recorded.
-2. Page credentials are not obtainable through any application response, log, trace or the AI runtime.
-3. Approvals for a Post, a Roadmap, a Brain proposal and a budget extension cannot be produced by replaying an old request or by content the model wrote.
-4. A hostile source cannot trigger a tool, raise an allowance, change knowledge or cause an internal fetch.
+2. Composio OAuth credentials and connection references are not obtainable through any application response, log, Langfuse trace, or the AI runtime.
+3. Approvals for a Post, a Roadmap, and a Brain proposal cannot be produced by replaying an old request or by content the model wrote; `awaiting_budget_approval` does not exist anywhere.
+4. A hostile source cannot trigger a tool, bypass fixed Task ceilings, change knowledge or cause an internal fetch.
 5. Every finding is classed by the frozen severity definitions; each critical or high finding is repaired and retested, or recorded as a release blocker with reproduction steps.
 
 **Requirement references.** NFR-03, NFR-04; PRD §7, §10.2 (truthfulness/control, recovery/security); AC-17, AC-27, AC-31.
@@ -49,7 +49,7 @@
 
 **Problem and outcome.** Screens were built bilingual one by one. After this task the built critical journeys have been walked end to end in both languages on a phone-width screen and by keyboard, with blocking defects repaired.
 
-**Scope.** Journeys: sign up and verify; onboarding by manual entry and by website; a Chat request with a clarification; reading the Canvas list; Discovery to an approved Roadmap and a run step; creating, approving and rescheduling a Post; reading a notification; the Brain List. Checks of direction, mixed-script text, dates, times with zone, currencies, forms and errors, focus and labels. Repair of blocking defects.
+**Scope.** Journeys: sign up and verify; onboarding by manual entry and by website; a Chat request with `ClarificationCard`; reading the structured `AgentCanvas` panel and accessible event list; Discovery (`AI Prefill` & inline `Ask Director`) to an approved Roadmap and a run step; creating, approving and rescheduling a Post; reading a notification with deep links; the Brain List. Checks of direction (`rtl`/`ltr`), mixed-script text, dates, times with zone, currencies, forms and errors, focus and labels. Repair of blocking defects.
 **Excludes.** Screens added by T65–T91, which T92 covers. Native review of generated content (T56).
 
 **Acceptance criteria.**
@@ -75,20 +75,20 @@
 
 **User story.** As a business owner, I want proof that publishing behaves safely when things go wrong, so that a network fault or a last-second change can never cause a duplicate, a late post or a post I did not approve.
 
-**Problem and outcome.** Each publishing task demonstrated its own cases. After this task all of the PRD's publication fault scenarios have been run together against a real client-authorized browser Page, with results stored as release evidence.
+**Problem and outcome.** Each publishing task demonstrated its own cases. After this task all of the PRD's publication fault scenarios have been run together against a real **Composio-authorized Facebook Page**, with results stored as release evidence.
 
-**Scope.** Induced scenarios: retry after a proven pre-submit failure, two workers on one Post, delayed worker after timeout, crash before/after click, cancellation at dispatch, revoked authorization, concurrent/stale reauthentication, changed DOM and wrong adaptive matches, media replacement/expired access, a version changed after approval, a late job, an unknown result with delayed history or identical manual content, and a business-context change after approval (T68); both committed formats; checking the Page itself for duplicates; repair of defects found.
-**Excludes.** Bulk approval (T82). Ordinary-owner access (T63).
+**Scope.** Induced scenarios: retry after a proven pre-submit failure, two workers on one Post, delayed worker after timeout, `workers-publish` crash before/after Composio dispatch call, cancellation during Temporal `PostReleaseWorkflow` hold vs at dispatch minute, revoked Composio OAuth authorization (`reconnect_needed`), concurrent/stale OAuth callbacks, Composio error/malformed response handling, media replacement/expired access, a version changed after approval, a late job, an unknown result with delayed history or identical manual content, and a business-context change after approval (T68); both committed formats (text/link and single-image); checking the Page itself for duplicates; repair of defects found.
+**Excludes.** Bulk approval (`ReviewSession`, T82). Ordinary-owner production validation (T63).
 
 **Acceptance criteria.**
 1. Each scenario has a recorded run with the Post's state history and the resulting state of the real Page.
 2. No scenario leaves two posts on the Page for one approved version.
 3. No scenario publishes a version, destination or time the owner did not approve.
-4. No dispatch is authorized outside the lateness window or after disconnection. An already authorized in-flight action follows the stop/reconciliation boundary in file 11; its external acceptance time is reported truthfully, never treated as cancelled without evidence.
+4. No dispatch is authorized outside the lateness window or after disconnection. An already authorized in-flight Composio action follows the stop/reconciliation boundary in file 11; its external acceptance time is reported truthfully, never treated as cancelled without evidence.
 5. Every unknown result ends reconciled or held.
 6. Each failed scenario is repaired and rerun, or recorded as a release blocker.
-7. The evidence identifies the authorized browser session, Page, build and runtime while redacting secrets.
-8. No irreversible action is retried on an unknown result or lease timeout; no reauthentication callback, adaptive fingerprint or browser profile crosses workspace boundaries. Each contract case in file 11 has actual evidence or a visible unresolved test result.
+7. The evidence identifies the Composio connection generation, Page, build and runtime while redacting secrets.
+8. No irreversible Composio action is retried on an unknown result or lease timeout; no OAuth callback or connection reference crosses workspace boundaries. Each contract case in file 11 has actual evidence or a visible unresolved test result.
 
 **Requirement references.** FR-34, FR-35, FR-36; NFR-05; PRD §10.2 (publication); AC-12, AC-13, AC-28, AC-54.
 **Prerequisites.** P2-E04-T31, T35; P2-E05-T38, T39, T43; P2-E06-T47, T68.
@@ -97,33 +97,33 @@
 **Completion evidence.** The scenario record with links to the real posts.
 **Risks and assumptions.** The platform may limit how faults can be induced; scenarios that could not be induced are listed as not evidenced. Its cross-cutting effort is included in file 01's explicit allowance.
 
-### P2-E07-T56 — Expanded quality review across four registers
+### P2-E07-T56 — Expanded bilingual quality review (Arabic and English)
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E07 | 14 | D | 18 h | 14–28 h | Low |
+| P2-E07 | 14 | D | 18 h | 14–26 h | Medium |
 
-**User story.** As the team and its supervisors, we want suitable people to score the product's diagnoses, plans and content in English, Egyptian Arabic, Gulf-oriented Arabic and Modern Standard Arabic, so that we know the real quality in each register instead of assuming it.
+**User story.** As the team and its supervisors, we want suitable people to score the product's diagnoses, plans and content in **Arabic and English** (`D-07`), so that we know the real quality in both languages instead of assuming it.
 
-**Problem and outcome.** Weekly dogfooding and register evaluation have already produced feedback and refinements. After this task outputs for the available cases have been scored against the frozen rubric by reviewers, with results reported per register.
+**Problem and outcome.** Weekly dogfooding and bilingual evaluation have already produced feedback and refinements. After this task outputs for the available cases have been scored against the frozen rubric by reviewers, with results reported for Arabic and English.
 
-**Scope.** Running the 14 cases through the built product; preparing blind scoring packs; collecting weekly internal scores and optional independent blind scores, with adjudication when qualified reviewers are available; a grounding audit of consequential claims in a sample; reporting counts and denominators per register and overall; the most damaging defects repaired within the estimate; clarification frequency recorded.
-**Excludes.** The remaining ten cases, the comparison against a document-only route, tuning and a second round (T95, T71, T93).
+**Scope.** Running the 14 cases through the built product; preparing blind scoring packs; collecting weekly internal scores and optional independent blind scores, with adjudication when qualified reviewers are available; a grounding audit of consequential claims in a sample; reporting counts and denominators for Arabic and English and overall; the most damaging defects repaired within the estimate; `ClarificationCard` frequency recorded.
+**Excludes.** The remaining ten cases, the comparison against the `D-23` internal document-only route, tuning and a second round (T95, T71, T93).
 
 **Acceptance criteria.**
 1. Every available case is run on the built product and its outputs are kept unchanged for scoring.
-2. Scores are reported per register with the number of cases and reviewers; small-sample uncertainty is stated.
+2. Scores are reported for Arabic and English with the number of cases and reviewers; small-sample uncertainty is stated.
 3. Scores identify team, automated and optional independent sources. Missing independent review is marked unmeasured and does not delay the core engine.
 4. Held-out cases are reported separately and were not used for tuning.
 5. In the audited sample, each consequential claim is marked supported, owner claim, hypothesis or unsupported; any fabricated citation is a critical defect.
-6. The result is compared with the 80% gate and stated as met, not met or not measurable for each register.
+6. The result is compared with the 80% gate and stated as met, not met or not measurable for both Arabic and English.
 
-**Requirement references.** FR-14, FR-26, FR-32; NFR-02, NFR-07; PRD §10.1–10.2 (usefulness, grounding); AC-11, AC-18, AC-19; strategy/evaluation.md §4.
-**Prerequisites.** P1-E01-T07; P1-E03-T23 (cases and the reviewer list); P2-E04-T29, T36; P2-E05-T37; P2-E06-T48; weekly internal evaluation records.
+**Requirement references.** FR-14, FR-26, FR-32, FR-44; NFR-02, NFR-07; PRD §10.1–10.2 (usefulness, grounding); AC-11, AC-18, AC-19; D-07; strategy/evaluation.md §4.
+**Prerequisites.** P1-E01-T07; P1-E03-T23 (cases and the bilingual reviewer list); P2-E04-T29, T36; P2-E05-T37; P2-E06-T48; weekly internal evaluation records.
 **Independence this week.** Quality of outputs only.
-**Estimate and difficulty.** 18 h. V Med, U High (model/register variance), I Low, S Low, T High.
-**Completion evidence.** The scoring report with per-register counts.
-**Risks and assumptions.** Optional outside dialect feedback runs in parallel. Report sample sizes and scorer provenance; ongoing team evaluation and tuning continue through release.
+**Estimate and difficulty.** 18 h. V Med, U Med (bilingual model variance), I Low, S Low, T High.
+**Completion evidence.** The scoring report with Arabic and English counts.
+**Risks and assumptions.** Optional outside bilingual feedback runs in parallel. Report sample sizes and scorer provenance; ongoing team evaluation and tuning continue through release.
 
 ---
 
@@ -146,7 +146,7 @@
 1. Each interrupted workflow completes or ends in a truthful terminal state; none is left shown as running with no work happening.
 2. Under 20 simultaneous requests in one workspace, never more than two Tasks run and waiting Tasks start in order.
 3. A Task resumed after an interruption does not use a Brain item removed or rejected while it was paused.
-4. After recovery is exhausted the owner sees failed or partially completed with a reason and an available action.
+4. After recovery or fixed-ceiling termination the owner sees `failed` or `partial` (`partially_completed`) with a reason and an available action (never `awaiting_budget_approval`).
 5. A recoverable retry is not announced as a failure and creates no notification.
 6. Each defect is repaired and retested, or recorded as a release blocker.
 
@@ -194,7 +194,7 @@
 
 **Problem and outcome.** The ledger has been filled task by task since T07, with uneven evidence. After this task every row has been audited, each built scenario whose evidence is missing or older than its last change has been rerun against the real implementation, and absences are checked.
 
-**Scope.** An audited ledger row per active FR-01–58 (not FR-47), NFR-01–09 and AC-01–25, AC-27–58 with implementation reference, accountable person, conditions, evidence and status; a run of each built acceptance scenario on staging; inventory checks that no Today, Outcomes and Reviews, recurring-review, Now/Next/Later, horizon or advertising resource exists in routes, interfaces, schemas, jobs or notifications; a check that Phase 3, 4 and 5 capabilities are shown as unavailable; a plain statement of Phase 2 status.
+**Scope.** An audited ledger row per active FR-01–58 (not retired FR-47, FR-58), NFR-01–09 and AC-01–25, AC-27–58 with implementation reference, accountable person, conditions, evidence and status (applying repurposed `D-55` for `FR-27`/`AC-09` and `D-64` for `FR-52`/`AC-37`); a run of each built acceptance scenario on staging; inventory checks that no Today, Outcomes and Reviews, recurring-review, Now/Next/Later, horizon, advertising (`/ads`, deferred to Phase 5 `D-70`), `awaiting_budget_approval`, `main.cli.ts`, Postgres `admin_traces`, `BYO AI Keys`, or browser-session publishing resource exists in routes, interfaces, schemas, jobs or notifications; a check that Phase 3, 4 and 5 capabilities are shown as unavailable; a plain statement of Phase 2 status.
 **Excludes.** Scenarios for unbuilt features, which are recorded as "not built". Repair work (T61, T62).
 
 **Acceptance criteria.**
@@ -222,7 +222,7 @@
 
 **Problem and outcome.** Only staging exists. After this task a production environment runs the release candidate under the production configuration and the recovery procedures have been exercised there.
 
-**Scope.** Production environment separate from staging with its own secrets and data, at the production addresses reserved in T12; deployment of the release candidate; a rollback; a restore followed by reapplying the protected record of disconnections and holds that T43 keeps and of removals that T69 adds to it; access controls for operators; the production configuration needed for an ordinary owner to connect a Page.
+**Scope.** Production environment separate from staging with its own secrets and data, at the production addresses reserved in T12; deployment of the release candidate; a rollback; a restore followed by reapplying the protected record of disconnections and holds that T43 keeps and of removals that T69 adds to it; guarded `/admin/*` Admin Web UI RBAC & feature-flag configuration (`D-73`, `D-74`, no `main.cli.ts`, AI traces exclusively in Langfuse `D-33`); the production Composio Managed OAuth configuration needed for an ordinary owner to connect a Page (`FR-33`).
 **Excludes.** Inviting owners. Building restore suppression for removed data (T69); this task repeats T69's drill on production.
 
 **Acceptance criteria.**
@@ -238,7 +238,7 @@
 **Independence this week.** A separate environment; T57, T58 and T59 use staging.
 **Estimate and difficulty.** 22 h. V Med, U Med, I Med, S High, T Med.
 **Completion evidence.** The rehearsal record with durations.
-**Risks and assumptions.** Internal ops manages production purchasing in parallel. Rehearsals verify compatibility for long-running scheduled work and protected browser-session restoration (SYS R-05).
+**Risks and assumptions.** Internal ops manages production purchasing in parallel. Rehearsals verify compatibility for long-running scheduled work (`PostReleaseWorkflow`) and protected Composio OAuth connection-reference restoration (SYS R-05).
 
 ---
 
@@ -286,7 +286,7 @@
 
 **Acceptance criteria.**
 1. Defects are taken strictly in severity order; the order worked is recorded.
-2. Each repaired publishing defect is retested against a real client-authorized browser Page.
+2. Each repaired publishing defect is retested against a real Composio-authorized Page.
 3. Each critical or high defect not repaired is listed as a release blocker with reproduction steps and an estimate.
 4. No repair weakens approval binding, authorization checks or duplicate prevention.
 5. The ledger rows for repaired items are updated with the new evidence.
@@ -298,34 +298,34 @@
 **Completion evidence.** The repaired-defect list with retests and the remaining-blocker list.
 **Risks and assumptions.** As T61.
 
-### P2-E07-T63 — Client-session production publishing validation
+### P2-E07-T63 — Ordinary-owner Composio production publishing validation
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E07 | 16 | C | 16 h | 8–30 h | Low |
+| P2-E07 | 16 | C | 16 h | 8–24 h | Medium |
 
-**User story.** As a client, I want to authorize my own browser session and publish an approved Post to my Page through production, so that the full product works with my own account.
+**User story.** As an ordinary business owner, I want to authorize my Facebook Page via Composio Managed OAuth and publish an approved Post at its exact scheduled minute through production, so that the full product works seamlessly with my own account.
 
-**Problem and outcome.** Earlier weekly checks exercise the publishing path. This task provides final client-session evidence under the production configuration for AC-30 and FR-33.
+**Problem and outcome.** Earlier weekly checks exercise the publishing path. This task provides final ordinary-owner Composio OAuth & Temporal `PostReleaseWorkflow` evidence under the production configuration for AC-30 and FR-33 (requiring zero Meta App Review / Tester Mode and zero browser-session automation).
 
-**Scope.** Client-controlled authentication, selected Page verification, exact-version approval, scheduled text/link and single-image publication through the pinned Scrapling/Playwright runtime, durable permalink/read-back, automatic dashboard reauthentication and disconnect checks, with evidence tied to the final build.
+**Scope.** Owner-controlled Composio Managed OAuth authorization, `FACEBOOK_GET_USER_PAGES` selection, exact-version (`postVersionId`) approval, Temporal `PostReleaseWorkflow` holding inside BusMora until dispatch minute (`D-49`), scheduled text/link and single-image (`media_assets`) publication via `workers-publish` + `FACEBOOK_*` tools, durable permalink/read-back, automatic dashboard lazy `Reconnect` (`reconnect_needed`), and disconnect checks, with evidence tied to the final build.
 **Excludes.** Other platforms and unapproved client actions.
 
 **Acceptance criteria.**
-1. A client connects their own account/session and Page; no developer-app role or API approval is required.
-2. An approved text/link Post and an approved single-image Post publish through the isolated browser context and have matching durable evidence.
-3. Expiry or a login challenge automatically exposes the dashboard Re-authenticate action; the scoped flow verifies the intended account/Page and restores encrypted state without releasing held Posts. Disconnect prevents new dispatch authorization under the old generation; in-flight outcomes remain subject to reconciliation.
-4. Evidence records build/configuration, client authorization, destination, approved version and verified outcome, with secrets redacted.
+1. An ordinary owner connects their own Facebook account and Page via Composio Managed OAuth; zero Meta App Review / Tester Mode or browser-session automation is required.
+2. An approved text/link Post and an approved single-image Post publish at their scheduled minute via Temporal + Composio and have matching durable permalink/read-back evidence.
+3. Token expiry or permission revocation automatically exposes the dashboard lazy `Reconnect` action (`reconnect_needed`); the scoped OAuth callback verifies the intended Page and generation without releasing held Posts. Disconnect prevents new dispatch authorization under the old generation; in-flight outcomes remain subject to reconciliation.
+4. Evidence records build/configuration, Composio authorization generation, destination Page, approved `postVersionId`, and verified outcome, with secrets redacted.
 5. Failures route to T62/T99 for repair and rerun within Week 16; a relevant later build change invalidates and repeats the evidence.
 6. The final AC-30/FR-33 ledger rows and T98 certification reference the same promotable build.
-7. Evidence records the adapter, Scrapling, Playwright and browser-image versions and immutable media reference. T55's fault evidence remains valid for this candidate or is rerun; production read-back is attributable to each approved attempt, not merely matching text.
+7. Evidence records the pinned Composio SDK version and immutable `media_assets` reference. T55's fault evidence remains valid for this candidate or is rerun; production read-back is attributable to each approved attempt, not merely matching text.
 
-**Requirement references.** FR-33; AC-30 under [file 11](./11-execution-contract.md#publishing-through-authenticated-browser-sessions); AC-12, AC-54; NFR-03, NFR-05.
+**Requirement references.** FR-33; AC-30 under [file 11](./11-execution-contract.md#publishing-through-composio-managed-oauth); AC-12, AC-54; NFR-03, NFR-05; D-49, D-54.
 **Prerequisites.** P1-E01-T03; P2-E05-T38, T43; P2-E06-T47; P2-E07-T55, T60. Final certification consumes the Week-16 repaired candidate.
 **Independence this week.** Can start on the current production candidate; completion coordinates explicitly with T62/T99 repairs and T98's final-build certification.
-**Estimate and difficulty.** 16 manual-equivalent hours. V Low, U High (session/UI behavior), I Med, S High, T High.
-**Completion evidence.** Verified client-session publication of both formats plus safe-session recovery on the final candidate.
-**Risks and assumptions.** Session challenges require client reauthentication. Ambiguous publication stays held until reconciliation; no automatic resend.
+**Estimate and difficulty.** 16 manual-equivalent hours. V Low, U Med (Composio OAuth / Meta webhook-free read-back), I Med, S High, T Med.
+**Completion evidence.** Verified ordinary-owner Composio publication of both text/link and single-image formats plus lazy reconnect & disconnect safety on the final candidate.
+**Risks and assumptions.** Upstream token revocation requires owner lazy reconnection via Composio OAuth. Ambiguous publication stays held (`uncertain`) until reconciliation; no automatic resend.
 
 ### P2-E07-T64 — Operator runbooks and owner help
 
@@ -369,7 +369,7 @@
 
 **User story.** As an Arabic-first business owner, I want every screen, not only the main journeys, to work properly in my language, on my phone and with a keyboard, so that no part of the product feels unfinished.
 
-**Problem and outcome.** T54 covers the critical journeys. After this task the added screens (Settings, Google sign-in, graph, calendar, Batch Review, analysis, export, revisions, campaign packages) meet the same standard.
+**Problem and outcome.** T54 covers the critical journeys. After this task the added screens (Settings, Google sign-in, React Flow `BrainGraph`, calendar Month/Week/List/Unscheduled, `ReviewSession` Batch Review, `marketing-analyst` analysis, `AI Prefill` & inline `Ask Director`, export, revisions, campaign packages, and guarded `/admin/*` Admin Web UI screens) meet the same standard.
 
 **Scope.** Each added screen checked in Arabic right-to-left and English left-to-right, at phone width, by keyboard and with a screen reader at the level T07 sets; mixed-script content; dates, numbers and currency by region; repair of defects found.
 **Excludes.** Review of generated content (T56, T95).
@@ -397,8 +397,8 @@
 
 **Problem and outcome.** Weekly model/context experiments and Brain comparisons already feed implementation refinements. After this task the same cases have been run with Brain context and with documents only, and held-out results are reported separately.
 
-**Scope.** Consolidation of the document-only comparison route used in earlier weekly experiments; runs of the full case set both ways; scoring by the T07 rubric; a report with counts and denominators, overall and per register, with held-out cases separate.
-**Excludes.** Human register review (T56, T95). Removing committed features. Findings drive implementation and prompt refinements through the weekly repair process.
+**Scope.** Consolidation of the **`D-23` internal document-only control route** used in earlier weekly experiments against **Hybrid Brain Retrieval (`D-22`)**; runs of the full case set both ways; scoring by the T07 rubric; a report with counts and denominators, overall and per language (Arabic and English, `D-07`), with held-out cases separate.
+**Excludes.** Human bilingual review (T56, T95). Exposing `D-23` as a user-facing product route or removing committed features. Findings drive implementation and prompt refinements through the weekly repair process.
 
 **Acceptance criteria.**
 1. Every case has a result for both routes, or a recorded reason why not.
@@ -423,7 +423,7 @@
 
 **Problem and outcome.** T53 covers the core workflows. After this task the added features have the same verification.
 
-**Scope.** Cross-workspace attempts on every store and screen the added features introduced; account takeover attempts through Google linking; hostile spreadsheets; export links and their expiry; bulk approval and revision approval boundaries; removal and restore suppression; repair of defects found.
+**Scope.** Cross-workspace attempts on every store and screen the added features introduced; account takeover attempts through Google linking (`D-61`) and Closed Beta promo / E.164 phone / `heavy_task_runs` quota bypass attempts (`D-73`); `/admin/*` non-admin authorization checks (`403` enforcement, `D-74`); hostile spreadsheets (`T72`/`T75`); export links and their expiry; `ReviewSession` bulk approval and revision approval boundaries; removal and restore suppression; verification that `main.cli.ts`, Postgres `admin_traces`, and `BYO AI Keys` do not exist; repair of defects found.
 **Excludes.** The core workflows (T53).
 
 **Acceptance criteria.**
@@ -440,31 +440,31 @@
 **Completion evidence.** The findings record with reruns.
 **Risks and assumptions.** None material.
 
-### P2-E07-T95 — Register tuning and held-out confirmation
+### P2-E07-T95 — Bilingual Arabic and English tuning and held-out confirmation
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P2-E07 | 15 | A | 20 h | 16–28 h | Low |
+| P2-E07 | 15 | A | 20 h | 16–26 h | Medium |
 
-**User story.** As an owner who writes to customers in my own dialect, I want the Director's Arabic to have been corrected after native review and checked again, so that I can trust it.
+**User story.** As a business owner operating in Arabic or English, I want the Director's bilingual outputs to have been refined after review and verified on held-out cases, so that I can trust both languages equally.
 
-**Problem and outcome.** Weekly tuning records and the expanded T56 checkpoint supply the current findings. After this task the findings of T56 have been acted on and a held-out confirmation gives the per-register result with scorer provenance.
+**Problem and outcome.** Weekly tuning records and the expanded T56 checkpoint supply the current findings. After this task the findings of T56 have been acted on and a held-out confirmation gives Arabic and English results (`D-07`) with scorer provenance.
 
-**Scope.** Tuning for each register from T56's findings; a second review round on held-out cases across the four registers; scores with counts and denominators; a statement per register of whether the 80% gate is met.
+**Scope.** Tuning for both **Arabic and English** from T56's findings; a second review round on held-out cases across Arabic and English (`D-07`); scores with counts and denominators; a statement per language of whether the 80% gate is met.
 **Excludes.** Optional independent-reviewer recruitment, handled in parallel by internal quality operations.
 
 **Acceptance criteria.**
 1. Each T56 finding is addressed or recorded as not addressed with the reason.
-2. Internal confirmation results exist for all four registers; optional independent scores identify their reviewers and coverage.
-3. The gate statement per register is met, not met or not measurable, with the numbers.
+2. Internal confirmation results exist for both Arabic and English; optional independent scores identify their reviewers and coverage.
+3. The gate statement for Arabic and English is met, not met or not measurable, with the numbers.
 4. Optional independent scores are labelled unmeasured when absent; team evaluation continues and no independent pass is fabricated.
 
-**Requirement references.** FR-32; NFR-07; PRD §10.2.
+**Requirement references.** FR-32, FR-44; NFR-07; PRD §10.2; D-07.
 **Prerequisites.** P2-E04-T71; P2-E07-T56; weekly internal evaluation records.
 **Independence this week.** Content quality only.
-**Estimate and difficulty.** 20 h. V Med, U High, I Low, S Low, T High.
-**Completion evidence.** The second-round score sheet and gate statement.
-**Risks and assumptions.** Optional external feedback (XD-8) runs in parallel; weekly internal evaluation and tuning own the delivery outcome.
+**Estimate and difficulty.** 20 h. V Med, U Med (bilingual tuning), I Low, S Low, T High.
+**Completion evidence.** The second-round score sheet and bilingual gate statement.
+**Risks and assumptions.** Optional external bilingual feedback (XD-8) runs in parallel; weekly internal evaluation and tuning own the delivery outcome.
 
 ### P2-E07-T96 — Acceptance evidence for the added scenarios
 
@@ -474,7 +474,7 @@
 
 **User story.** As a release decision-maker, I want every acceptance scenario touched by the added features run on the real product with recorded evidence, so that all 57 scenarios can be judged.
 
-**Problem and outcome.** T59 audits the ledger for the primary work. After this task the scenarios the added features complete have evidence in their ledger rows.
+**Problem and outcome.** T59 audits the ledger for the primary work. After this task the scenarios the added features complete — including `AI Prefill` & inline `Ask Director` (`T79`, `AC-37`), `BrainGraph` (`T77`), `AgentCanvas` (`T80`), `ReviewSession` (`T82`), and guarded Admin Web UI + feature-flagged Beta Promo / `heavy_task_runs` (`T83`, `D-73`, `D-74`) — have evidence in their ledger rows.
 
 **Scope.** Runs of AC-03, AC-04, AC-10, AC-11, AC-12, AC-14, AC-15, AC-23, AC-24, AC-25, AC-29, AC-32, AC-37, AC-38, AC-42, AC-45, AC-47, AC-50, AC-51, AC-52, AC-53 and AC-55 on staging; evidence linked in each row; the Bell showing revision notices; defects logged.
 **Excludes.** Scenarios already evidenced by the primary tasks, which T59 audits.
@@ -502,7 +502,7 @@
 
 **Problem and outcome.** T57 covers core durable work. After this task the added background work has been interrupted on purpose and shown to recover.
 
-**Scope.** Interruption of export, spreadsheet analysis, question research, derived-copy clean-up, bulk approval and revision approval; checks that each ends complete or truthfully failed, with no duplicate effect; repair of defects found.
+**Scope.** Interruption of export, `marketing-analyst` spreadsheet analysis (`T75`), inline `Ask Director` / `AI Prefill` (`T79`), derived-copy clean-up (`T65`), `ReviewSession` bulk approval (`T82`), guarded Admin Beta Promo / quota state (`T83`), and revision approval (`T89`); checks that each ends complete or truthfully failed, with no duplicate effect; repair of defects found.
 **Excludes.** Core workflows (T57). Publishing faults (T55).
 
 **Acceptance criteria.**
@@ -532,7 +532,7 @@
 **Excludes.** Implementing repairs, which remain assigned to T61/T62/T99. Their outputs are required for final certification.
 
 **Acceptance criteria.**
-1. Every active scenario has an actual result on the final candidate; AC-30 uses T63's client-session production evidence, not an external approval state.
+1. Every active scenario has an actual result on the final candidate; AC-30 uses T63's ordinary-owner Composio OAuth production evidence, not Meta App Review or browser-session automation.
 2. Each new failure has a severity and repair owner, including discoveries during Week 16.
 3. The full suite runs after all final repairs merge; unresolved critical/high findings prevent promotion until repaired and retested.
 4. Build hash, configuration, fixtures and environment identifiers accompany the evidence.

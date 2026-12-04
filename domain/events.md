@@ -52,12 +52,12 @@
 | **TaskRequested** | A substantive request, Wizard question research or step launch | Task, origin, conversation | Conversation (creates linked conversation atomically when needed); Canvas |
 | **TaskStarted** | Atomic admission (≤ 2 running per Workspace) | Task | — |
 | **ConstraintDiagnosed** | Orchestrator settles the primary constraint hypothesis | lens, evidence, alternatives | Task record |
-| **ClarificationRequested / ClarificationAnswered / ClarificationExpired** | Missing information; answer; 7 days unanswered | form, answers | Conversation; durable facts → Candidates; expiry cancels the Task (*N*) |
-| **TaskBudgetExtensionRequested / Approved / Rejected** | Task reaches its authorized allowance | current usage, requested extension, reason, decision | Owner decision; *A*, *U* |
+| **ClarificationRequested / ClarificationAnswered / ClarificationExpired** | Missing information; answer; 7 days unanswered | `ClarificationCard` form, answers | Conversation; durable facts → Candidates; expiry cancels the Task (*N*) |
+| **TaskCeilingReached** | Task reaches a fixed deterministic LLM/tool/time ceiling | ceiling kind, usage so far | Graceful transition to `partially_completed` with clear `partial` output (*U*) |
 | **TaskCompleted / TaskPartiallyCompleted / TaskFailed / TaskCancelled** | Terminal outcome | typed result refs or explanation | Deliverables / Publishing (results); Step Execution; *N* (no notice for recoverable retries) |
 | **ResourceConsumed** | Any model call, search, crawl or platform call with a cost | resource kind, quantity, cost | *U* |
-| **RoadmapDraftUpdated / DiscoveryAnswerSaved / DiscoveryAnswerConfirmed** | Discovery progresses | draft, question, answer, status | Brain (confirmed owner decisions); — |
-| **QuestionResearchStarted / ResearchResultSelected** | "Research this" on a Discovery question; owner uses a result | link, Task, result | Discovery draft (exact-question return) |
+| **RoadmapDraftUpdated / DiscoveryAnswerSaved / DiscoveryAnswerConfirmed** | Discovery progresses (including `AI Prefill` & inline `Ask Director`) | draft, question, answer, status | Brain (confirmed owner decisions); — |
+| **InlineAskDirectorAnswered** | Owner asks inline `Ask Director` inside Discovery | draft, question, Brain + web-search answer | Discovery UI inline (no subagent spawned, no Conversation hop) |
 | **RoadmapProposed / RoadmapActivated / RoadmapRejected** | Generation saves a plan; owner decides | roadmap, version | *N*; *A* |
 | **StepLaunched / StepSkipped / StepRevisited / StepNotApplicable** | Owner acts on a step | step, Task ref, decision | Step Execution; *A* |
 | **OwnerImplementationAttested** | Owner marks external work as Done | step, checklist, evidence refs | Step Execution (labelled Owner-reported); *A* |
@@ -110,7 +110,7 @@ Live, ephemeral signals for the selected conversation's Task, replayable only du
 
 1. **Onboarding:** UserRegistered → EmailVerified → OnboardingCrawlStarted → OnboardingCrawlCompleted → OnboardingDraftUpdated → OnboardingConfirmed → OnboardingKnowledgeActivated.
 2. **Direct Chat task:** TaskRequested → TaskStarted → ConstraintDiagnosed → ClarificationRequested → ClarificationAnswered → TaskStarted (slot reacquired) → ResearchCrawlCompleted → TaskCompleted → DeliverableCreated / PostDrafted → KnowledgeCandidateProposed.
-3. **Roadmap:** RoadmapDraftUpdated → QuestionResearchStarted → ResearchResultSelected → DiscoveryAnswerConfirmed → RoadmapProposed → RoadmapActivated → StepLaunched → TaskCompleted (or OwnerImplementationAttested).
+3. **Roadmap:** RoadmapDraftUpdated (with optional `AI Prefill`) → InlineAskDirectorAnswered → DiscoveryAnswerConfirmed → RoadmapProposed → RoadmapActivated → StepLaunched → TaskCompleted (or OwnerImplementationAttested).
 4. **Publish:** PostDrafted → PostSubmittedForApproval → (AccountConnected) → PostApproved → PostScheduled → PostSubmitted → PostPublished **or** PostOutcomeUncertain → reconciliation → PostPublished / held.
 5. **Context change:** KnowledgeOwnerProvided (price edit) → ContextVersionChanged → PostHeldOnStaleness → PostHoldResolved or PostVersionCreated → PostApproved.
 6. **Learning loop:** PostVersionCreated (owner edit) → KnowledgeCandidateProposed (Procedural Rule) → ProceduralRuleApproved → future Post Versions follow it.

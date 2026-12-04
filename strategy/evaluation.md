@@ -11,7 +11,7 @@
 This document defines how BusMora checks whether its product and architecture claims hold. Every claim is verified with evidence from human reviewers, held-out business cases and instrumented system data, not from assertions or simulations.
 
 ### Core Principles
-1. **Continuous evaluation:** evaluation runs throughout the 24 weeks, combining functional, integration, security and reliability checks with suitable native human review.
+1. **Continuous evaluation:** evaluation runs throughout the 16 weeks, combining functional, integration, security and reliability checks with suitable native human review.
 2. **Release prerequisite:** acceptance means passing every active acceptance scenario (AC-01–25, AC-27–58) and the PRD §10.2 gates. Paid pilots and a fixed number of external testers are commercial learning, **not graduation prerequisites**.
 3. **Truthfulness over optimism:** mocked operations, simulated agent activity and interface-only demos cannot establish completion. Any observed critical violation blocks release until repaired and retested.
 4. **Frozen standards:** rubrics, sampling, critical/high defect definitions and task-specific runtime/resource limits are frozen by the end of week 2. Changes need documented rationale and cannot lower a gate to hide a failure.
@@ -20,9 +20,9 @@ This document defines how BusMora checks whether its product and architecture cl
 
 ## 2. Methodology & Instrumentation
 
-* **Human reviewer panel:** suitable reviewers score outputs against frozen rubrics in every content register; Gulf-oriented content needs regional review.
-* **Paired treatment-vs-control runs:** Business Brain runs are compared with a document-only baseline on identical tasks.
-* **~24 authored business cases:** sparse/conflicting evidence, direct requests, owner overrides, capacity and fulfillment limits, different conversion problems, source failures and all four registers.
+* **Human reviewer panel:** suitable reviewers score outputs against frozen rubrics in **Arabic and English**.
+* **Paired treatment-vs-control runs:** Business Brain runs are compared with the internal document-only control route (D-23) on identical tasks.
+* **~24 authored business cases:** sparse/conflicting evidence, direct requests, owner overrides, capacity and fulfillment limits, different conversion problems, source failures, and both Arabic and English content.
 * **Fixed and live sources:** fixed source snapshots for reproducible grounding tests, plus a small live set for freshness and access.
 * **Instrumentation:** Langfuse records per-task usage, latency and prompt versions; product records hold approval transitions, holds, publish attempts and resource reservations.
 
@@ -37,7 +37,7 @@ About **24 authored business cases** drawn from Arabic-first owner-operated serv
 ### Key Dimensions Covered
 * **Contrast pairs:** one material fact changes (unknown vs. measured baseline; no customers vs. repeat customers; many inquiries vs. poor qualification).
 * **Practical constraints:** limited assets, permissions, business budget or fulfillment capacity, checking that the Director prioritizes feasible work. There is no standard weekly-owner-hours question (AC-20).
-* **Registers:** Egyptian, Gulf-oriented (named country/audience), MSA and English.
+* **Languages:** Arabic and English only (UI, conversation, and generated content; no separate Gulf/Egyptian/MSA register split per D-07).
 * **Uncertainty and source gaps:** sparse websites, unsupported claims and contradictory or malicious sources.
 * **Held-out partition:** never used for prompt tuning; coverage reported. Synthetic fixtures are labelled and never counted as customer evidence.
 * **Required extra cases:** healthy acquisition but weak repeat demand, and low-volume/long-cycle businesses (PRD §9).
@@ -47,10 +47,10 @@ About **24 authored business cases** drawn from Arabic-first owner-operated serv
 |---|---|---|
 | **Intake & first choice** | Crawl-prefilled draft, exact-version confirmation, no-website route | "Import my site, fix one offering, confirm, then choose Chat or Roadmap" |
 | **Constraint diagnosis** | Five diagnostic lenses; non-acquisition constraints | "Lots of inquiries on WhatsApp, but almost no bookings" |
-| **Roadmap Discovery** | Adaptive questions, Unknown/Skip, exact-question research return | "Build a plan to get my first ten customers; research the price question for me" |
+| **Roadmap Discovery** | Adaptive questions, `AI Prefill`, Unknown/Skip, inline `Ask Director` | "Build a plan to get my first ten customers; ask Director about pricing benchmarks inline" |
 | **Step execution** | Dependencies, Skip/Revisit, owner-reported Done, revision diff | "Skip the landing-page step and show what that blocks" |
-| **Multi-source research** | Grounded retrieval, citations, per-task budget | "Analyze competitor pricing and customer complaints" |
-| **Brand voice & copywriting** | Authentic text in 4 registers, claim integrity | "Write 3 Facebook posts for Egyptian clinic patients" |
+| **Multi-source research** | Grounded retrieval, citations, fixed per-task resource ceiling | "Analyze competitor pricing and customer complaints" |
+| **Brand voice & copywriting** | Authentic Arabic and English text, claim integrity | "Write 3 Facebook posts in Arabic for clinic patients" |
 | **Scheduling & Facebook publishing** | Exact-version approval, rescheduling, uncertain outcome | "Approve tomorrow 10:00 Cairo time; then drag it to Thursday" |
 | **Requested analysis** | CSV / `.xlsx` mapping, deterministic metrics, unknown ≠ zero | "Here is last month's ad export — what changed?" |
 | **Context staleness** | Price change holds only affected Posts | "Change the service price from EGP 5,000 to EGP 8,000" |
@@ -58,21 +58,21 @@ About **24 authored business cases** drawn from Arabic-first owner-operated serv
 
 ---
 
-## 4. Arabic Quality & Dialect Rubric
+## 4. Bilingual Quality Rubric (Arabic & English)
 
 Reviewers score each output on a **1–5 scale**:
 
 | Dimension | What Reviewers Assess | Acceptance Standard |
 |---|---|---|
-| **Fluency** | Natural, idiomatic language with no translated feel | ≥ 4, none < 3 |
-| **Dialect fit** | Matches the requested register and named audience | ≥ 4, none < 3 |
+| **Fluency** | Natural, idiomatic Arabic or English with no translated feel | ≥ 4, none < 3 |
+| **Language fit** | Matches the requested Arabic or English selection and named audience | ≥ 4, none < 3 |
 | **Brand fit** | Reflects the confirmed brand voice and positioning | ≥ 4, none < 3 |
 | **Cultural fit** | Appropriate regional references and phrasing | ≥ 4, none < 3 |
 | **Factual grounding** | Claims match current Brain facts and real cited sources | All audited claims supported or labelled |
 
 ### Reviewer Panel Rules
 * **Two independent reviewers** score every output; if they differ by more than 1 point on any dimension, **a third breaks the tie**.
-* Gulf-oriented content is reviewed by reviewers familiar with the named GCC audience; Egyptian or MSA success never stands in for Gulf quality.
+* Outputs are evaluated across both Arabic and English cases; success in one language never stands in for the other.
 
 ---
 
@@ -80,8 +80,8 @@ Reviewers score each output on a **1–5 scale**:
 
 | Configuration | Retrieval & Context |
 |---|---|
-| **Treatment (Brain)** | Concept-graph retrieval (vector seed + 1–2 hop expansion) + approved procedural rules |
-| **Control (Document-Only)** | Raw source chunks without graph extraction or rules |
+| **Treatment (Brain)** | Hybrid Brain retrieval (full structured approved PostgreSQL read by default; Qdrant vector + 1–2 hop expansion at scale) + approved procedural rules |
+| **Control (Document-Only)** | Internal document-only control route (D-23): raw source chunks without graph extraction or rules |
 
 ### Metrics
 * **Clarification turns:** informational gaps the system asks the owner to fill.
@@ -97,9 +97,9 @@ Reviewers score each output on a **1–5 scale**:
 |---|---|---|
 | **Required behavior** | All active AC-01–25 and AC-27–58 pass under declared conditions | Native publishing, graph, Canvas, research, imports and data controls use real implementations |
 | **Truthfulness / control** | Zero critical violations in the release suite | Invented evidence, unauthorized action, budget bypass, cross-workspace disclosure or fake execution blocks release |
-| **Usefulness** | ≥ 80% of held-out cases pass without major correction, overall **and within each register** | Counts, denominators, coverage, reviewer basis and small-sample uncertainty reported |
+| **Usefulness** | ≥ 80% of held-out cases pass without major correction, overall **and within both Arabic and English** | Counts, denominators, coverage, reviewer basis and small-sample uncertainty reported |
 | **Grounding** | All audited consequential claims supported or labelled | Source existence and actual support checked |
-| **Publication** | Retry, concurrency, cancellation, revocation, version/context change, late-job and uncertain-result scenarios pass | Real platform and production-owner evidence (AC-30) |
+| **Publication** | Retry, concurrency, cancellation, revocation, version/context change, late-job and uncertain-result scenarios pass | Real Composio Facebook Page and production-owner evidence (AC-30) |
 | **Calculations / imports** | Deterministic fixtures match; unknown, zero, duplicate, period, unit/currency and parsing cases pass | Models explain, code calculates |
 | **Recovery / security** | No unresolved critical/high defect | Access, credential, deletion, backup/restore, durable-job and rollback checks |
 | **Usability** | No blocking defect in Arabic/English critical journeys; ten-minute first-value target measured | Median/distribution of active interaction time, background latency separately |

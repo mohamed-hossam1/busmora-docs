@@ -23,20 +23,20 @@ flowchart TD
 ```
 
 ### 1. [Product Requirements Document (`prd.md`)](./prd.md)
-* **Scope:** Authoritative functional requirements (FR-01 through FR-58), non-functional requirements (NFR-01 through NFR-09), and release acceptance scenarios (AC-01 through AC-58, with FR-47 and AC-26 retired) for the autonomous **AI Marketing Director** across its 24-week Phase 2 release contract.
-* **Key Sections:** email-link and Google sign-in (FR-50), confirmed essential intake (FR-04–06), independent Director Chat (`/employee`) with conversation-local Canvas, five diagnostic lenses as guidance (offer/audience, destination, conversion, acquisition, existing customers — FR-14), saved Roadmap Discovery and a complete step plan with real dependencies (FR-16, FR-51–54), dynamic multi-source research with per-task budget governance (FR-27), text-first content in 4 registers (Egyptian, Gulf, MSA, English), Posts in Scheduling with governed Facebook Page publishing, exact-version binding and canonical ScheduledTime (`{ instant, zone, latenessAllowanceMinutes }`, FR-33–36, FR-55), CSV & Excel `.xlsx` for explicitly requested one-off analysis only (FR-38–40, FR-47 retired), context staleness holds (FR-48), honest unsupported execution handoffs (FR-49), and explicit absence of daily/performance dashboards (FR-58).
+* **Scope:** Authoritative functional requirements (FR-01 through FR-58), non-functional requirements (NFR-01 through NFR-09), and release acceptance scenarios (AC-01 through AC-58, with FR-47 and AC-26 retired) for the autonomous **AI Marketing Director** across its 16-week Phase 2 release contract.
+* **Key Sections:** email-link and Google sign-in (FR-50) + optional feature-flagged Beta promo/quota layer, confirmed intake with `JSON-LD` + selective auto-approval (`>= 0.8`), independent Director Chat (`/employee`) with `ClarificationCard` and structured `AgentCanvas` side panel, `Orchestrator -> Director -> Specialists` (`SKILL.md`/`read_skill`, active `marketing-analyst`), five diagnostic lenses as guidance (FR-14), saved Roadmap Discovery with `AI Prefill` & inline `Ask Director` and a complete step plan (FR-16, FR-51–54), dynamic multi-source research with fixed per-task LLM/tool/time ceilings returning `partial` (FR-27, `awaiting_budget_approval` retired), text-first content in Arabic and English only (D-07), Posts in Scheduling with Temporal dispatch hold & governed Facebook Page publishing via Composio Managed OAuth (FR-33–36, FR-55, D-54), CSV & Excel `.xlsx` for explicitly requested one-off analysis only (FR-38–40, FR-47 retired), context staleness holds (FR-48), honest unsupported execution handoffs (FR-49), guarded Admin Web UI (`/admin/*`, D-74), and explicit absence of daily/performance dashboards (FR-58).
 
 ### 2. [Design System (`DESIGN-SYSTEM.md`)](./DESIGN-SYSTEM.md)
 * **Scope:** Design tokens, UI component specifications, typography scales, color palettes, and strict RTL/LTR bidirectional layout rules for `busmora-web`.
 
 ### 3. [System Architecture v2.0 (`SYSTEM-ARCHITECTURE.md`)](./SYSTEM-ARCHITECTURE.md)
-* **Scope:** Canonical system-level topology, deployable units, inter-process communication, and security posture for the 24-week Phase 2 release built by 5 students (~2,400 hours).
+* **Scope:** Canonical system-level topology, deployable units, inter-process communication, and security posture for the 16-week Phase 2 release built by 4 engineers (`A, B, C, D`) under 3×–5× AI-assisted execution.
 * **Key Decisions:**
-  * **4 Deployables / 8 Process Roles:** `busmora-web`, `busmora-api` (HTTP + Scheduler), `busmora-workers` (Temporal + Scheduled Publisher + Ingestion Crawler), `busmora-ai` (Temporal Workers + Internal HTTP).
+  * **4 Deployables / 8 Process Roles:** `busmora-web`, `busmora-api` (HTTP + Activities), `busmora-workers` (Temporal Workflows + Composio Publisher), `busmora-ai` (Temporal Agents/Crawl + Internal HTTP).
   * **Platform-Centred Backend (Option B1):** `busmora-api` is the single owner and sole writer of all PostgreSQL domain tables.
-  * **Amendment A1 (Internal HTTP):** Direct synchronous HTTP on private loopback for fast interactive chat replies ($\le 3\text{s}$) and Brain semantic search.
-  * **Dual-Memory Brain:** Semantic memory (PostgreSQL concept graph + Qdrant vectors) + procedural rules.
-  * **Security & Multi-Tenancy:** Row-Level Security (RLS) tenant isolation and envelope encryption (AWS KMS / Tink) for OAuth credentials.
+  * **Amendment A1 (Internal HTTP):** Direct synchronous HTTP on private loopback for fast interactive chat replies ($\le 3\text{s}$) and Hybrid Brain retrieval.
+  * **Dual-Memory Brain:** Hybrid Brain retrieval (full structured approved PostgreSQL read by default; Qdrant semantic search + 1–2 hop expansion at scale) + procedural rules.
+  * **Security & Multi-Tenancy:** Row-Level Security (RLS) tenant isolation, envelope encryption (Cloud KMS) for Composio/OAuth credentials, guarded Admin Web UI (`/admin/*`), and Langfuse observability.
 
 ### 4. [Backend Technical Design (`BACKEND-TECHNICAL-DESIGN.md`)](./BACKEND-TECHNICAL-DESIGN.md)
 * **Scope:** Internal software design and code organization of `busmora-api` and `busmora-ai`, including the Python workers.
@@ -45,7 +45,7 @@ flowchart TD
   * **Encapsulated Contracts:** Modules communicate exclusively through public `contract/` interfaces; direct cross-module table access is strictly prohibited.
   * **Ambient Unit of Work:** Atomic transactional persistence via Drizzle ORM.
   * **Read-Only Python Views:** Python workers execute complex vector/graph queries using dedicated read-only credentials enforced by RLS.
-  * **Durable Orchestration:** Temporal workflows for background campaigns, market intelligence crawling, and Facebook publishing.
+  * **Durable Orchestration:** Temporal workflows for background tasks, `JSON-LD` + `ai-crawl` onboarding, and `PostReleaseWorkflow` holding scheduled posts until dispatch via Composio.
 
 ### 5. [Frontend Technical Design (`FRONTEND-TECHNICAL-DESIGN.md`)](./FRONTEND-TECHNICAL-DESIGN.md)
 * **Scope:** Internal client architecture and state management of `busmora-web`.
@@ -54,7 +54,7 @@ flowchart TD
   * **Prepared for Workspace Event Shell (FE-3):** Modular context-based directory structure (`features/brain`, `features/publishing`, `features/chat`, `features/roadmap`) ready for event-driven multi-panel canvas.
   * **State & Sync:** Server cache managed via TanStack React Query; interactive UI states managed via Zustand.
   * **Security & Tokens:** Short-lived access tokens (15 min) in memory only; secure refresh token in HttpOnly `SameSite=Strict` cookie with reuse detection.
-  * **MENA First:** Built-in RTL layout direction, Arabic typography, and dialect formatting.
+  * **MENA First:** Built-in RTL layout direction, Arabic & English typography (`Inter` + `IBM Plex Sans Arabic`), and mixed-script formatting.
 
 ---
 
@@ -68,5 +68,5 @@ flowchart TD
 ## Interconnection with Related Directories
 
 * [**Domain-Driven Design (`../domain/`)**](../domain/): Tactical aggregates, bounded contexts, domain events, and the canonical [Glossary](../domain/GLOSSARY.md).
-* [**Product & Business Strategy (`../strategy/`)**](../strategy/): Business model, defensibility moat, MVP 24-week boundaries, and historical decision records.
+* [**Product & Business Strategy (`../strategy/`)**](../strategy/): Business model, defensibility moat, MVP 16-week boundaries, and historical decision records.
 * [**Task research and benchmarks**](../Vault/02%20-%20Tasks/README.md): Current task findings and empirical evidence. Earlier architecture research is available in [Git history](../README.md#historical-research).

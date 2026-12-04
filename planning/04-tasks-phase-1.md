@@ -51,7 +51,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** No frontend exists. After this task `busmora-web` serves a shell with the six primary areas as empty destinations, a language switch and the design tokens, with automated checks.
 
-**Scope.** Create `busmora-web`, checks and access-controlled bootstrap staging deployment; approved design tokens; shell and navigation for Marketing Director, Roadmap, Business Brain, Deliverables, Scheduling and Settings; top bar; language switch; direction handling; base text, button and input components; translation mechanism selected (OD-7).
+**Scope.** Create `busmora-web`, checks and access-controlled bootstrap staging deployment; Design System 3.0 tokens (`Tailwind CSS v4`, `shadcn/ui`, `Radix UI`, `Inter`, `IBM Plex Sans Arabic`, Cosmic Director palette); shell and navigation for Marketing Director, Roadmap, Business Brain, Deliverables, Scheduling and Settings; top bar; Arabic/English language switch; `rtl`/`ltr` direction handling; base text, button and input components; translation mechanism selected (OD-7).
 **Excludes.** Any data from the backend, authentication, the full component kit (T10), the landing page.
 
 **Acceptance criteria.**
@@ -71,36 +71,36 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 **Completion evidence.** Week-1 staging dogfooding record of the shell in both languages on phone-width and desktop screens, operated by keyboard.
 **Risks and assumptions.** The translation mechanism chosen here binds all later screens; the choice and reason are recorded.
 
-### P1-E01-T03 — Browser-session publishing baseline and operational ownership
+### P1-E01-T03 — Composio OAuth publishing spike and operational ownership
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P1-E01 | 1 | C | 18 h | 14–26 h | Low |
+| P1-E01 | 1 | C | 18 h | 14–24 h | Medium |
 
-**User story.** As the integration lead, I want an authorized browser-session publishing experiment and named operational owners, so that production publishing follows a tested technical path.
+**User story.** As the integration lead, I want a verified Composio Managed OAuth Facebook Page experiment (including text/link and single-image publishing) and named operational owners, so that production publishing follows a tested technical path.
 
-**Problem and outcome.** The browser adapter needs an access and evidence contract. This task records how a client authorizes a session, selects their Page, publishes and observes the result.
+**Problem and outcome.** The Facebook adapter needs a verified Composio transport and evidence contract without Meta App Review or browser automation. This task validates Composio Managed OAuth (`FACEBOOK_*` tools), Page selection, single-image publishing feasibility, and read-back verification.
 
-**Scope.** Owner-controlled browser login and Page selection; a permitted real text/link experiment using the selected Scrapling adaptive parser and Playwright; session expiry/challenge and dashboard recovery contract; encrypted browser-state inventory; compatible runtime version manifest and sanitized DOM fixtures; operational ownership for progressive infrastructure, weekly dogfooding and client validation.
-**Excludes.** Product connection code (T19), scheduled dispatch (T35), production hardening (T38).
+**Scope.** Owner-controlled Composio Managed OAuth authorization and Page selection (`FACEBOOK_GET_USER_PAGES`); a permitted real text/link and single-image spike using Composio `FACEBOOK_*` tools; KMS-encrypted connection-reference inventory; token/permission expiry and reconnect contract; compatible SDK/package manifest; operational ownership for progressive infrastructure, weekly dogfooding and client validation.
+**Excludes.** Product connection code (T19), scheduled Temporal dispatch (T35), production hardening (T38).
 
 **Acceptance criteria.**
-1. The record specifies the client-authorized session flow for text/link and single-image publishing, without a developer application or API publishing token.
-2. An authorized test publication records destination, post identity or permalink and visible read-back; credentials and session cookies are absent from evidence.
-3. Session expiry, login challenge, selector mismatch and ambiguous publication each have a defined safe response.
-4. The browser publishing worker alone may decrypt session state; workspace isolation and disconnect invalidation are specified.
-5. Operational activities have named owners; company setup, payment administration and optional dialect feedback proceed in parallel.
+1. The spike record specifies the owner-authorized Composio Managed OAuth flow for text/link and single-image publishing, without Meta App Review / Tester Mode or browser-session automation.
+2. An authorized test publication records destination, post identity or permalink, image attachment verification (`FR-31`), and visible read-back; OAuth tokens and secrets are absent from evidence.
+3. Permission revocation, token expiry, invalid Page selection, and ambiguous publication each have a defined safe response.
+4. `workers-publish` alone may dereference/decrypt connection secrets; workspace isolation and disconnect invalidation are specified.
+5. Operational activities have named owners; company setup, payment administration and optional bilingual feedback proceed in parallel.
 6. The four people's skills and weekly assignments are mapped against the AI-assisted human-effort envelope.
 7. Findings enter the Week-1 dogfooding record and T07 imports them into the ledger.
-8. Changed-DOM and look-alike action fixtures demonstrate correct relocation or a safe stop; similarity alone never authorizes publication. Record the live Page/account/content checks and isolation of adaptive fingerprint storage required by [file 11](./11-execution-contract.md#adaptive-dom-safety).
-9. The record distinguishes a definite pre-submit failure from an unknown result and defines the no-resend, cancellation and dashboard reauthentication contracts. Cookies, local storage and any additional required state are inventoried; package/browser versions are reproducible.
+8. Composio account/Page identity checks and rate-limit / idempotency boundaries are documented per [file 11](./11-execution-contract.md#composio-managed-oauth-safety).
+9. The record distinguishes a definite pre-submit failure from an unknown result and defines the no-resend, cancellation and lazy-reconnect contracts. Package versions and verified `FACEBOOK_*` tool actions are reproducible.
 
-**Requirement references.** FR-33; AC-30 as defined in [execution contract](./11-execution-contract.md#publishing-through-authenticated-browser-sessions); NFR-03, NFR-05.
+**Requirement references.** FR-31, FR-33; AC-30 as defined in [execution contract](./11-execution-contract.md#publishing-through-composio-managed-oauth); NFR-03, NFR-05.
 **Prerequisites.** None.
-**Independence this week.** Uses an authorized standalone browser experiment; does not require any new code repository.
-**Estimate and difficulty.** 18 manual-equivalent hours. V Low, U High (session/UI behavior), I Low, S High, T Med.
-**Completion evidence.** Redacted session-flow record, publication evidence and operational ownership table.
-**Risks and assumptions.** A login challenge requires the owner to reauthenticate. Unknown outcomes are held; no blind resend or authentication bypass.
+**Independence this week.** Uses an authorized standalone Composio spike; does not require any new code repository.
+**Estimate and difficulty.** 18 manual-equivalent hours. V Low, U Med (Composio single-image & read-back behavior), I Low, S Med, T Med.
+**Completion evidence.** Redacted Composio OAuth spike record, text/link + single-image publication evidence, and operational ownership table.
+**Risks and assumptions.** If Composio single-image publishing exhibits limitations in this Week-1 spike, document the exact fallback/scope note before T47. Unknown outcomes are held; no blind resend.
 
 ### P1-E01-T04 — Research source and provider baseline
 
@@ -199,7 +199,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** PRD §10.2 requires the rubric, sampling, severity definitions and runtime limits frozen by the end of Week 2. After this task they exist, with four exemplar cases and one supported owner scenario.
 
-**Scope.** Human rubric for decision and content usefulness and for the four registers; critical and high defect definitions; sampling and held-out rule; declared release load; provisional task-specific latency, timeout, usage and concurrency limits; the change rule; one launch-cohort owner scenario; four authored exemplar cases, one per register; reviewer needs per register; weekly dogfooding/Brain-comparison records with build and fixture identifiers; the release ledger created with one row per active FR, NFR and AC, importing Week-1 evidence, and a defect register with the severity scale, both to be filled by each later task as it finishes (PRD §13.3 says "maintain a ledger").
+**Scope.** Human rubric for decision and content usefulness across **Arabic and English** (`D-07`); critical and high defect definitions; sampling and held-out rule; declared release load; provisional task-specific fixed LLM/tool/time ceilings, timeout, usage and concurrency limits (`D-55`); the change rule; one launch-cohort owner scenario; authored bilingual exemplar cases (Arabic and English); weekly dogfooding/Hybrid-Brain-versus-document-only comparisons with build and fixture identifiers; the release ledger created with one row per active FR, NFR and AC, importing Week-1 evidence, and a defect register with the severity scale, both to be filled by each later task as it finishes (PRD §13.3 says "maintain a ledger").
 **Excludes.** The remaining cases (T23, T71, T93), the expanded checkpoint evaluations; weekly dogfooding and rubric calibration are included, with optional reviewer coordination handled internally.
 
 **Acceptance criteria.**
@@ -217,32 +217,32 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 **Completion evidence.** The dated standard, four cases, imported weekly records and second-person severity check.
 **Risks and assumptions.** Limits set before real slices exist may need a documented revision at Gate G1.
 
-### P1-E01-T08 — Arabic model baseline across four registers
+### P1-E01-T08 — Bilingual Arabic and English model baseline
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P1-E01 | 2 | D | 20 h | 16–26 h | Medium |
 
-**User story.** As the person who will build the Director, I want measured quality, cost and speed for candidate models in English, Egyptian Arabic, Gulf-oriented Arabic and Modern Standard Arabic, so that routing and writing use models chosen from evidence.
+**User story.** As the person who will build the Director, I want measured quality, cost and speed for candidate models in Arabic and English via LiteLLM (`D-31`), so that routing and writing use models chosen from evidence.
 
-**Problem and outcome.** Model providers are open (OD-4, D-31). After this task a light model for routing and a heavier model for planning and writing are selected, each with a fallback and measured cost.
+**Problem and outcome.** Model routing uses LiteLLM (`D-31`, no BYO AI Keys). After this task a light model for routing and a heavier model for planning and writing are selected, each with a fallback and measured cost.
 
-**Scope.** A fixed prompt set covering routing, short replies, a diagnosis and one post per register; trials of candidate models through the approved gateway approach; measurement of quality, latency and cost; a selection record with cost ceilings; early fixed-context versus document-only comparisons and weekly register feedback.
-**Excludes.** Product integration (T18), embedding choice (T24), the expanded quality checkpoint (T56); weekly team register review is included.
+**Scope.** A fixed bilingual prompt set covering routing, short replies, a diagnosis and posts in Arabic and English (`D-07`); trials of candidate models through LiteLLM; measurement of quality, latency and cost; a selection record with fixed per-task cost/tool/time ceilings (`D-55`); early Hybrid Brain retrieval versus `D-23` internal document-only control comparisons and weekly bilingual feedback.
+**Excludes.** Product integration (T18), embedding choice (T24), the expanded quality checkpoint (T56); weekly team bilingual review is included.
 
 **Acceptance criteria.**
-1. Every candidate is run on every prompt; outputs are kept for inspection.
-2. Latency and cost per call are measured for each candidate.
-3. Quality notes are recorded per register; a register nobody on the team can judge is marked "not judged", not scored.
-4. The selection names a light and a heavy model with fallbacks and states the expected cost of a quick reply and of a typical task.
+1. Every candidate is run on every Arabic and English prompt via LiteLLM; outputs are kept for inspection.
+2. Latency and cost per call are measured for each candidate and traced in Langfuse.
+3. Quality notes are recorded for Arabic and English; any unreviewed dimension is marked explicitly.
+4. The selection names a light and a heavy model with fallbacks and states the expected cost of a quick reply and of a typical task under fixed ceilings.
 5. The record includes weekly team feedback and comparative results; T56 expands the evidence rather than starting validation.
 
-**Requirement references.** FR-19, FR-32; NFR-06, NFR-07; PRD §11.2; SYS §4.8, OD-4; D-31.
+**Requirement references.** FR-19, FR-32, FR-44; NFR-06, NFR-07; PRD §11.2; SYS §4.8, OD-4; D-07, D-31, D-55.
 **Prerequisites.** None.
 **Independence this week.** Standalone; uses its own prompt set and does not need T07's rubric.
-**Estimate and difficulty.** 20 h. V Med, U High, I Low, S Low, T High (register quality and model variance).
+**Estimate and difficulty.** 20 h. V Med, U High, I Low, S Low, T High (bilingual quality and model variance).
 **Completion evidence.** The selection record with all outputs and measurements.
-**Risks and assumptions.** Internal ops supplies accounts. Weekly team evaluation tunes all registers; optional independent feedback supplements it and is labelled separately.
+**Risks and assumptions.** Internal ops supplies accounts. Weekly team evaluation tunes Arabic and English output quality; optional independent feedback supplements it and is labelled separately.
 
 ---
 
@@ -258,8 +258,8 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** No account exists. After this task an owner can register, verify, sign in, stay signed in across page reloads and sign out, and a workspace is created for them.
 
-**Scope.** Registration, verification link with resend, sign-in, sign-out, session continuity, automatic single-owner workspace, the auth screens in both languages, email delivery provider selected (OD-10).
-**Excludes.** Password reset and session hardening (T13), Google sign-in (T70), onboarding (T26).
+**Scope.** Registration, mandatory email-link verification with resend (`D-61`), sign-in, sign-out, session continuity, automatic single-owner workspace, the auth screens in Arabic and English, optional feature-flagged Beta Promo (`BUSM-XXXX-XXXX`) and E.164 phone hook schema readiness (`D-73`), email delivery provider selected (OD-10).
+**Excludes.** Password reset and session hardening (T13), Google OIDC sign-in & full Closed Beta access enforcement (T70, T83), onboarding (T26).
 
 **Acceptance criteria.**
 1. Registration asks for email and password only and creates a workspace with no business facts.
@@ -314,7 +314,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** Logs, metrics and error tracking beyond model tracing are undecided (OD-13, OD-9). After this task one identifier links a request across all process roles and errors are collected centrally with redaction.
 
-**Scope.** Structured logs with a shared identifier across roles and through the durable workflow; central error collection; the model-call tracing service set up and shown on a test call (real model calls start in T18); redaction of secrets and private content; a short operator guide.
+**Scope.** Structured logs with a shared identifier across roles and through the durable workflow; central error collection; Langfuse (`D-33`) configured exclusively for AI traces, token usage, latency, and errors (explicitly forbidding `admin_traces` in Postgres and CLI-only admin scripts) and verified on a test call (real model calls start in T18); redaction of secrets and private content; a short operator guide.
 **Excludes.** Dashboards, alerts, the runbooks (T64), expanded restore/rollback trace verification (T16).
 
 **Acceptance criteria.**
@@ -455,7 +455,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** PRD §11.1 requires the data governance design by Week 4 (OD-21). After this task the policy exists and staging has been restored and rolled back once.
 
-**Scope.** Policy for active-data deletion, derived records, backup expiry, export, logs and traces, browser-session lifecycle and the minimum audit data kept; a staging restore from backup; a staging rollback; enabling request tracing and error collection on staging; public privacy, data-deletion and terms pages describing the product's actual handling of client sessions and data.
+**Scope.** Policy for active-data deletion, derived records, backup expiry, export, Langfuse logs and traces, Composio OAuth connection-reference lifecycle (`FR-33`) and the minimum audit data kept; a staging restore from backup; a staging rollback; enabling request tracing and error collection on staging; public privacy, data-deletion and terms pages describing the product's actual handling of client OAuth connections and data.
 **Excludes.** Building deletion across derived stores (T65), restore suppression (T69) or export (T67). Production rehearsal (T60).
 
 **Acceptance criteria.**
@@ -535,37 +535,37 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 **Completion evidence.** The latency measurement and a transcript showing a direct reply and an honest handling of a substantive request.
 **Risks and assumptions.** If the three-second target is missed, the result is recorded for T58 and the limit is reviewed under the change rule.
 
-### P1-E03-T19 — Facebook Page connection with protected browser sessions
+### P1-E03-T19 — Facebook Page connection with Composio Managed OAuth
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
-| P1-E03 | 5 | C | 20 h | 16–30 h | Low |
+| P1-E03 | 5 | C | 20 h | 16–26 h | Medium |
 
-**User story.** As a business owner, I want to authorize my own browser session, select my Page and disconnect it when I choose, so that publishing can act only with my permission.
+**User story.** As a business owner, I want to authorize my Facebook Page via Composio Managed OAuth and disconnect it when I choose, so that publishing acts only on my selected Page with my permission.
 
-**Problem and outcome.** The product needs isolated authenticated sessions. After this task a connection has encrypted session state, verified Page identity and truthful connected/reconnect-needed/disconnected status.
+**Problem and outcome.** The product needs isolated OAuth Page connections without Meta App Review or browser automation. After this task a connection has KMS-encrypted Composio connection references, verified Page identity (`FACEBOOK_GET_USER_PAGES`), and truthful `connected`/`reconnect_needed`/`disconnected` status.
 
-**Scope.** Owner-controlled Scrapling/Playwright session login and Page selection; encrypted persistent authentication state; separate browser contexts and fingerprint storage by workspace/account; publishing-worker-only decryption; expiry/challenge detection with automatic dashboard Re-authenticate action; single-use scoped login operations; disconnect, authorization-generation advancement and audit records. Follow the [dashboard/session contract](./11-execution-contract.md#dashboard-reauthentication-and-session-persistence).
-**Excludes.** Publishing (T35), production browser hardening (T38), other platforms.
+**Scope.** Owner-controlled Composio Managed OAuth authorization and Page selection (`FACEBOOK_GET_USER_PAGES`); KMS-encrypted connection references isolated per workspace/account; `workers-publish`-only decryption/dereferencing; expiry/revocation detection with automatic dashboard `Reconnect` action; single-use scoped OAuth state/operations; disconnect, `authorizationGeneration` advancement, and audit records. Follow the [Composio Managed OAuth contract](./11-execution-contract.md#composio-managed-oauth-safety).
+**Excludes.** Publishing (T35), production Composio hardening (T38), other platforms.
 
 **Acceptance criteria.**
-1. An owner authenticates through their own account and selects a Page they control from staging.
-2. Cancelled or failed login leaves no usable partial connection; a challenge requests owner action.
-3. Cookies, credentials and session storage are encrypted and absent from model input, application responses, logs and diagnostics.
-4. Cross-workspace attempts cannot use or inspect another connection or browser context.
-5. Disconnect destroys usable session material and advances authorization generation; revoked/expired sessions require reconnection.
-6. Connecting or reconnecting creates no Post, approval or publication.
-7. Before marking connected, the worker verifies both the authenticated account and selected Page.
-8. Expiry/challenge records `reconnect_needed` and a deduplicated notification through platform activities; the dashboard exposes recovery immediately without waiting for T51. It refreshes authoritative connection state and ignores older revisions.
-9. Wrong-workspace, expired, replayed and post-disconnect login completions are rejected. Concurrent login attempts cannot overwrite the newer credential generation. Credentials are entered only through the owner's isolated, access-controlled browser channel, never an application log or model prompt.
-10. A worker restart restores the required authentication state from ciphertext, or safely requests reauthentication. Temporary profiles are cleaned and never shared; incomplete storage restoration cannot report connected.
+1. An owner authorizes via Composio Managed OAuth and selects a Facebook Page they control from staging.
+2. Cancelled or failed OAuth leaves no usable partial connection; expired/revoked permissions prompt owner reconnection cleanly.
+3. OAuth tokens and Composio credentials are KMS-encrypted and absent from model input, application responses, logs, traces, and diagnostics.
+4. Cross-workspace attempts cannot use or inspect another workspace's Composio connection reference.
+5. Disconnect revokes/invalidates connection material, advances `authorizationGeneration`, and prevents stale runs from publishing.
+6. Connecting or reconnecting creates no Post, approval, or publication.
+7. Before marking `connected`, the worker verifies both the Composio connection state and the selected Page identity.
+8. Permission revocation/expiry records `reconnect_needed` and a deduplicated notification through platform activities; the dashboard exposes recovery immediately without waiting for T51, refreshes authoritative connection state, and ignores older revisions.
+9. Wrong-workspace, expired, replayed, and post-disconnect OAuth callbacks are rejected. Concurrent connection attempts cannot overwrite the newer credential generation.
+10. A worker restart resolves the active encrypted connection reference cleanly, or safely requests owner reconnection (`reconnect_needed`).
 
-**Requirement references.** FR-33, FR-56; NFR-03; AC-54; [browser-session contract](./11-execution-contract.md#publishing-through-authenticated-browser-sessions) supersedes earlier API transport references.
+**Requirement references.** FR-33, FR-56; NFR-03; AC-54; [Composio Managed OAuth contract](./11-execution-contract.md#publishing-through-composio-managed-oauth).
 **Prerequisites.** P1-E01-T03; P1-E02-T09, T12, T14.
 **Independence this week.** Connection module; no other Week-5 task consumes a connection.
-**Estimate and difficulty.** 20 manual-equivalent hours. V Med, U High, I High, S High, T Med.
-**Completion evidence.** Authorized connection, isolation, expiry and disconnect checks on staging with redacted records.
-**Risks and assumptions.** Changed UI or login challenges pause the affected session and require repair or owner reauthentication.
+**Estimate and difficulty.** 20 manual-equivalent hours. V Med, U Med, I High, S High, T Med.
+**Completion evidence.** Authorized Composio OAuth connection, isolation, revocation, and disconnect checks on staging with redacted records.
+**Risks and assumptions.** Revoked permissions or expired OAuth tokens pause publishing on the affected Page and require owner reconnection via Composio OAuth.
 
 ### P1-E03-T20 — Versioned document records
 
@@ -661,47 +661,47 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **User story.** As a reviewer of the product's quality, I want a set of authored business cases with fixed sources, so that outputs are judged against the same facts each time.
 
-**Problem and outcome.** The PRD asks for about 24 cases. T07 wrote four. After this task ten more exist, giving 14, with contrast pairs and a held-out subset.
+**Problem and outcome.** The PRD asks for about 24 cases. T07 authored the initial bilingual exemplars. After this task the library reaches 14 cases across Arabic and English, with contrast pairs and a held-out subset.
 
-**Scope.** Ten authored cases across sparse and conflicting evidence, a direct request, a capacity limit, a no-website business, a many-inquiries-few-bookings business and a weak-repeat-demand business; at least two contrast pairs; fixed source snapshots; held-out marking; a coverage table by register and category; a reviewer list naming, for each of the four registers, the internal evaluation owner and any optional independent reviewers.
+**Scope.** Authored bilingual cases (bringing total to 14) across sparse and conflicting evidence, a direct request, a capacity limit, a no-website business, a many-inquiries-few-bookings business and a weak-repeat-demand business; at least two contrast pairs; fixed source snapshots; held-out marking; a coverage table by language (Arabic / English) and category; a reviewer list naming, for both Arabic and English, the internal evaluation owner and any optional independent reviewers.
 **Excludes.** The remaining cases and any automated runner (T71, T93). Running the cases (T56).
 
 **Acceptance criteria.**
 1. Each case has a business profile, the request, the material facts, fixed sources and what a defensible answer must and must not contain.
 2. Each contrast pair differs in exactly one material fact and states how the answer should change.
 3. At least four cases are marked held-out and stored where prompt authors are told not to use them.
-4. The coverage table shows cases per register and category, and names what the missing ten cases must cover.
+4. The coverage table shows cases per language (Arabic and English) and category, and names what the missing ten cases must cover.
 5. Every case is labelled synthetic.
-6. Each register has a weekly internal evaluation owner; optional independent-review coverage is labelled without making recruitment a G1 gate.
+6. Arabic and English each have a weekly internal evaluation owner; optional independent-review coverage is labelled without making recruitment a G1 gate.
 
-**Requirement references.** PRD §9 (closing paragraph), §10.1; AC-18, AC-19, AC-21 (case basis); strategy/evaluation.md §3; D-60.
+**Requirement references.** PRD §9 (closing paragraph), §10.1; AC-18, AC-19, AC-21 (case basis); strategy/evaluation.md §3; D-07, D-60.
 **Prerequisites.** P1-E01-T07.
 **Independence this week.** Authored documents only.
 **Estimate and difficulty.** 18 h. V Med, U Low, I Low, S Low, T Med.
 **Completion evidence.** The 14 cases and the coverage table.
-**Risks and assumptions.** Fourteen cases cannot support the per-register 80% gate with confidence; the gap is T71, T93.
+**Risks and assumptions.** Fourteen cases cannot support the per-language 80% gate with confidence; the gap is T71, T93.
 
-### P1-E03-T24 — Retrieval of eligible context only
+### P1-E03-T24 — Hybrid Brain retrieval of eligible context only
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
 | P1-E03 | 6 | D | 20 h | 16–27 h | Medium |
 
-**User story.** As a business owner, I want the Director to use what I have confirmed about my business and never something I rejected, removed or have not approved, so that its work reflects my current business.
+**User story.** As a business owner, I want the Director to use what I have confirmed about my business (without dropping critical Brand or Procedural Rules) and never something I rejected, removed or have not approved, so that its work reflects my current business.
 
-**Problem and outcome.** The Director needs relevant context without ineligible items leaking back. After this task current eligible knowledge is indexed and can be retrieved by meaning and by relationship, with eligibility rechecked against the source of truth.
+**Problem and outcome.** The Director needs reliable, lossless context for normal workspaces plus scalable semantic recall without ineligible items leaking back. After this task **Hybrid Brain Retrieval (`D-22`)** reads full structured approved Brain facts directly from PostgreSQL by default (up to ~150–200 facts + 100% of `Brand / Procedural Rules`) and uses Qdrant semantic search (+ 1–2 hop expansion) only when workspaces/documents scale beyond that threshold, always rechecking eligibility against PostgreSQL.
 
-**Scope.** Indexing of eligible knowledge when it is added or changed; retrieval by similarity followed by one to two relationship steps; a recheck of eligibility before results are returned; each result labelled with its epistemic status and provenance; embedding model selected (D-39); a repeated fixed-fixture comparison of eligible Brain context against document-only inputs.
-**Excludes.** Use by the Director (T25), full retrieval of documents and past conversations (T86), the complete held-out comparison (T71, T93), deletion clean-up (T65).
+**Scope.** Hybrid Brain retrieval (`D-22`): default PostgreSQL direct read of all eligible structured facts (<= ~150–200) and 100% of `Brand / Procedural Rules` (`D-43`); Qdrant vector indexing and similarity + 1–2 hop retrieval activated above the threshold with PostgreSQL eligibility recheck; epistemic status & provenance labels on every returned item; embedding model selected (D-39); repeated fixed-fixture comparison of Hybrid Brain retrieval against the `D-23` internal document-only control route.
+**Excludes.** Use by the Director (T25), full retrieval of scaled documents and past conversations (T86), the complete held-out comparison (T71, T93), deletion clean-up (T65).
 
 **Acceptance criteria.**
-1. A query returns relevant active items from the asking workspace with their status labels; weekly comparison results identify fixture, build, grounding and usefulness differences.
+1. Under the ~150–200 fact threshold, Hybrid Retrieval returns 100% of eligible PostgreSQL Brain facts and 100% of `Brand / Procedural Rules` deterministically with status labels; above threshold, Qdrant similarity + 1–2 hop expansion supplements recall cleanly. Weekly comparison results against the `D-23` internal document-only control route identify fixture, build, grounding, and usefulness differences.
 2. Candidate, rejected, superseded and retired items are never returned, including in the minute after their state changed.
-3. An item related to a retrieved item is included through its relationship, and not if the relationship is retired.
-4. A query from one workspace never returns another's items; the T15 cross-workspace check is extended to real indexed data.
-5. The index can be rebuilt from the source of truth and gives the same eligible results.
+3. At scale, an item related to a retrieved item is included through its relationship, and not if the relationship is retired.
+4. A query from one workspace never returns another's items; the T15 cross-workspace check is extended to both PostgreSQL direct read and Qdrant indexed data.
+5. The Qdrant index can be rebuilt from PostgreSQL (source of truth) and gives the same eligible results.
 
-**Requirement references.** FR-08, FR-11, FR-42; NFR-01, NFR-03; SYS §4.4, §4.5 (derived index); ADR-004, ADR-007; D-22, D-39.
+**Requirement references.** FR-08, FR-11, FR-42; NFR-01, NFR-03; SYS §4.4, §4.5 (derived index); ADR-004, ADR-007; D-22, D-23, D-39, D-43.
 **Prerequisites.** P1-E01-T08; P1-E02-T15; P1-E03-T17.
 **Independence this week.** Reads knowledge records from Week 5; T22's step does not call it.
 **Estimate and difficulty.** 20 h. V Med, U Med, I High, S High, T Med.
