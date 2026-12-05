@@ -71,7 +71,7 @@
 | T60 | 15 | T12, T16, T19, T43, T69; the built product as frozen in Week 13 | 13 | 2 |
 | T61 | 16 | Findings of T53, T54, T56, T57, T59 | 15 | 1 |
 | T62 | 16 | Findings of T53, T54, T55, T57, T59 | 15 | 1 |
-| T63 | 16 | T03, T38, T43, T47, T55, T60; client-authorized browser session | 15 | 1 |
+| T63 | 16 | T03, T38, T43, T47, T55, T60; ordinary-owner Composio OAuth & Temporal workflow | 15 | 1 |
 | T64 | 16 | T11, T16, T55, T57, T59, T60 | 15 | 1 |
 | **T65** (additional) | 9 | T14, T15, T16, T17, T20, T21, T24, T28, T29 | 8 | 1 |
 | **T66** (additional) | 10 | T17, T24, T25, T26, T29, T31 | 8 | 2 |
@@ -91,7 +91,7 @@
 | **T80** (additional) | 11 | T33, T40 | 10 | 1 |
 | **T81** (additional) | 11 | T31, T78 | 10 | 1 |
 | **T82** (additional) | 11 | T29, T31, T39, T74 | 10 | 1 |
-| **T83** (additional) | 11 | T37, T79 | 10 | 1 |
+| **T83** (additional) | 11 | T09, T13, T14, T22, T70, T73 | 8 | 3 |
 | **T84** (additional) | 11 | T34, T37, T66 | 10 | 1 |
 | **T85** (additional) | 12 | T25, T29, T33 | 9 | 3 |
 | **T86** (additional) | 12 | T20, T21, T24, T25, T29, T66 | 10 | 2 |
@@ -118,7 +118,7 @@
 | Chain | Tasks in order | Weeks |
 |---|---|---|
 | Publishing | T01 → T06 → T12 → T19 → T31 → T35 → T39 → T43 → T55 → T62 | 1 → 16 |
-| Browser-session publishing readiness | T03 → T19 → T35 → T38 → T43 → T47 → T55 → T63; T39 supplies reconciliation, T60 production and T98 final certification | 1 → 16 |
+| Composio publishing readiness | T03 → T19 → T35 → T38 → T43 → T47 → T55 → T63; T39 supplies reconciliation, T60 production and T98 final certification | 1 → 16 |
 | Director work | T01 → T05 → T09 → T14 → T18 → T22 → T25 → T29 → T36 → T42 → T57 | 1 → 15 |
 | Roadmap | T17 → T26 → T30 → T34 → T37 → T41 → T45 → T49 | 5 → 13 |
 | Intake | T26, T28 → T32 | 7 → 8 |
@@ -130,12 +130,12 @@ For each week: what exists at the start, why all four tasks can start on day one
 ### Week 1 — T01, T02, T03, T04
 
 **Available at start.** Approved documentation and confirmed delivery controls. Repositories do not yet exist; internal ops supplies the week's bootstrap runtime and experiment access progressively as normal task inputs. No later milestone's account, LLM key or production infrastructure is a kickoff prerequisite.
-**Why all four can start.** T01 creates `busmora-api` and `busmora-ai`; T02 independently creates `busmora-web`. The existing `busmora-docs` holds documentation and experiment evidence. T03 runs an owner-authorized standalone browser experiment and records operational ownership. T04 runs standalone experiments.
+**Why all four can start.** T01 creates `busmora-api` and `busmora-ai`; T02 independently creates `busmora-web`. The existing `busmora-docs` holds documentation and experiment evidence. T03 runs an owner-authorized standalone Composio Managed OAuth spike and records operational ownership. T04 runs standalone experiments.
 
 | Pair | Dependency? | Reason |
 |---|---|---|
 | T01–T02 | None | Separate repositories; the shell shows no backend data |
-| T01–T03 | None | T03 uses a standalone Scrapling/Playwright experiment, not product code from T01 |
+| T01–T03 | None | T03 uses a standalone Composio OAuth spike, not product code from T01 |
 | T01–T04 | None | T04's experiments live outside the product repository |
 | T02–T03 | None | — |
 | T02–T04 | None | — |
@@ -145,7 +145,7 @@ For each week: what exists at the start, why all four tasks can start on day one
 
 ### Week 2 — T05, T06, T07, T08
 
-**Available at start.** Runnable backend with checks (T01); bilingual shell (T02); browser-session baseline and operational ownership (T03); research baseline (T04).
+**Available at start.** Runnable backend with checks (T01); bilingual shell (T02); Composio OAuth publishing spike and operational ownership (T03); research baseline (T04).
 **Why all four can start.** Each builds on Week 1 outputs or on none.
 
 | Pair | Dependency? | Reason |
@@ -264,11 +264,11 @@ For each week: what exists at the start, why all four tasks can start on day one
 |---|---|---|
 | T33–T34 | None | — |
 | T33–T35 | None | — |
-| T33–T36 | None | Both use the event contract approved in SYS §6.4 and in place since T06 and T22. T33 is accepted on drafting Tasks; research events need no Canvas change |
+| T33–T36 | None | Both use the event contract approved in SYS §6.4 and in place since T06 and T22. T33 is accepted on drafting Tasks; research events need no `AgentCanvas` change |
 | T34–T35 | None | — |
-| T34–T36 | None | Question-linked research is scheduled later in T79/T83 |
+| T34–T36 | None | `AI Prefill` & inline `Ask Director` are scheduled later in T79 |
 | T35–T36 | None | — |
-| T65–T33 | None | Additional task. Clean-up acts on stores; the Canvas is not involved |
+| T65–T33 | None | Additional task. Clean-up acts on stores; `AgentCanvas` is not involved |
 | T65–T34 | None | Same carrier (B). Discovery answers are not removed by T65 this week |
 | T65–T35 | None | Posts and publication records are kept under the policy, not cleaned |
 | T65–T36 | None | T65 is accepted on documents that existed at the end of Week 8; research reports made later are documents and follow the same behaviour without change |
@@ -277,27 +277,27 @@ For each week: what exists at the start, why all four tasks can start on day one
 
 ### Week 10 — T37, T38, T39, T40 and additional T66
 
-**Available at start.** P2-E04 exit met: real authorized browser publication, research, Canvas, adaptive Discovery.
-**Why all four can start.** T37 needs adaptive Discovery; T38 the working flow; T39 the publish path; T40 Tasks and the Canvas.
+**Available at start.** P2-E04 exit met: real Composio publication, research, structured `AgentCanvas`, adaptive Discovery.
+**Why all four can start.** T37 needs adaptive Discovery; T38 the working Composio flow; T39 the publish path; T40 Tasks and `AgentCanvas`.
 
 | Pair | Dependency? | Reason |
 |---|---|---|
 | T37–T38 | None | — |
 | T37–T39 | None | — |
-| T37–T40 | None | With missing information T37 produces a preliminary plan; it does not raise clarification forms |
-| T38–T39 | None | Session hardening uses the Week-9 browser contract; reconciliation arrives through the weekly integration handoff |
+| T37–T40 | None | With missing information T37 produces a preliminary plan; it does not raise `ClarificationCard` forms |
+| T38–T39 | None | Composio hardening uses the Week-9 publishing contract; reconciliation arrives through the weekly integration handoff |
 | T38–T40 | None | — |
 | T39–T40 | None | — |
 | T66–T37 | None | Additional task. A proposed Roadmap is not marked by T66 this week; T66 is accepted on documents and Posts from Week 8 |
 | T66–T38 | None | — |
 | T66–T39 | None | T66 marks unpublished Posts and never changes a Post's publishing state; holds are T68 |
-| T66–T40 | None | Same carrier (D). The review of marked work is an ordinary screen action, not a clarification form |
+| T66–T40 | None | Same carrier (D). The review of marked work is an ordinary screen action, not a `ClarificationCard` form |
 
 **Shared changes.** T66 adds a context record to Task results, documents and Posts. T39 changes the Post's publishing states and T40 the Task's waiting states: different fields; merge order only. Three tasks touch the Post or Task modules this week, which makes merges slower than in other weeks.
 
 ### Week 11 — T41, T42, T43, T44 and additional T67
 
-**Available at start.** Proposed plan (T37), browser-session runtime hardened (T38), reconciliation (T39), clarifications (T40).
+**Available at start.** Proposed plan (T37), Composio runtime hardened (T38), reconciliation (T39), `ClarificationCard` (T40).
 **Why all four can start.** Each extends one Week 9 or Week 10 output.
 
 | Pair | Dependency? | Reason |
@@ -306,14 +306,14 @@ For each week: what exists at the start, why all four tasks can start on day one
 | T41–T43 | None | — |
 | T41–T44 | None | — |
 | T42–T43 | None | — |
-| T42–T44 | None | **Split to avoid overlap.** T42 owns stopping because the allowance is used up; T44 owns stopping because evidence is sufficient, repetitive or unreachable. Neither needs the other |
+| T42–T44 | None | **Split to avoid overlap.** T42 owns fixed deterministic ceilings and graceful `partial` stop; T44 owns stopping because evidence is sufficient, repetitive or unreachable. Neither needs the other |
 | T43–T44 | None | — |
 | T67–T41 | None | Additional task, same carrier (A). The export covers records that existed at the end of Week 10; an active Roadmap is not in it this week |
 | T67–T42 | None | — |
 | T67–T43 | None | The export shows a Post's state as recorded; it does not need the new held states |
 | T67–T44 | None | — |
 
-**Shared changes.** T42 and T44 both change the research capability. They touch different behaviours (accounting versus evidence handling); merge order only. T67 only reads other modules' records.
+**Shared changes.** T42 and T44 both change the research/task execution capability. They touch different behaviours (fixed ceiling enforcement versus evidence handling); merge order only. T67 only reads other modules' records.
 
 ### Week 12 — T45, T46, T47, T48 and additional T68
 
@@ -402,7 +402,7 @@ All tasks can start. Completion follows the controlled handoffs below.
 | T61–T64 | None | T64 incorporates final operator-facing repair notes |
 | T62–T63 | None | T63 findings enter T62; final owner validation follows repairs |
 | T62–T64 | None | T64 incorporates final publishing/session recovery behavior |
-| T63–T64 | None | Client-session findings update operator help before certification |
+| T63–T64 | None | Ordinary-owner Composio validation findings update operator help before certification |
 
 **Release order.** T61/T62/T99 repair and merge → final candidate cut → T63 production evidence plus T98 full regression → T64 final notes and release statement. A newly discovered defect repeats the repair/rerun cycle. Assignee C schedules T63 and T98 sequentially.
 
@@ -421,12 +421,12 @@ These tasks were added on 2026-11-14. Each row checks one additional task agains
 | 10 | T37–T40, T66, T76–T79 | T76 | No | Checks drafts; uses packages from T74 (Week 9); does not touch publishing states (T39) or T66's context record |
 | 10 | | T77 | No | Reads knowledge records as of Week 9 |
 | 10 | | T78 | No | Displays Post states as recorded; does not need T39's new states |
-| 10 | | T79 | No | Starts a research Task from a question; T37 uses answers as saved and is unaffected |
-| 11 | T41–T44, T67, T80–T84 | T80 | No | Canvas only; builds on T33 and T40 |
+| 10 | | T79 | No | Inline `Ask Director` and `AI Prefill` inside Discovery; T37 uses answers as saved and is unaffected |
+| 11 | T41–T44, T67, T80–T84 | T80 | No | `AgentCanvas` panel only; builds on T33 and T40 |
 | 11 | | T81 | No | Builds on T78 (Week 10); does not need T43's held states or T82 |
-| 11 | | T82 | No | Accepted on Post states as of Week 10; does not need T43 or T81 |
-| 11 | | T83 | No | Works on a proposed plan (T37, Week 10); does not need approval (T41) |
-| 11 | | T84 | No | Builds on T34, T37 and T66; independent of T83, which concerns research answers |
+| 11 | | T82 | No | Accepted on Post states as of Week 10 (`ReviewSession` bound to `postVersionId`); does not need T43 or T81 |
+| 11 | | T83 | No | Guarded `/admin/*` Admin Web UI, Beta Promo & `heavy_task_runs` quota; prerequisites end in Week 8 (`T70, T73`) |
+| 11 | | T84 | No | Builds on T34, T37 and T66; independent of T83 (`/admin/*` & Beta quota) |
 | 12 | T45–T48, T68, T85–T88 | T85 | No | Chat handoff; does not use step launch (T45) |
 | 12 | | T86 | No | Offered from the reading view in place since T29 |
 | 12 | | T87 | No | Published-Post actions; does not need image posts (T47) or T68's hold |
@@ -443,11 +443,11 @@ These tasks were added on 2026-11-14. Each row checks one additional task agains
 | 16 | T61–T64, T98, T99 | T98 | Yes, for completion | Runs the full suite after final T61/T62/T99 merges and includes T63 evidence for the same build |
 | 16 | | T99 | No startup wait | Owns added-feature repairs, including T98 discoveries; final merges precede T98 certification |
 
-**Pairs among additional tasks in the same week** were also checked: their startup prerequisites remain earlier-week work; T98 final certification consumes T99's same-week repair output. T76 uses T74, T81 uses T78, T83 uses T79, T89 uses T88, T93 uses T91, and each of those is one week earlier.
+**Pairs among additional tasks in the same week** were also checked: their startup prerequisites remain earlier-week work; T98 final certification consumes T99's same-week repair output. T76 uses T74, T81 uses T78, T89 uses T88, T93 uses T91, and each of those is one week earlier.
 
 **Shared areas with owned integration and sequencing.**
 - Week 10: six tasks touch Posts, Tasks or the Brain. Changes are to different behaviours; merges will be frequent.
-- Week 11: ten tasks run. T81 and T82 both change Scheduling; T83 and T84 both change Discovery.
+- Week 11: ten tasks run. T81 and T82 both change Scheduling; T83 is isolated to `/admin/*`, Auth/Beta Promo/quota while T84 changes Discovery.
 - Week 13: T50 and T90 both change relationships in the Brain; T89 writes a notice kind the same week the Bell is built.
 - Weeks 14 and 15: seven tasks share staging each week. Time windows are agreed on day one.
 - Week 16: the integration owner serializes repair merges, freezes the final candidate and schedules T63/T98 evidence after those merges.
@@ -455,7 +455,7 @@ These tasks were added on 2026-11-14. Each row checks one additional task agains
 ## F.3 Result of the check
 
 - 96 pairs among the primary tasks and 20 pairs involving T65–T69 were checked one by one. The 30 additional tasks T70–T99 were each checked against all other tasks of their week as a group (F.2b). With 99 tasks the weeks hold 4, 4, 4, 4, 4, 4, 7, 5, 7, 9, 10, 9, 8, 7, 7 and 6 tasks, which is 290 same-week pairs in all. Task startup is independent; weekly integration and the final repair → certification sequence are documented completion dependencies.
-- Two weeks needed reshaping to reach that result: Week 7 (onboarding entry versus website import) and Week 11 (budget stopping versus evidence stopping). Both are noted above.
+- Two weeks needed reshaping to reach that result: Week 7 (onboarding entry versus website import) and Week 11 (fixed-ceiling stopping versus evidence stopping). Both are noted above.
 - Same-week integration and completion handoffs: T57, T58 and T59 share the staging environment in Week 15; T61, T62 and T64 touch the same runbooks in Week 16.
 - Weeks 7 to 16 hold more than four tasks, and each person carries two or three tasks in most of those weeks. A person's tasks in a week are independent of each other, so implementation can proceed in parallel; integration, evidence and certification follow the recorded handoffs.
 - Same-week interactions added by the additional tasks: three tasks touch the Post or Task modules in Week 10; one person changes the publishing path twice in Week 12; T69's restore drill takes staging in Week 13.

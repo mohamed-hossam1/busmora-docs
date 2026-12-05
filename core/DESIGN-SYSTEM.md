@@ -27,7 +27,7 @@ Marketing pages may literally nest the light workbench inside the dark stage. Au
 
 BusMora should feel strategic rather than magical, premium rather than ornamental, alive while work is happening, calm at rest, Arabic-first, and explicit about evidence, uncertainty, versions, authority, and recovery.
 
-Visual spectacle must never hide domain truth. `Review`, publishing `Approval`, Roadmap activation, budget extension, and owner attestation are distinct decisions and must remain visually and verbally distinct.
+Visual spectacle must never hide domain truth. `Review`, publishing `Approval`, Roadmap activation, and owner attestation are distinct decisions and must remain visually and verbally distinct.
 
 ### 1.3 Product as proof
 
@@ -543,7 +543,6 @@ The interface identifies what the Owner is deciding:
 - **Review:** persistence of a Pending Brain Update;
 - **Approval:** consent to publish one exact Post Version;
 - **Roadmap activation/revision approval:** plan-version decision;
-- **budget extension:** additional resource authorization;
 - **Owner-reported Done:** attestation, never platform verification.
 
 Governed commands do not use optimistic success. Wait for the server verdict and preserve partial failures.
@@ -564,11 +563,11 @@ Purple means BusMora intelligence or action—not truth. Approval means authoriz
 
 Every status includes translated text and an icon. Active animations stop when work stops.
 
-### 10.4 Canvas and Brain graphs
+### 10.4 BrainGraph (React Flow) and AgentCanvas side panel
 
-Graphs use stable LTR coordinates inside `dir="ltr"` containers. Labels follow the interface language. Every graph provides a visible list/detail alternative and keyboard-accessible non-drag actions.
+`BrainGraph` uses React Flow with stable LTR coordinates inside `dir="ltr"` containers; labels follow the interface language and every graph provides a visible list/detail alternative and keyboard-accessible non-drag actions. In Employee Chat, `AgentCanvas` renders as a clean structured side panel (stages, thinking, sources, drafts, plus an accessible chronological event list) rather than a React Flow node graph.
 
-The Canvas shows only recorded work. Quick Replies never fabricate agents. Recoverable retries remain Processing; terminal failure and Partial Result are explicit.
+The `AgentCanvas` shows only recorded work. Quick Replies never fabricate agents. Recoverable retries remain Processing; terminal failure and Partial Result are explicit. `ClarificationCard` renders step-by-step choice-first prompts inside chat (quick choices, free text, and "Not sure"), and Roadmap Discovery exposes **`AI Prefill`** and inline **`Ask Director`**.
 
 ### 10.5 Governed Scheduling
 
@@ -591,7 +590,7 @@ The Canvas shows only recorded work. Quick Replies never fabricate agents. Recov
 6. UI strings, including screen-reader labels, come from localization resources or translated props.
 7. Format numbers/dates with `Intl`; accept Arabic-Indic and Latin digits.
 8. Always display Scheduled Time in the Business Time Zone with its zone label.
-9. Language never implies country, currency, timezone, Platform, or Dialect.
+9. Language never implies country, currency, timezone, or Platform; Phase 2 supports **Arabic and English only** (no split dialect registers).
 
 ---
 
@@ -818,7 +817,7 @@ This validates the landing-page foundation only. It does not claim that authenti
 8. Business Brain list/graph and Review.
 9. Deliverables.
 10. Scheduling, Batch Review, holds, and recovery.
-11. Settings and notifications.
+11. Settings, notifications, and guarded Admin Web UI (`/admin/*`).
 
 Do not create a parallel component system while migrating. New visual work must use 3.0 semantic contracts and owned primitives.
 

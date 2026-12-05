@@ -24,8 +24,6 @@ erDiagram
   WORKSPACE ||--o{ ROADMAP_DRAFT : saves
   ROADMAP_DRAFT ||--o{ DISCOVERY_QUESTION : contains
   DISCOVERY_QUESTION ||--o{ DISCOVERY_ANSWER : versions
-  DISCOVERY_QUESTION ||--o{ QUESTION_RESEARCH_LINK : anchors
-  QUESTION_RESEARCH_LINK }o--|| TASK : researches
   WORKSPACE ||--o{ ROADMAP : retains
   ROADMAP ||--o{ ROADMAP_VERSION : versions
   ROADMAP_VERSION ||--o{ ROADMAP_STEP : defines
@@ -61,17 +59,17 @@ Relationships are logical references, not cross-module foreign keys. A manual Po
 |---|---|---|---|
 | **User** | The single person operating a Workspace | email (verified), optional Local Credential (Argon2id), preferred UI language | Exactly one primary owner per Workspace in Phase 2 (FR-01). Google-only Users have no password. |
 | **Auth Identity** | A sign-in identity for the User | provider, issuer, subject, provider email (metadata only) | Unique by issuer + subject. Matching email never links accounts; linking needs sign-in, recent reauthentication and explicit intent (FR-50). |
-| **Workspace** | The Business's isolated space; aggregate root of tenancy | country, currency, IANA business time zone, independent UI / conversation / content language defaults, status (active / deletion requested / deleted) | Created at registration with no business facts. Deletion follows the data-control policy (FR-13, NFR-09). |
-| **Onboarding Draft** | The editable essential-intake form | source (website / manual), version, status (editing / extracting / ready for confirmation / confirmed), Business Information fields, per-field provenance | Website and manual paths use the same form. Nothing in it is Brain knowledge until the owner confirms that exact version (FR-04, FR-06). |
+| **Workspace** | The Business's isolated space; aggregate root of tenancy | country, currency, IANA business time zone, independent UI / conversation / content language defaults (Arabic / English only), optional Closed Beta promo & heavy-task quota, status (active / deletion requested / deleted) | Created at registration with no business facts. Deletion follows the data-control policy (FR-13, NFR-09). |
+| **Onboarding Draft** | The editable essential-intake form | source (website `JSON-LD` + `ai-crawl` / manual), version, status (editing / extracting / ready for confirmation / confirmed), Business Information fields, per-field provenance and confidence | Website and manual paths use the same form. High-confidence AI extractions (`confidence >= 0.8`) auto-approve additively into Brain without overwriting owner edits; lower-confidence items stay `candidate` proposals for owner review (FR-04, FR-06, D-18). |
 | **Business Information** (value) | The five essential groups | name, description, one or more Offerings, country / service area, conversion route state (ready + routes, or not ready) | Offering pricing model ∈ {fixed, starting from, quote required, unknown}; an amount is optional and requires a currency; missing price is never zero (AC-33). |
 
 ### Business Brain
 
 | Entity | Meaning | Key attributes | Invariants |
 |---|---|---|---|
-| **Knowledge Item** (aggregate root) | One business observation, claim, hypothesis or decision | Knowledge Category (one of 9), title, summary, structured properties, kind, Epistemic Status (Observation, Owner Claim, Hypothesis, Decision), lifecycle, Provenance, freshness, version history | Lifecycle ∈ {active, candidate, rejected, superseded, retired, deletion pending, deleted}. Confirmed intake and explicit owner input start active; AI-proposed durable facts start as Candidates (Pending Brain Update). Only current eligible items participate in retrieval. Owner deletion is real deletion, distinct from Retirement (FR-09, FR-10, FR-13). |
+| **Knowledge Item** (aggregate root) | One business observation, claim, hypothesis or decision | Knowledge Category (one of 9), title, summary, structured properties, kind, Epistemic Status (Observation, Owner Claim, Hypothesis, Decision), lifecycle, Provenance, freshness, version history | Lifecycle ∈ {active, candidate, rejected, superseded, retired, deletion pending, deleted}. Confirmed intake, explicit owner input, and additive high-confidence (`>= 0.8`) crawl claims start active; AI-proposed durable facts and low-confidence (`< 0.8`) crawl claims start as Candidates (Pending Brain Update). Only current eligible items participate in Hybrid retrieval. Owner deletion is real deletion with suppression, distinct from Retirement (FR-09, FR-10, FR-13). |
 | **Relationship** | Typed, directed link between two Knowledge Items | type ∈ {targets, competes with, has tone, solves pain point, related to}, weight, status | Both ends belong to the same Workspace; retrieval requires eligible endpoints and edge. |
-| **Procedural Rule** (aggregate root) | A reviewed instruction on *how* to work for this Business | rule text, scope (e.g. a Dialect, a Platform), origin (edit diff, feedback), status | Starts as a Candidate and must be approved before it influences generation (01 BG-5). |
+| **Procedural Rule** (aggregate root) | A reviewed instruction on *how* to work for this Business | rule text, scope (e.g. Arabic / English language, a Platform), origin (edit diff, feedback), status | Starts as a Candidate and must be approved before it influences generation; 100% of approved rules load into Hybrid retrieval (01 BG-5, D-22, D-43). |
 | **Provenance** (value) | Where an item came from | source type ∈ {Onboarding Draft confirmation, Task, Conversation, Discovery answer, owner input}, Snapshot or Task reference, captured-at | Every Knowledge Item has one. Confirmation is not independent verification. |
 | **Conflict** | Two items that cannot both be true | the items involved, detected-at, resolution (open / resolved by the User) | Never resolved automatically; reimports reveal conflicts rather than overwrite decisions. |
 | **Context Version** | The version of decision-critical context a piece of work used | changed item, dependent Tasks / documents / Posts | A material change (offer, price, audience, service area, claim support) flags dependent work and holds only conflicting scheduled Posts (FR-48). |
@@ -82,14 +80,13 @@ Relationships are logical references, not cross-module foreign keys. A manual Po
 | Entity | Meaning | Key attributes | Invariants |
 |---|---|---|---|
 | **Conversation** (aggregate root) | The ongoing exchange between the User and the Director | Messages (eight baseline kinds plus `post_reference`), origin (direct / wizard question / roadmap step), language | Persisted in full. Every Task has a non-null conversation (FR-57). |
-| **Task** (aggregate root) | One unit of requested marketing work | origin, type, request, Constraint Diagnosis, plan, status, budget, cost so far | Status ∈ {requested, running, awaiting clarification, awaiting budget approval, completed, partially completed, failed, cancelled}. At most 2 running per Workspace; paused Tasks release their slot and reacquire it FIFO. Survives restarts (FR-23, FR-53). |
-| **Task Budget / Resource Reservation** | The authorized resource allowance of a Task | time, tokens, tool calls, paid-source allowance, cost ceiling; reserved / settled usage | Children and retries share the parent allowance; any increase needs explicit owner approval (FR-27). |
-| **Clarification** | A pause asking the User for missing information | choice-first form fields, per-field "Research this", answers, asked-at, expires-at (asked-at + 7 days) | Answers return the Task to requested. Expiry cancels it with a Notification. Durable facts in answers become Candidates. |
-| **Sub-agent Work** | One delegation from the Orchestrator to a specialist | specialist, input summary, result summary, status, user-visible tool labels | Specialists never talk to each other directly. Only recorded work appears on the Canvas. |
+| **Task** (aggregate root) | One unit of requested marketing work | origin, type, request, Constraint Diagnosis, plan, status, fixed resource ceilings, usage so far | Status ∈ {requested, running, awaiting clarification, completed, partially completed, failed, cancelled}. (`awaiting_budget_approval` retired per D-55.) At most 2 running per Workspace; paused Tasks release their slot and reacquire it FIFO. Survives restarts (FR-23, FR-53). |
+| **Task Resource Ceiling** | The fixed deterministic resource allowance of a Task | fixed time, LLM token/cost, and tool-call ceilings; reserved / settled usage | Enforced outside the model; children and retries share the parent ceiling; exhausting a ceiling stops gracefully and returns a clear `partial` result (FR-27, D-55). |
+| **Clarification (`ClarificationCard`)** | A step-by-step interactive pause inside Chat asking for missing details | quick choices + free text + "Not sure", answers, asked-at, expires-at (asked-at + 7 days) | Answers return the Task to requested. Expiry cancels it with a Notification. Durable facts in answers become Candidates (D-15, D-72). |
+| **Sub-agent Work** | One delegation in `Orchestrator -> Director -> Specialists` (`research`, `content`, `marketing-analyst`) | role, `ROLE_TOOL_ALLOWLIST`, loaded `SKILL.md` (`read_skill`), input/result summary, status, user-visible tool labels | Specialists never talk to each other directly. Only recorded work appears in the `AgentCanvas` side panel. |
 | **Quick Reply** (value on a Message) | A direct answer with no Task | — | Starts no specialist work (FR-19). |
-| **Roadmap Draft** | Saved, resumable Discovery | goal, constraints, current question, status ∈ {draft, generating, proposed, archived} | Survives browser closure; locked while generating (FR-51). |
-| **Discovery Question / Answer** | One adaptive question and its versioned answers | question version, reason; answer status ∈ {unanswered, answered, skipped, unknown, not applicable, researching, confirmed}, provenance | Skip / Unknown / Not Applicable never become positive facts. |
-| **Question Research Link** | Durable link from a question to its research Task | draft, question version, conversation, Task, selected result, status | Backend-validated; only this link enables "Use in Roadmap" (FR-52). |
+| **Roadmap Draft** | Saved, resumable Discovery | goal, constraints, current question, `AI Prefill` snapshot, inline `Ask Director` answers, status ∈ {draft, generating, proposed, archived} | Survives browser closure; locked while generating; `Ask Director` runs inline with Brain + lightweight web search without spawning subagents (FR-51, FR-52, D-64, D-72). |
+| **Discovery Question / Answer** | One adaptive question and its versioned answers | question version, reason; answer status ∈ {unanswered, answered, skipped, unknown, not applicable, confirmed}, provenance | Skip / Unknown / Not Applicable never become positive facts. |
 | **Roadmap** (aggregate root) | The owner's complete step plan | status ∈ {proposed, active, archived, rejected}, immutable versions | Exactly one active Roadmap per Workspace, enforced atomically (FR-54). |
 | **Roadmap Step** | One executable step in a Roadmap Version | title, objective, rationale / evidence / uncertainty, responsible party, execution mode ∈ {analysis draft, connected execution, owner execution, blocked, later phase}, inputs, dependencies, expected output, completion condition, effort | Order is a recommendation; only real dependencies block. No Now/Next/Later or horizon property (FR-46, AC-57). |
 | **Step Execution** | What actually happened to a step | work state, platform action state, Owner Attestation, Task / document / Post refs | Work state, platform action and owner-reported completion are independent. Skip is not completion or cancellation (FR-53). |
@@ -99,8 +96,8 @@ Relationships are logical references, not cross-module foreign keys. A manual Po
 
 | Entity | Meaning | Key attributes | Invariants |
 |---|---|---|---|
-| **Onboarding Crawl** | First bounded read of the Business's website | URL, pages crawled (provisional ≤ 10 relevant pages), progress, outcome (complete / partial / failed) | Provisional ≤ 5 min; respects robots.txt; one at a time per Workspace. Results only prefill the Onboarding Draft. |
-| **Research Crawl** | Material gathered for a Task | sources tried and skipped, items gathered, Research Signals, resources spent | Bounded by the Task's budget. Unreferenced raw data has a provisional 7-day retention. |
+| **Onboarding Crawl** | First bounded read of the Business's website (`JSON-LD` + `ai-crawl`) | URL, pages crawled (provisional ≤ 10 relevant pages), progress, outcome (complete / partial / failed) | Provisional ≤ 5 min; respects robots.txt; one at a time per Workspace. High-confidence (`>= 0.8`) items auto-approve additively; lower-confidence items prefill the Onboarding Draft for owner review. |
+| **Research Crawl** | Material gathered for a Task | sources tried and skipped, items gathered, Research Signals, resources spent | Bounded by fixed per-task ceilings. Unreferenced raw data has a provisional 7-day retention. |
 | **Snapshot** | Preserved copy of a crawled page | URL, platform, captured-at | Kept while legitimately referenced, unless the owner deletes the supported content. |
 | **Research Signal** (value) | Crawled material showing buyer intent | intent score, phrases (Buyer Vernacular, original wording), source, date | Public comments are sampled observations, not survey results (FR-25). |
 
@@ -110,7 +107,7 @@ Relationships are logical references, not cross-module foreign keys. A manual Po
 |---|---|---|---|
 | **Deliverable** (aggregate root) | A non-Post document kept in the Workspace | type (research report, competitor analysis, audience research, strategy, positioning, campaign plan, brief, visual brief, content strategy, analysis report, general), title, origin refs (Task / conversation / step / campaign), context, sources, assumptions, limitations | Each edit creates a new immutable Deliverable Version of the same document. Social Posts are never Deliverables (FR-41, FR-57). |
 | **Source Citation** (value) | Reference behind a claim | URL, platform, accessed / published date | A citation must actually support its claim (FR-26). |
-| **Analysis Upload** | A CSV or `.xlsx` file attached to an explicit Chat request | file, template mapping, period, units / currency, validation outcome | Formulas and macros never execute; deterministic code computes supported metrics; unknown is not zero. Produces a one-off analysis document only (FR-38–40). |
+| **Analysis Upload** | A CSV or `.xlsx` file attached to an explicit Chat request | file, template mapping, period, units / currency, validation outcome | Processed by active `marketing-analyst`; formulas and macros never execute; deterministic code computes supported metrics; unknown is not zero. Produces a one-off analysis document only (FR-38–40, D-56). |
 
 ### Governed Publishing
 
@@ -127,7 +124,7 @@ Relationships are logical references, not cross-module foreign keys. A manual Po
 
 | Entity | Meaning | Key attributes | Invariants |
 |---|---|---|---|
-| **Connected Account** (aggregate root) | The Business's account on a Platform, authorized for BusMora | Platform ∈ {Facebook Page (Phase 2); Instagram Business, X (Phase 3)}, platform account id, status (connected / reconnect needed / disconnected), authorization generation, protected credential | Connected only when needed. Disconnect advances the generation and blocks future sends; reconnect never releases overdue or uncertain work (FR-56, AC-54). |
+| **Connected Account** (aggregate root) | The Business's account on a Platform, authorized via Composio Managed OAuth | Platform ∈ {Facebook Page (Phase 2); Instagram Business, X (Phase 3)}, Composio connection id, platform account id, status (connected / reconnect needed / disconnected), authorization generation, protected credential ref | Connected only when needed. Disconnect advances the generation and blocks future sends; reconnect never releases overdue or uncertain work (FR-56, AC-54, D-54). |
 
 ### Usage, Audit & Notifications
 
@@ -168,11 +165,8 @@ stateDiagram-v2
   running --> awaiting_clarification
   awaiting_clarification --> requested: answered, reacquire slot
   awaiting_clarification --> cancelled: 7 days unanswered or owner cancel
-  running --> awaiting_budget_approval
-  awaiting_budget_approval --> requested: extension approved
-  awaiting_budget_approval --> partially_completed: extension declined
   running --> completed
-  running --> partially_completed: useful bounded output
+  running --> partially_completed: fixed ceiling reached or partial output
   running --> failed: recovery exhausted
   requested --> cancelled
   running --> cancelled

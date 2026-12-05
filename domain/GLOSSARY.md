@@ -51,7 +51,7 @@ The explicit classification of any knowledge piece: Source Observation, Owner-Pr
 _Avoid_: Certainty level, raw fact
 
 **Onboarding Draft**:
-The single editable essential-intake form (name, description, offerings, country/service area, conversion route state) filled from a website crawl or manually. It becomes active Brain context only when the owner confirms that exact version (FR-04, FR-06).
+The single editable essential-intake form (name, description, offerings, country/service area, conversion route state) filled from a website crawl (`JSON-LD` + `ai-crawl`) or manually. High-confidence AI-extracted claims (`confidence >= 0.8`) auto-approve additively into the Brain (never overwriting owner edits), while heuristic or lower-confidence (`< 0.8`) claims stay `candidate` proposals for owner review (FR-04, FR-06, D-18).
 _Avoid_: Imported context, raw crawl, scraped text, auto-imported knowledge
 
 **Procedural Rule**:
@@ -87,12 +87,12 @@ The inspectable record of where a Knowledge Item came from: website import, task
 _Avoid_: Source info, origin, lineage
 
 **Brand Voice**:
-The Brand Rules that together define how the Business sounds: tone, style, and Dialect.
+The Brand Rules that together define how the Business sounds: tone, style, and Language.
 _Avoid_: Tone of voice, brand tone, writing style
 
-**Dialect**:
-The Arabic register marketing content is written in: Egyptian Conversational, Gulf-oriented, Modern Standard Arabic (MSA), or English.
-_Avoid_: Language style, accent, locale
+**Content Language**:
+The language marketing content is written in: **Arabic** or **English** only (simplified bilingual selection without splitting Gulf, Egyptian, or MSA registers per D-07).
+_Avoid_: Dialect register, 4 registers, accent, locale
 
 **Brand Kit**:
 The logo, colors, and typography detected for the Business from its website.
@@ -123,7 +123,7 @@ A pre-configured, structured template for a common marketing task (e.g. goal dis
 _Avoid_: Workflow template, agent prompt
 
 **Orchestrator**:
-The dynamic multi-agent coordinator that loads context, selects specialists/tools, plans steps, and recovers from failures.
+The top-level multi-agent coordinator in the **`Orchestrator -> Director -> Specialists`** hierarchy that loads context via Hybrid Brain Retrieval, enforces `ROLE_TOOL_ALLOWLIST`, loads modular `SKILL.md` files via `read_skill`, routes to the Director and specialists (`research`, `content`, active `marketing-analyst`), and enforces fixed execution ceilings.
 _Avoid_: Supervisor, main agent, planner
 
 **Fast Router**:
@@ -142,29 +142,29 @@ _Avoid_: Simple task, chat response
 One unit of marketing work with explicit rationale, effort, dependencies, completion conditions, and review criteria (FR-46).
 _Avoid_: Job, request, workflow, run
 
-**Per-Task Research Budget**:
-The authorized computational, time, and tool quota for a research task; any increase requires explicit owner approval (FR-27).
-_Avoid_: Tool limit, token pool
+**Per-Task Resource Ceiling**:
+The fixed LLM token/cost, tool-call, and time ceiling enforced deterministically outside the model for a Task (`awaiting_budget_approval` retired per D-55); reaching a ceiling stops gracefully and returns a clear **`partial`** result.
+_Avoid_: Tool limit, token pool, budget extension approval
 
 **Honest Handoff**:
 Clear instructions, copy, and completion checklists provided for unsupported external work (e.g. WhatsApp follow-up or live website edits), never claimed as executed by BusMora (FR-49).
 _Avoid_: Unsupported error, manual fallback
 
-**Clarification**:
-A structured, choice-first pause where the Director requests essential missing details from the owner; a field may offer **Research this** (FR-18).
-_Avoid_: Question, prompt, interruption, "Search yourself"
+**Clarification (`ClarificationCard`)**:
+A step-by-step interactive clarification card inside Chat where the Director requests essential missing details using quick choices, free text, and "Not sure" (FR-18, D-15, D-72).
+_Avoid_: Question, prompt, interruption, "Search yourself", "Research this"
 
 **Roadmap Discovery**:
-The saved, resumable adaptive questionnaire behind Create My Roadmap; the first question selects the goal (FR-51).
-_Avoid_: Onboarding interview, strategy wizard
+The saved, resumable adaptive questionnaire behind Create My Roadmap; supports **`AI Prefill`** from Brain and inline **`Ask Director`** (approved Brain context + lightweight web search without spawning subagents or leaving Discovery); the first question selects the goal (FR-51, FR-52, D-64, D-72).
+_Avoid_: Onboarding interview, strategy wizard, "Use in Roadmap"
 
 **Step Execution / Owner-reported Done**:
 What actually happened to a Roadmap Step. Owner-reported Done is the owner's attestation, never platform verification; Skip is neither completion nor cancellation (FR-53).
 _Avoid_: Verified, finished (for attested work)
 
-**Canvas**:
-The live, authentic picture of the selected conversation's Task, rendering recorded execution events, active specialists, tools, and handoffs; recoverable retries show as Processing (FR-22–23).
-_Avoid_: Decision canvas, workflow visualization, agent graph
+**Canvas (`AgentCanvas`)**:
+The clean, structured side panel in Employee Chat (stages, thinking, sources, drafts + accessible event list) showing the selected conversation's actual Task; distinct from **`BrainGraph`** (React Flow) in Business Brain; recoverable retries show as Processing (FR-22–23, D-17).
+_Avoid_: Decision canvas, workflow visualization, React Flow agent graph in chat
 
 **Partial Result**:
 An honest, bounded deliverable produced when retrieval or authorized budget is exhausted, clearly disclosing limitations.
@@ -267,11 +267,11 @@ _Avoid_: Confirmation, check
 ## Channel Connections
 
 **Platform**:
-An external social network BusMora publishes to: **Facebook Pages** in Phase 2; **Instagram Business** and **X** in Phase 3.
+An external social network BusMora publishes to via **Composio Managed OAuth (`FACEBOOK_*`)**: **Facebook Pages** in Phase 2 (held in Temporal `PostReleaseWorkflow` until the exact dispatch minute); **Instagram Business** and **X** in Phase 3.
 _Avoid_: Channel (reserved for Brain category), network, provider
 
 **Connected Account**:
-A Business's authorized account on a Platform that the owner has connected to BusMora.
+A Business's authorized account on a Platform that the owner has connected to BusMora via Composio Managed OAuth.
 _Avoid_: Social account, integration
 
 **Reconnect Needed**:
@@ -295,7 +295,7 @@ One of the 24 authored realistic business cases used to evaluate system quality 
 _Avoid_: Test case, benchmark task
 
 **Evaluation Round**:
-A structured scoring pass of the scenario library by native human reviewers across the 4 registers.
+A structured scoring pass of the scenario library by native human reviewers across **Arabic and English**.
 _Avoid_: Test run, eval
 
 **Treatment and Control**:

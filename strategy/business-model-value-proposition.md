@@ -26,7 +26,7 @@ The differentiation hypothesis is **better decisions, less owner effort and cont
   * Decide what marketing work deserves time and budget now.
   * Get that work done: research, offer and message drafts, campaigns, Facebook posts, response scripts.
   * Understand evidence they already have (an ad export, a lead sheet) when they ask.
-  * Write copy natively in Egyptian Arabic, Gulf-oriented Arabic, MSA or English.
+  * Write copy natively in Arabic or English.
 * **Social:** look credible and active next to better-funded competitors.
 * **Emotional:** confidence that decisions rest on evidence; less marketing grind.
 
@@ -50,7 +50,7 @@ The differentiation hypothesis is **better decisions, less owner effort and cont
 | Pain Relievers | Gain Creators | Product Capabilities (Phase 2) |
 | :--- | :--- | :--- |
 | **Business Brain:** confirmed essentials once, then owner edits and approved updates with provenance | **Diagnosis before channel selection:** a primary constraint hypothesis with evidence and alternatives | Director Chat, Roadmap Discovery and complete step plans |
-| **Native register generation:** Egyptian, Gulf-oriented, MSA and English, full RTL | **Executable steps:** run with the Director, or get an owner-ready handoff | Research within authorized budgets; text-first campaigns and visual briefs |
+| **Native bilingual generation:** Arabic and English, full RTL/LTR | **Executable steps:** run with the Director, or get an owner-ready handoff | Research within fixed per-task ceilings; text-first campaigns and visual briefs |
 | **One place to work:** documents in Deliverables, Posts in Scheduling | **Fast exact approval:** individual or bulk Batch Review of the displayed versions | Governed Facebook Page publishing with verification and recovery |
 | **Safe control:** nothing external happens without explicit approval | **Inspectable work:** authentic Canvas and Brain graph | Requested one-off CSV / `.xlsx` analysis |
 
@@ -84,7 +84,7 @@ The differentiation hypothesis is **better decisions, less owner effort and cont
 | Dimension | Generic AI (ChatGPT / Claude) | Content SaaS (Jasper AI) | Social Management (Buffer / Hootsuite) | BusMora (AI Marketing Director) |
 | :--- | :--- | :--- | :--- | :--- |
 | **What it does** | Answers prompts | Drafting templates | Scheduling & publishing | Diagnosis, planning, research, drafting and governed publishing |
-| **Arabic quality** | Often translated-sounding | English-first | N/A | Native registers, RTL-first, reviewed per register |
+| **Arabic quality** | Often translated-sounding | English-first | N/A | Native Arabic and English, RTL-first, reviewed per language |
 | **Context** | Per-chat | Static brand guidelines | None | Owner-confirmed Business Brain with provenance |
 | **Market evidence** | Generic web search | Basic search add-ons | Basic social analytics | Dynamic multi-source research with citations and stated gaps |
 | **Governance** | None | None | Team permissions | Exact-version approval, audit log, honest handoffs |
@@ -96,7 +96,7 @@ These are reasons BusMora may be hard to copy, to be tested rather than assumed:
 
 1. **Context continuity:** confirmed facts, owner corrections and approved working rules (Semantic and Procedural memory) accumulate per business; their value is measured against a document-only control (EVAL §5).
 2. **Last-mile execution infrastructure:** durable workflows, exact-version approval, reconciliation of uncertain outcomes and encrypted credentials are harder to rebuild than a prompt wrapper.
-3. **Regional language layer:** register-specific generation and review for Egyptian, Gulf-oriented and MSA audiences, grounded in customer language from accessible sources.
+3. **Regional language layer:** native Arabic and English generation and human review, grounded in customer language from accessible sources.
 4. **Governed autonomy:** the Director does the heavy work, while the owner keeps every consequential decision; completion, publication and commercial impact are never conflated.
 
 ### 3.4 Diagnosis Over Agent Sprawl
@@ -138,7 +138,7 @@ The provisional figures are sizing inputs only (SYSTEM-ARCHITECTURE §2.2), not 
 
 ## 6. Value Proof
 
-* **Arabic quality:** scored against frozen rubrics by suitable reviewers in each register.
+* **Arabic & English quality:** scored against frozen rubrics by suitable reviewers in each language.
 * **Brain value:** Brain retrieval vs. document-only control on identical cases.
 * **Decision usefulness:** ≥ 80% of held-out cases pass without major correction (PRD §10.2).
 * **Execution reliability:** real Facebook publication evidence, including uncertain-outcome and recovery scenarios.

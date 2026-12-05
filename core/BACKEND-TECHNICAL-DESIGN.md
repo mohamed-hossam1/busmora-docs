@@ -39,7 +39,7 @@ These are fixed by [SYSTEM-ARCHITECTURE.md](./SYSTEM-ARCHITECTURE.md). This docu
 | S-2 | **Python is stateless compute behind Temporal.** `busmora-workers` holds workflows (sequencing only) and the publish role. `busmora-ai` holds agents, crawling, retrieval, indexing, text/visual briefs and deterministic metrics. | Python code is organised around use cases and adapters, not around persistence. |
 | S-3 | **Amendment A1** (SYS ADR-004): internal HTTP from api to `ai-http` for **quick replies** and **read-only Brain retrieval** only. | Exactly one outbound HTTP adapter in api, with two operations. |
 | S-4 | **Persistence crosses languages through Temporal.** `api-activities` is a TypeScript activity worker hosting the "platform" activities. | NestJS modules expose activity adapters next to their HTTP adapters. |
-| S-5 | **Deterministic publishing** (SYS ADR-005): no LLM after Approval; MCP tools in `workers-publish`; claim → attempt → publish → read-back. | The publishing module owns the claim and attempt records. The worker owns platform calls. |
+| S-5 | **Deterministic publishing** (SYS ADR-005): no LLM after Approval; Temporal `PostReleaseWorkflow` holds until exact dispatch minute; **Composio Managed OAuth (`FACEBOOK_*`)** in `workers-publish`; claim → attempt → publish → read-back. | The publishing module owns the claim and attempt records. The worker executes via Composio. |
 | S-6 | **Process roles:** `api-http`, `api-activities`, `workers-workflows`, `workers-publish`, `ai-http`, `ai-agent`, `ai-crawl` (+ `web`). | Each app has one entrypoint per role, over shared code. |
 | S-7 | **Data:** PostgreSQL as source of truth, one schema per context. **Drizzle is the single migration toolchain.** Python reads eligibility/provenance views through read-only roles with row-level security. Qdrant and Redis are derived. | Migrations live only in api. Views are the contract with Python. |
 | S-8 | **No message bus.** Audit, usage and notification records are written **in the same transaction** as the change. | In-process domain events with same-transaction handlers. |
@@ -49,7 +49,7 @@ These are fixed by [SYSTEM-ARCHITECTURE.md](./SYSTEM-ARCHITECTURE.md). This docu
 
 **Stack used in this design:**
 - **TypeScript:** NestJS 10+, Passport.js + JWT, Argon2id, Drizzle ORM, Temporal TypeScript SDK, ioredis, class-validator, `@nestjs/swagger`, Ajv, `openapi-typescript`/`openapi-fetch` for the generated `ai-http` client.
-- **Python:** 3.11+, FastAPI + Uvicorn, LangGraph, LiteLLM, Scrapling, Temporal Python SDK, Qdrant client, SQLAlchemy/asyncpg, Pydantic v2, MCP SDK.
+- **Python:** 3.11+, FastAPI + Uvicorn, LangGraph (`Orchestrator -> Director -> Specialists` + `SKILL.md` / `read_skill`), LiteLLM (centralized, no BYO AI Keys), Scrapling (`ai-crawl` only), Composio SDK/MCP (`workers-publish`), Temporal Python SDK, Qdrant client, SQLAlchemy/asyncpg, Pydantic v2.
 - **Infrastructure:** PostgreSQL 16+, Qdrant, Redis 7+, Temporal Cloud, Cloud KMS, S3-compatible object storage, Langfuse, Docker Compose.
 - **Built-ins only:** the Node.js runtime (e.g. `AsyncLocalStorage`, `crypto.randomUUID`), PostgreSQL features (schemas, views, row-level security, advisory locks), Temporal features (Schedules, signals, versioning/patching, test environments) and the Python standard library.
 
@@ -57,14 +57,14 @@ These are fixed by [SYSTEM-ARCHITECTURE.md](./SYSTEM-ARCHITECTURE.md). This docu
 
 ### 1.1 Product and release boundaries
 
-The current product has Marketing Director, Roadmap, Business Brain, Deliverables, Scheduling and Settings, with contextual in-app notifications. Confirmed essential onboarding precedes independent Chat or adaptive Roadmap Discovery. Phase 2 supports Arabic/English UI and Egyptian, Gulf-oriented, MSA and English content registers; Facebook Page organic publishing requires real platform authorization. Social Profile Import, Instagram Business/X and connected analytics remain Phase 3; native image generation and billing remain Phase 4. **Phase 5 Meta Ads Management is future-only**: potential in-product business/ad-account connection, campaign/ad-set/ad creation, explicit budgets/spend authorization, monitoring and owner-approved optimization, subject to validated API access, permissions, formats and metrics; Pixel/Conversions API may be required. There are no current Ads execution endpoints or implicit spending powers. Today Dashboard, Outcomes & Reviews and fixed Now/Next/Later planning have no active modules, routes, schedules or domain models; §7.6 preserves necessary historical evidence.
+The current product has Marketing Director, Roadmap, Business Brain, Deliverables, Scheduling, Settings, and a guarded **Admin Web UI (`/admin/*`)**, with contextual in-app notifications (`markAllReadBefore`). Confirmed/selectively auto-approved (`JSON-LD` + `>= 0.8`) onboarding precedes independent Chat or adaptive Roadmap Discovery (`AI Prefill` & inline `Ask Director`). Phase 2 supports **Arabic and English only** across UI, conversation, and content (`D-07`); Facebook Page organic publishing uses **Composio Managed OAuth** exclusively (`D-54`). Social Profile Import, Instagram Business/X and connected analytics remain Phase 3; native image generation and billing remain Phase 4. **Phase 5 Meta Ads Management (`/ads`) is future-only** (`D-70`); `BYO AI Keys` are explicitly excluded (`D-31`). Today Dashboard, Outcomes & Reviews and fixed Now/Next/Later planning have no active modules, routes, schedules or domain models; §7.6 preserves necessary historical evidence.
 
 ## 2. Internal architecture pattern
 
 ### 2.1 Forces
 1. **Single writer** (S-1): one NestJS codebase holds every business rule for 13 business areas. Without strong internal boundaries it becomes one tangled service.
 2. **Cross-context transactions are required.** For example, completing a Task writes document Deliverables, Posts, Candidates, usage, audit and notifications **in one transaction** (SYS §4.6).
-3. **Five students, vertical-slice ownership** (K-01, PRD §13.1). A feature must be findable in one place, and members must not tread on each other across their designated workstreams.
+3. **Four engineers (`A, B, C, D`), 16 weeks, vertical-slice ownership** (K-01, PRD §13.1). A feature must be findable in one place, and members must not tread on each other across their designated workstreams.
 4. **Testability without the network.** LLMs, crawlers, Meta, X, KMS and Temporal must be replaceable in tests.
 5. **A future Employee** (AG-8) should be addable as new configuration, capabilities and graph nodes, not a rewrite.
 6. **Long-lived workflows** (up to a month) need contracts and schemas that only grow (S-10).
@@ -75,7 +75,7 @@ The current product has Marketing Director, Roadmap, Business Brain, Deliverable
 |---|---|---|---|
 | **A. Technical layering** | Global folders: `controllers/`, `services/`, `repositories/`, `entities/` | Simple to start, but every feature touches 4 global folders. Module ownership is invisible, and cross-context coupling grows silently. Fails forces 1 and 3. | Rejected |
 | **B. Modular monolith by bounded context, pragmatic layers inside each module** | One module per context. Inside each: `domain` (pure), `application` (use cases), `infrastructure` (persistence, adapters), `interface` (HTTP and activity adapters). Modules talk only through a small public interface. Ports exist only at real seams. | Matches the 11 contexts and the single writer. Makes cross-context transactions possible with one unit of work. Vertical slices land inside one module. Testable. | **Chosen** |
-| **C. Full Clean / Hexagonal everywhere** | Same modules as B, plus a port (interface) in front of **every** dependency: every repository, every module call, mappers at each ring | Maximal isolation, but most ports would have one adapter: hypothetical seams that cost a 5-person team time. The real DB is substitutable locally (Docker Compose), so repository ports buy little. | Rejected (B keeps its benefits where seams are real) |
+| **C. Full Clean / Hexagonal everywhere** | Same modules as B, plus a port (interface) in front of **every** dependency: every repository, every module call, mappers at each ring | Maximal isolation, but most ports would have one adapter: hypothetical seams that cost a 4-person team time. The real DB is substitutable locally (Docker Compose), so repository ports buy little. | Rejected (B keeps its benefits where seams are real) |
 | **D. Vertical-slice per endpoint (feature folders, no shared domain)** | Each use case owns its handler, SQL and DTOs; little shared domain | Fast for CRUD, but the core rules (Post lifecycle, Knowledge lifecycle, Task capacity) would be duplicated across slices. Weak for invariant-heavy aggregates. | Rejected (but B's `application/` *is* organised per use case) |
 | **E. CQRS with separate read models / event sourcing** | Write model emits events; projections serve reads | Over-engineered for pilot scale. Conflicts with "no message bus". Adds projection drift. | Rejected |
 
@@ -120,8 +120,8 @@ flowchart TB
 
 | App | Pattern | Layers |
 |---|---|---|
-| `busmora-workers` | **Thin deterministic workflows + activity adapters** | `workflows/` (sequencing only; no business rules, no I/O) → activity references by task queue. `publish/` is a small ports-and-adapters module: activities → MCP tools → platform adapters (anti-corruption for Meta and X). |
-| `busmora-ai` | **Ports and adapters around a pure domain** | `entrypoints/` (FastAPI routes, Temporal activities) → `application/` (use cases) → `domain/` (LangGraph graph definition, retrieval algorithm, intent qualification, formatting rules, KPIs) ← `adapters/` (LiteLLM, Qdrant, read-only views, checkpoints, Scrapling, object storage, Redis Streams, Langfuse) |
+| `busmora-workers` | **Thin deterministic workflows + activity adapters** | `workflows/` (sequencing only; no business rules, no I/O; `PostReleaseWorkflow` holds until exact dispatch minute) → activity references by task queue. `publish/` is a small ports-and-adapters module: activities → **Composio Managed OAuth (`FACEBOOK_*`)** (with Phase 3 seam for IG/X). |
+| `busmora-ai` | **Ports and adapters around a pure domain** | `entrypoints/` (FastAPI routes, Temporal activities) → `application/` (use cases) → `domain/` (`Orchestrator -> Director -> Specialists`, modular `SKILL.md` / `read_skill`, `ROLE_TOOL_ALLOWLIST`, Hybrid Brain retrieval, intent qualification, AR/EN formatting, KPIs) ← `adapters/` (LiteLLM, Qdrant, read-only views, checkpoints, Scrapling for `ai-crawl` only, object storage, Redis Streams, Langfuse) |
 
 The same dependency rule applies:
 - `domain` imports no adapters.
@@ -137,17 +137,17 @@ The same dependency rule applies:
 
 | Module | Context (domain/) | Owns (state and rules) | Public contract (`contract/`, re-exported by `index.ts`; see §3.5) |
 |---|---|---|---|
-| `identity` | Identity & Workspace | Users, provider identities, local credentials, Workspaces/settings, OnboardingDraft and confirmation, verification/reset, lifecycle and sessions | `IdentityApi`: workspace reads, assert active, draft save/confirm; `OnboardingConfirmed.v1` activates Brain in the same transaction; auth events audited |
+| `identity` | Identity & Workspace | Users, provider identities, local credentials, optional feature-flagged Beta promo codes & E.164 phone, Workspaces/settings, OnboardingDraft and confirmation, verification/reset, guarded Admin RBAC (`/admin/*`), lifecycle and sessions | `IdentityApi`: workspace reads, assert active, draft save/confirm; `OnboardingConfirmed.v1` activates Brain in the same transaction; auth & admin events audited |
 | `employee` | Marketing Employee (configuration seam, D-02) | Employee configuration, Capabilities, Sub-agent roster, model tiers, prompt versions; freezing configuration for runs | `EmployeeApi` (via `EMPLOYEE_API`): `freezeConfiguration(workspaceId, mode)` → `FrozenConfiguration` (`mode` = normal, treatment or control) |
 | `conversation` | Marketing Employee | Conversations, Messages (eight baseline kinds plus post_reference), Quick Replies, structured-form rendering data | `ConversationApi` (via `CONVERSATION_API`): `appendEmployeeMessage` (used only by its own event handlers; exported for evaluation fixtures). Consumes Task, Deliverable and Knowledge events to append messages. |
-| `tasks` | Marketing Employee | Tasks, authorizations/resources, Clarifications, goals/constraints, RoadmapDraft/questions/answers/research links, Roadmaps/versions/steps/dependencies/revisions and owner attestations | `TasksApi`: request/start/complete/cancel, conversation-scoped queries, generate/activate/revise plan, launch/skip/revisit/attest step, resource reservation/settlement; public `Task*`, `Roadmap*`, `ResourceConsumed` events |
+| `tasks` | Marketing Employee | Tasks, fixed resource ceilings (`awaiting_budget_approval` retired), `ClarificationCard` waits, goals/constraints, RoadmapDraft/questions/answers (`AI Prefill` & inline `Ask Director`), Roadmaps/versions/steps/dependencies/revisions and owner attestations | `TasksApi`: request/start/complete/cancel, conversation-scoped queries, generate/activate/revise plan, launch/skip/revisit/attest step, ceiling accounting; public `Task*`, `Roadmap*`, `ResourceConsumed` events |
 | `brain` | Business Brain | Knowledge Items, Relationships, Procedural Rules, Candidates, Review, Retirement, Deletion, Conflicts, Provenance, Brand Kit view, retrieval views for Python, index-version bookkeeping | `BrainApi` (via `BRAIN_API`): `proposeCandidates(workspaceId, proposals, provenance)`, `activateConfirmedIntake`, `applyOwnerContext`, `getEligibleContextRefs`, `getBrandKit`, `requestDataDeletion`. Events: `Knowledge*`, `Relationship*`, `ProceduralRuleApproved` |
 | `crawls` | Market Intelligence | Onboarding Crawl and Research Crawl records, Snapshot metadata and reference counting (retention), crawl-cache bookkeeping | `CrawlsApi` (via `CRAWLS_API`): `getSnapshotMeta`, `markSnapshotReferenced`. Events: `OnboardingCrawl*`, `BrandKitDetected`, `ResearchCrawlCompleted`, `SourceSkipped` |
 | `deliverables` | Deliverables | Versioned editable Deliverables (each revision immutable except governed deletion/redaction), Source Citations, scoped Analysis Uploads, validated owner media, exports | `DeliverablesApi` (via `DELIVERABLES_API`): `createDeliverables(taskId, outputs)`, `getDeliverable`, `reviseDeliverable`, `exportData`, `requestDataDeletion`. Events: `DeliverableCreated`, `AnalysisUploadRejected` |
 | `publishing` | Governed Publishing | Posts, Post Versions, Campaign grouping, Approvals (single and bulk), Scheduled Times, Publish Attempts, the Post state machine, the claim, Batch Review Sessions (review-time instrumentation, EVAL §8) | `PublishingApi`: dispatch preflight and context-impact handling inside publishing; consumes Brain context/deletion events. Events: `Post*`, `ReviewSessionEnded` |
 | `connections` | Channel Connections | Connected Accounts, KMS-encrypted credential envelopes, Reconnect Needed | `ConnectionsApi` (via `CONNECTIONS_API`): `getPublishingAccount(workspaceId, platform)` → status + authorization generation + opaque credential reference/envelope; `hasConnectedAccount`. Events: `Account*` |
-| `evaluation` | Evaluation | Scenarios, Evaluation Rounds, Scenario Runs (Treatment/Control), reviewer scores, review-time measurements | Operator commands only (CLI); no contract operations. Consumes the public event `ReviewSessionEnded.v1`. |
-| `usage` | Usage Metering | Usage Records (append-only, retention-limited) | No admission authority; consumes `ResourceConsumed` for actual/estimated model, search, retrieval, integration and compute costs. `tasks` owns enforceable reservations (§6.4.1) |
+| `evaluation` | Evaluation | Scenarios, Evaluation Rounds, Scenario Runs (Treatment/Control via internal route D-23), reviewer scores, review-time measurements | Triggered via guarded Admin Web UI / test harness (no `main.cli.ts`); consumes the public event `ReviewSessionEnded.v1`. |
+| `usage` | Usage Metering | Usage Records (append-only, retention-limited), optional feature-flagged `heavy_task_runs` quota tracking & Admin overrides (`D-73`) | No billing authority; consumes `ResourceConsumed` for actual/estimated model, search, retrieval, integration and compute costs. `tasks` enforces fixed per-task ceilings (§6.4.1) |
 | `audit` | Audit Trail | Audit Events (append-only) | No contract operations; consumes public events every governed-action event |
 | `notifications` | Notifications | In-app Notifications, read/unread | HTTP queries only; consumes attention-needed events |
 
@@ -218,17 +218,17 @@ usage, audit, notifications ⇢ (subscribe) events of all modules; nobody depend
 | App | Area | Owns | Exposed as |
 |---|---|---|---|
 | workers | `workflows/` | Sequencing of TaskExecution, Onboarding, PostRelease, Indexing, DataDeletion, DataExport, WorkspaceDeletion and the maintenance schedules | Temporal workflow types (task queue `workflows`) |
-| workers | `publish/` | MCP tools, platform adapters, KMS decrypt, read-back | Activities on task queue `publish` |
-| ai | `employee` domain | LangGraph graph (Router, Orchestrator, Sub-agents, Assembly, Knowledge Extractor), tool registry per Sub-agent | Activity `ai.run_agent_step`; HTTP `route-and-reply` |
-| ai | `retrieval` domain | Two-stage retrieval, context assembly, token ceiling, control route | HTTP `brain-retrieval`; in-process to the graph |
-| ai | `intelligence` domain | Sanitization, quarantine, intent qualification | In-process; crawl activities on task queue `ai-crawl` |
-| ai | `content` domain | Text/platform formatting, dialect handling, visual-brief composition and claim support | In-process drafting; no native image execution in Phase 2 |
-| ai | `performance` domain | CSV/.xlsx normalization for explicit requested analysis and deterministic KPIs | Activity `ai.compute_kpis` |
+| workers | `publish/` | **Composio Managed OAuth (`FACEBOOK_*`)** adapters, KMS decrypt, read-back | Activities on task queue `publish` |
+| ai | `employee` domain | LangGraph (`Orchestrator -> Director -> Specialists`: `research`, `content`, active `marketing-analyst`), modular `SKILL.md` (`read_skill`), `ROLE_TOOL_ALLOWLIST`, fixed ceiling guard | Activity `ai.run_agent_step`; HTTP `route-and-reply` & inline `ask-director` |
+| ai | `retrieval` domain | Hybrid Brain Retrieval (full PostgreSQL read by default; Qdrant + 1–2 hop expansion at scale), token ceiling, internal control route (`D-23`) | HTTP `brain-retrieval`; in-process to the graph |
+| ai | `intelligence` domain | Sanitization, quarantine, `JSON-LD` + content extraction, selective `>= 0.8` confidence scoring | In-process; crawl activities on task queue `ai-crawl` |
+| ai | `content` domain | Text/platform formatting, Arabic/English language rules (`D-07`), visual-brief composition and claim support | In-process drafting; no native image execution in Phase 2 |
+| ai | `performance` domain | CSV/.xlsx normalization for explicit requested analysis via active `marketing-analyst` and deterministic KPIs | Activity `ai.compute_kpis` |
 
 **Python rules:**
 - Workflows never import adapters.
-- Sub-agents never call each other; all hand-offs go through Orchestrator state (engineering orchestration boundary supporting FR-20).
-- Each Sub-agent's tool list is fixed in the tool registry, and crawling tools are never given to writers.
+- Sub-agents never call each other; all hand-offs follow `Orchestrator -> Director -> Specialists` state (engineering orchestration boundary supporting FR-20).
+- Each role's tool list is enforced via `ROLE_TOOL_ALLOWLIST`, and modular `SKILL.md` capabilities load progressively on demand via `read_skill` (skill count/curation left flexible for the AI/Agent owner, `D-71`). Crawling tools are never given to writers.
 - `ai-http` routes depend only on the routing and retrieval use cases.
 - The Canvas adapter writes each signal to the per-Task Redis Stream **and** updates the per-Task Canvas state hash in the same Redis transaction, so a snapshot and its stream position always agree (§8.1.3). The key layout is part of `packages/contracts-py`.
 - Python areas talk to each other only through the use-case interfaces and ports declared in `application/`. Python apps talk to each other and to api only through `packages/contracts-py` (§3.5 applies the same way).
@@ -297,12 +297,10 @@ busmora-api/
 ├── apps/
 │   └── api/                                  # busmora-api — NestJS, TypeScript; sole domain writer
 │       ├── src/
-│       │   ├── main.http.ts                  # entrypoint for role api-http (REST + SSE)
+│       │   ├── main.http.ts                  # entrypoint for role api-http (REST + SSE + guarded /v1/admin/*)
 │       │   ├── main.activities.ts            # entrypoint for role api-activities (Temporal TS activity worker)
-│       │   ├── main.cli.ts                   # entrypoint for operator commands (workspace deletion, evaluation seeding)
-│       │   ├── http.module.ts                # root wiring for api-http: modules' http adapters + platform
+│       │   ├── http.module.ts                # root wiring for api-http: modules' http adapters + guarded Admin Web UI module + platform
 │       │   ├── activities.module.ts          # root wiring for api-activities: modules' activity adapters + platform
-│       │   ├── cli.module.ts                 # root wiring for operator commands
 │       │   ├── modules/                      # business modules, one per bounded context
 │       │   │   ├── identity/                 # Users, Workspaces, sessions, time zone
 │       │   │   │   ├── domain/               # aggregates, value objects, domain events, policies (pure TS)
@@ -326,7 +324,7 @@ busmora-api/
 │       │   │   │   └── index.ts              # re-exports contract/ and nothing else
 │       │   │   ├── employee/                 # Employee configuration, Capabilities, frozen configuration (same layout)
 │       │   │   ├── conversation/             # Conversations, Messages, Quick Replies (same layout)
-│       │   │   ├── tasks/                    # Tasks, Discovery drafts/questions, Roadmaps/steps/revisions, capacity, budgets, Canvas snapshot
+│       │   │   ├── tasks/                    # Tasks, Discovery drafts/questions (`AI Prefill`, inline `Ask Director`), Roadmaps/steps/revisions, capacity, fixed ceilings, Canvas snapshot
 │       │   │   ├── brain/                    # Knowledge Items, Relationships, Procedural Rules, Review (same layout)
 │       │   │   │   └── infrastructure/
 │       │   │   │       └── read-views/       # definitions of the read-only views Python consumes (contract)
@@ -334,7 +332,7 @@ busmora-api/
 │       │   │   ├── deliverables/             # Deliverables, Citations, Analysis Uploads (same layout)
 │       │   │   ├── publishing/               # Posts, Versions, Approvals (single + bulk), Attempts, claim, Review Sessions (same layout)
 │       │   │   ├── connections/              # Connected Accounts, credential envelopes (same layout)
-│       │   │   ├── evaluation/               # Scenarios, rounds, runs, scores (same layout; CLI interface)
+│       │   │   ├── evaluation/               # Scenarios, rounds, runs, scores (same layout; Admin Web UI / test harness)
 │       │   │   ├── usage/                    # Usage Records (handlers + queries)
 │       │   │   ├── audit/                    # Audit Events (handlers + queries)
 │       │   │   └── notifications/            # Notifications (handlers + queries)
@@ -396,8 +394,8 @@ busmora-ai/
 │   │   │   ├── activity_refs/                # typed references to activities on other task queues (platform.*, ai.*, crawl.*)
 │   │   │   ├── publish/                      # role workers-publish (ports and adapters)
 │   │   │   │   ├── activities/               # publish_post_version, read_back, refresh_credential
-│   │   │   │   ├── mcp_server/               # MCP tools: publish_facebook (Phase 2); publish_instagram, publish_x (Phase 3)
-│   │   │   │   ├── platforms/                # anti-corruption adapters for Meta Graph (FB Pages in Phase 2; IG/X in Phase 3)
+│   │   │   │   ├── mcp_server/               # Composio tool bridge (`FACEBOOK_*` in Phase 2; IG/X prepared for Phase 3)
+│   │   │   │   ├── platforms/                # anti-corruption adapters for Composio Facebook Pages (Phase 2; IG/X in Phase 3)
 │   │   │   │   └── secrets/                  # KMS decryption, in memory only
 │   │   │   ├── config/                       # settings validated with Pydantic models
 │   │   │   └── observability/                # logging setup, trace-id propagation
@@ -415,11 +413,11 @@ busmora-ai/
 │       │   │   └── activities/               # run_agent_step, extract_candidates, index_items, compute_kpis, crawl_*
 │       │   ├── application/                  # use cases + the ports they need
 │       │   ├── domain/                       # pure logic; no adapters
-│       │   │   ├── employee/                 # LangGraph graph, state schema, Sub-agents, tool registry, budgets
-│       │   │   ├── retrieval/                # seed + 1–2 hop expansion, assembly, token ceiling, control route
-│       │   │   ├── intelligence/             # sanitization, quarantine boundaries, intent qualification
-│       │   │   ├── content/                  # platform formatting, dialect rules, text/visual-brief composition rules
-│       │   │   └── performance/              # CSV/.xlsx normalization, deterministic KPIs
+│       │   │   ├── employee/                 # `Orchestrator -> Director -> Specialists`, modular `SKILL.md` (`read_skill`), `ROLE_TOOL_ALLOWLIST`, fixed ceilings
+│       │   │   ├── retrieval/                # Hybrid Brain Retrieval (PG full read default + Qdrant at scale), assembly, token ceiling, control route
+│       │   │   ├── intelligence/             # sanitization, quarantine boundaries, `JSON-LD` extraction, intent qualification
+│       │   │   ├── content/                  # platform formatting, Arabic/English rules, text/visual-brief composition rules
+│       │   │   └── performance/              # active `marketing-analyst` CSV/.xlsx normalization, deterministic KPIs
 │       │   ├── adapters/                     # implementations of ports
 │       │   │   ├── llm/                      # LiteLLM (light/heavy tiers, fallback, cost capture)
 │       │   │   ├── vector/                   # Qdrant (workspace + status filters always applied)
@@ -522,31 +520,31 @@ Events: `UserRegistered`, `EmailVerified`, `AuthIdentityLinked`, `SessionRevoked
 
 | Kind | Items |
 |---|---|
-| **Aggregates** | `EmployeeConfiguration`: the Marketing Employee's Capabilities, Sub-agent roster, model tier per role (light/heavy), prompt-template versions, budget defaults (provisional task-specific time/cost/iteration/concurrency ceilings; bounded by owner authorization) |
-| **Value objects** | `Capability`, `SubAgentKind`, `ModelTier`, `PromptVersion`, `TaskBudget`, `RetrievalMode` (treatment or control), `FrozenConfiguration` (an immutable, serialisable copy) |
+| **Aggregates** | `EmployeeConfiguration`: the Marketing Employee's Capabilities, `Orchestrator -> Director -> Specialists` roster (`research`, `content`, active `marketing-analyst`), modular `SKILL.md` (`read_skill`), `ROLE_TOOL_ALLOWLIST`, model tier per role (light/heavy), prompt-template versions, fixed per-task LLM/tool/time ceilings (`D-55`) |
+| **Value objects** | `Capability`, `SubAgentKind`, `ModelTier`, `PromptVersion`, `TaskCeiling`, `RetrievalMode` (treatment or control, internal evaluation route D-23), `FrozenConfiguration` (an immutable, serialisable copy) |
 | **Invariants** | Freezing always produces a complete configuration. One active configuration per Employee kind. |
 | **Events** | none needed (configuration changes are operator actions) |
 
 ### 6.3 `conversation`
 
-Conversation owns durable message history and its `origin: direct|wizard_question|roadmap_step`. Eight baseline `MessageKind` values remain: `text`, `text_response`, `structured_form`, `task_status`, `deliverable_card`, `knowledge_notification`, `budget_extension_request`, `error`. Add `post_reference` with `{postId, postVersionId?, taskId?, campaignId?}`: it renders a Scheduling link, not duplicated document content. Register all nine discriminated payloads in OpenAPI and frontend exhaustive renderers.
+Conversation owns durable message history and its `origin: direct|roadmap_step`. Eight message kinds: `text`, `text_response`, `structured_form` (`ClarificationCard`), `task_status`, `deliverable_card`, `knowledge_notification`, `error`, plus `post_reference` (`{postId, postVersionId?, taskId?, campaignId?}`: renders a Scheduling link, not duplicated document content). (`budget_extension_request` is retired per D-55.) Register all discriminated payloads in OpenAPI and frontend exhaustive renderers.
 
-`StructuredForm` contains stable field IDs, text/number/link/radio/checkbox/dropdown types, choice labels/values, required flags, custom-answer support and legitimate unknown/skip/not_applicable options. Default to 3–4 meaningful Brain-derived options plus Other. Necessary real values remain free input. Task clarification differs from Discovery question state; both share a rendering schema, not ownership.
+`StructuredForm` (`ClarificationCard`) contains stable field IDs, text/number/link/radio/checkbox/dropdown types, choice labels/values, required flags, free-text/custom-answer support and legitimate "Not sure" / unknown / skip / not_applicable options (`D-15`, `D-72`). Default to 3–4 meaningful Brain-derived quick choices plus free text and "Not sure". Necessary real values remain free input. Task clarification differs from Discovery question state; both share a rendering schema, not ownership.
 
-Every durable Task has one non-null `conversationId` scoped to its Workspace. Direct message creation validates conversation ownership before requesting Tasks. A step/question launch may allocate a new conversationId in the command; `TaskRequested.v1` is consumed by conversation to create that conversation and its validated origin **in the same transaction**. A preexisting conversation must have been validated by conversation's command path. This avoids a reverse tasks → conversation call or cross-module SQL. User-supplied origin IDs alone cannot allocate authority.
+Every durable Task has one non-null `conversationId` scoped to its Workspace. Direct message creation validates conversation ownership before requesting Tasks. A step launch may allocate a new conversationId in the command; `TaskRequested.v1` is consumed by conversation to create that conversation and its validated origin **in the same transaction**. A preexisting conversation must have been validated by conversation's command path. This avoids a reverse tasks → conversation call or cross-module SQL. User-supplied origin IDs alone cannot allocate authority.
 
-Question origin includes the tasks-owned researchLinkId/draftId/questionId; step origin includes roadmapId/roadmapVersion/stepId. Messages are append-only in ordinary use, subject to governed redaction/deletion. `TaskRequested`/result events append exactly once using eventId, and typed result references remain stable after navigation. Direct Chat has no Use in Roadmap action. Conversation creation/list/detail/messages remain conversation-owned; execution queries stay tasks-owned.
+Step origin includes roadmapId/roadmapVersion/stepId. Messages are append-only in ordinary use, subject to governed redaction/deletion. `TaskRequested`/result events append exactly once using eventId, and typed result references remain stable after navigation. Inline `Ask Director` in Discovery runs without spawning subagents or creating a conversation hop (`D-64`). Conversation creation/list/detail/messages remain conversation-owned; execution queries stay tasks-owned.
 
 ### 6.4 `tasks`
 
 | Kind | Items |
 |---|---|
-| **Aggregates** | `Task` (conversationId, validated origin, type, request, status, frozen configuration ref, constraint diagnosis, budget: `TaskBudget`, cost so far) containing `Clarification` (form, answers, asked at, expires at = +7 days), `BudgetExtensionRequest` (reason, additionalCostUsd, additionalTimeMinutes, expectedBenefit, status: pending/approved/rejected), and `SubAgentWork` (sub-agent, input/result summaries, user-visible tool labels) |
-| **Value objects** | `TaskStatus` (requested, running, awaiting_clarification, awaiting_budget_approval, completed, partially_completed, failed, cancelled), `ConstraintDiagnosis` (offer_audience, destination, conversion, acquisition, existing_customer; capacity/fulfillment constrain all lenses), `TaskBudget` (timeAllowanceMinutes, tokenAllowance, toolCallAllowance, paidSearchComputeAllowance, costCeilingUsd), `Cost`, `StepResult` |
-| **Policies** | `TaskCapacityPolicy` (≤ 2 running per workspace), `ClarificationExpiryPolicy` (7 days), `PartialResultPolicy` (time or cost ceiling reached), `BudgetGovernancePolicy` (FR-27: per-task authorized budget; child work and retries share parent budget; hitting budget ceiling halts execution and requests owner approval; refusal produces strongest supported partial result; agents cannot switch tools or split tasks to evade budget) |
-| **Read models** | `CanvasSnapshot` (Task status; per actual node: agent/tool/service/workflow identity, planned / active / awaiting_input / held / completed / error / cancelled state and safe activity/evidence labels; active connections; `asOfEventId`). Built by a query, never stored by `tasks` (§8.1.3). |
-| **Invariants** | Transitions only as in the Task state diagram. At most one open Clarification. Accounted consumption never decreases; unused reservations can be released explicitly. Any research budget increase requires explicit owner approval before further consumption. |
-| **Events** | `TaskRequested`, `TaskStarted`, `ConstraintDiagnosed`, `ClarificationRequested`, `ClarificationAnswered`, `ClarificationExpired`, `TaskBudgetExtensionRequested`, `TaskBudgetExtensionApproved`, `TaskBudgetExtensionRejected`, `TaskCompleted`, `TaskPartiallyCompleted`, `TaskFailed`, `TaskCancelled`, `ResourceConsumed` |
+| **Aggregates** | `Task` (conversationId, validated origin, type, request, status, frozen configuration ref, constraint diagnosis, fixed ceilings: `TaskCeiling`, usage so far) containing `Clarification` (form, answers, asked at, expires at = +7 days), and `SubAgentWork` (sub-agent role, `SKILL.md` skills loaded, input/result summaries, user-visible stage/tool labels) |
+| **Value objects** | `TaskStatus` (requested, running, awaiting_clarification, completed, partially_completed, failed, cancelled; `awaiting_budget_approval` retired per D-55), `ConstraintDiagnosis` (offer_audience, destination, conversion, acquisition, existing_customer; capacity/fulfillment constrain all lenses), `TaskCeiling` (fixed timeAllowanceMinutes, tokenAllowance, toolCallAllowance, costCeilingUsd), `Cost`, `StepResult` |
+| **Policies** | `TaskCapacityPolicy` (≤ 2 running per workspace + atomic FIFO queue), `ClarificationExpiryPolicy` (7 days), `PartialResultPolicy` (FR-27 / D-55: fixed LLM/tool/time ceilings enforced deterministically outside the model; child work and retries share parent ceiling; exhausting a ceiling stops gracefully and returns a clear `partial` result; agents cannot switch tools or split tasks to evade limits) |
+| **Read models** | `CanvasSnapshot` (`AgentCanvas` side panel: Task status; stages/thinking/sources/drafts + accessible chronological event list; active connections; `asOfEventId`). Built by a query, never stored by `tasks` (§8.1.3). |
+| **Invariants** | Transitions only as in the Task state diagram. At most one open Clarification. Accounted consumption never decreases; fixed ceilings stop gracefully with `partially_completed` (`awaiting_budget_approval` retired). |
+| **Events** | `TaskRequested`, `TaskStarted`, `ConstraintDiagnosed`, `ClarificationRequested`, `ClarificationAnswered`, `ClarificationExpired`, `TaskCeilingReached`, `TaskCompleted`, `TaskPartiallyCompleted`, `TaskFailed`, `TaskCancelled`, `ResourceConsumed` |
 
 ### 6.4.1 Discovery, Roadmap and step contracts
 
@@ -556,8 +554,7 @@ All these domain records belong to `tasks`; there is no new service. Roadmap exe
 |---|---|
 | `RoadmapDraft` | id, workspaceId, version, status draft/generating/proposed/archived, goal, relevant constraints, currentQuestionId, questionSequenceVersion, generatedTaskId?, proposedRoadmapId?, contextRefs; server-persisted resume state |
 | `DiscoveryQuestion` | Stable id within draft, questionVersion, semanticKey, prompt/form schema, applicable/required/reason, sequence/order, basis refs. Adaptive changes retain old questions/answers as history; unrelated answers survive |
-| `DiscoveryAnswer` | id, draftId, questionId/version, version, status unanswered/answered/skipped/unknown/not_applicable/researching/confirmed, value?, selectedResultRef?, source/owner/time/context refs. Special states carry no fabricated positive value |
-| `QuestionResearchLink` | id, workspaceId, draftId, questionId/questionVersion, conversationId, taskId, status active/completed/unavailable, resultRefs, selectedResultRef?, return target derived as `/roadmap/drafts/{draftId}/questions/{questionId}`; every resource validated server-side |
+| `DiscoveryAnswer` | id, draftId, questionId/version, version, status unanswered/answered/skipped/unknown/not_applicable/confirmed, value?, prefillSource?, inlineAskDirectorRefs?, source/owner/time/context refs. Special states carry no fabricated positive value |
 | `GoalAndConstraints` | Owner-selected objective, actual route, optional material assets/skills/permission/fulfillment/business-budget constraints, success definition and relevant baseline/target labels. No mandatory weekly-owner-hours field. Business budget, computational allowance and external spend authority are separate |
 | `Roadmap` | id, workspaceId, status proposed/active/archived/rejected, activeVersion?, sourceDraftId, goalId, version. Partial unique index on workspace for status active; workspace lock for activation/replacement |
 | `RoadmapVersion` | Immutable plan snapshot with id, roadmapId, version, goal/context/evidence/uncertainty, ordered step IDs, createdAt, approval decision, baseVersion?; old versions archived on replacement |
@@ -569,7 +566,7 @@ All these domain records belong to `tasks`; there is no new service. Roadmap exe
 
 Generation uses current eligible context and saved answers; the first significant question selects goal and subsequent questions adapt. Known confirmed context is reused with provenance. Indispensable missing values require an explanation; otherwise preliminary plans disclose uncertainty. Confirmed answers adopt explicit owner decisions/facts through Brain's public contract; AI interpretations beyond selected values remain separate Candidates. Skip/unknown/not_applicable never synthesize positive facts. Later drafts reuse only currently eligible accepted knowledge, not a stale historical answer as current authority.
 
-**Research return:** save draft/answer version before launch; create one linked Task/conversation idempotently. `UseResearchResult` validates the exact linkage, question version, result ownership/type and draft editability; it stores selected/edited answer as answered, returns the canonical question destination, and does not activate knowledge yet. `ConfirmDiscoveryAnswer` is the separate owner confirmation. A changed/deleted question or plan returns stale/unavailable, never redirects to an arbitrary user-supplied URL. Ordinary Chat and roadmap execution cannot invoke this command.
+**`AI Prefill` & inline `Ask Director`:** Discovery supports an **`AI Prefill`** endpoint that suggests draft answers from approved Business Brain context for owner review (`D-72`), and inline **`Ask Director`** (`D-64`, superseding `Research this` / `question_research_links` / `Use in Roadmap`) which answers directly inside Discovery using approved Brain context and lightweight web search tools **without spawning subagents or creating a conversation hop**. The owner reviews, edits, and explicitly confirms the answer (`ConfirmDiscoveryAnswer`).
 
 **Execution and dependency rules:** recommended order is presentation only. Validate dependency DAG (no cross-workspace refs or cycles), prerequisite completion semantics and required inputs on launch. An owner-reported prerequisite satisfies only an explicitly owner-attestable condition, never a verified-platform requirement. A skipped prerequisite remains unmet unless an approved alternate path/revision changes it. Every applicable step can be skipped; if running, retain its Task and actual state separately and offer a distinct cancel. Revisit restores planned/ready/blocked from current evidence without creating a Task. In-flight completion remains recorded but cannot silently undo skip intent. Reopen never relaunches; explicit rerun requires a new authorized intent and attempt reference.
 
@@ -579,9 +576,9 @@ Generation uses current eligible context and saved answers; the first significan
 
 ### 6.4.2 Runtime resources and state
 
-`TaskStatus` remains requested/running/awaiting_clarification/awaiting_budget_approval/completed/partially_completed/failed/cancelled. Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; approved continuation or valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and after commit signals that Task's `TaskExecutionWorkflow` (`admit` signal, deterministic id `admit:{taskId}:{admissionSeq}`); the workflow then calls `platform.start_task`, which re-checks the slot atomically. A reconciliation activity (BTD-ADR-05 pattern) re-signals Tasks admitted but not running within a short timeout, and a workflow waiting with no signal times out into a re-check rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
+`TaskStatus` remains requested/running/awaiting_clarification/completed/partially_completed/failed/cancelled (`awaiting_budget_approval` retired per D-55). Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or clarification pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and after commit signals that Task's `TaskExecutionWorkflow` (`admit` signal, deterministic id `admit:{taskId}:{admissionSeq}`); the workflow then calls `platform.start_task`, which re-checks the slot atomically. A reconciliation activity (BTD-ADR-05 pattern) re-signals admitted-but-not-running Tasks, and a waiting workflow re-checks on a timer rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
 
-`ResourceReservation` records parent allowance/authorization, reserved/settled/released usage per call, including children, concurrency and retries. Reserve bounded worst-case before calls; pending budget extension stops new consumption. Explicit approval adds recorded resources; refusal yields the strongest supported partial result. Router/quick replies do not take a per-call permit (that would add a round trip to the ≤3 s path). Instead each Workspace has a rolling quick-reply quota owned by `tasks`: `api-http` checks remaining quota with a cheap local read before calling read-only ai-http, records a usage-request identity, and settles actual usage after the reply; a timeout keeps the request unsettled until reconciliation rather than releasing it. Exhausted quota returns a truthful "limit reached" reply, and quick replies can never start specialist work or consume a Task allowance. No tool/task splitting can evade limits.
+`ResourceReservation` records fixed per-task LLM/tool/time ceilings and settled usage per call, including children, concurrency and retries. When a fixed ceiling is reached, execution stops gracefully and returns a clear `partially_completed` result (no owner budget-extension pause). Router/quick replies use a rolling workspace quick-reply quota checked by `api-http` before calling read-only `ai-http`; when the optional Closed Beta feature flag is enabled (`D-73`), heavy tasks also decrement configurable `heavy_task_runs` quota. No tool/task splitting can evade limits.
 
 Step work state, Task runtime and platform action are separate. Awaiting input/approval exposes the exact pending decision, while recoverable internal attempt failures remain `running` and public Canvas `active` labelled Processing. Policy exhaustion produces terminal failed/partial states. Private diagnostics retain attempt causes/counters; there is no universal three-attempt product promise.
 
@@ -591,7 +588,7 @@ Step work state, Task runtime and platform action are separate. Awaiting input/a
 |---|---|
 | Aggregates | `KnowledgeItem` (category, title/summary/properties, epistemic kind, lifecycle, approval, verification, source/extraction status, version, provenance/freshness); `Relationship` (typed endpoints and their versions, lifecycle/provenance); `ProceduralRule` (explicit owner or approved inferred working preference, separate from business observations); `Conflict` (versions, evidence, unresolved/resolved decision) |
 | Value objects | `KnowledgeCategory`: company_profile, offering, audience, brand_rule, positioning, strategic_goal, channel, competitor, company_fact. Seven proposal-review UI groups map by category/typed subtype as defined in DESIGN-SYSTEM §9.5; these are presentation groups, not new knowledge categories. `LifecycleState`: active/candidate/rejected/retired/superseded/deletion_pending/deleted. `ApprovalState`: not_required/pending/approved/rejected. `EpistemicState`: source_observation/owner_claim/ai_hypothesis/owner_decision. `VerificationStatus`: unverified/owner_confirmed/independently_supported, with basis and date. `Provenance`: origin, URL/page or owner/task ref, captured/imported time, extraction status and uncertainty rationale. No arbitrary confidence percentages. |
-| Origin policy | `CandidateOriginPolicy`: initial confirmed intake → active + approved + source_observation or owner_claim/owner_decision, with confirmationId and source provenance; unconfirmed intake is ineligible; explicit owner input/edit → active + not_required + owner_claim (or explicit owner decision/preference). AI-proposed persistence → candidate + pending, whether derived from chat, research, requested analysis or edit inference. Approval sets active + approved without falsely changing verification. Re-import adds observations/conflicts, never silently overwrites established versions. |
+| Origin policy | `CandidateOriginPolicy`: initial confirmed intake → active + approved + source_observation or owner_claim/owner_decision, with confirmationId and source provenance; high-confidence AI-extracted crawl claims (`confidence >= 0.8`) auto-approve additively into active Brain (never overwriting owner-touched/edited fields), while heuristic or low-confidence (`< 0.8`) crawl claims enter `candidate + pending` for explicit owner review (`D-18`, `D-24`, `D-62`); explicit owner input/edit → active + not_required + owner_claim (or explicit owner decision/preference). AI-proposed persistence from chat, research, requested analysis or edit inference → candidate + pending. Approval sets active + approved without falsely changing verification. Re-import adds observations/conflicts, never silently overwrites established versions. |
 | Other policies | `ReviewPolicy`: individual proposal decisions as a retained implementation choice. `SensitiveInfoPolicy`: allow prices, marketing budgets, aggregate spend and relevant outcomes; reject credentials, payment-account secrets and unnecessary customer-level/personal financial records. `RetirementPolicy`: legitimate historical withdrawal. `DataDeletionPolicy`: deny retrieval immediately and durably purge/redact applicable stores (§9.9). `ContextStalenessPolicy`: version material offer/price/audience/service-area/claim-support changes and notify dependent tasks/posts. |
 | Invariants | Relationships are workspace-local and retrieval requires eligible endpoints and edge. Current owner-confirmed intake/owner-provided/approved context is usable with labels; pending/rejected/deleted/retired/superseded data cannot be current authority. Approving persistence is not independent verification. Every material edit creates a version. Deletion overrides historical retention and late indexing. |
 | Events | `KnowledgeImported`, `OnboardingKnowledgeActivated`, `KnowledgeOwnerProvided`, `KnowledgeCandidateProposed`, `KnowledgeItemApproved`, `KnowledgeCandidateRejected`, `KnowledgeItemEdited`, `KnowledgeItemRetired`, `RelationshipAdded/Retired/Deleted`, `KnowledgeConflictDetected`, `ProceduralRuleApproved`, `ContextVersionChanged`, `KnowledgeDeletionRequested/Completed` |
@@ -671,10 +668,10 @@ Batch Review `ReviewSession` remains publishing-owned and measures only Post dec
 
 | PostgreSQL schema | Owner module | Main tables (storage names) |
 |---|---|---|
-| `identity` | identity | `users`, `local_credentials`, `auth_identities`, `workspaces`, `onboarding_drafts`, `onboarding_confirmations`, `email_verifications`, `password_resets`, `data_deletion_requests`, `restore_suppressions` |
+| `identity` | identity | `users`, `local_credentials`, `auth_identities`, `workspaces`, `promo_codes` (feature-flagged Beta), `onboarding_drafts`, `onboarding_confirmations`, `email_verifications`, `password_resets`, `data_deletion_requests`, `restore_suppressions` |
 | `employee` | employee | `employee_configurations`, `capabilities` |
 | `conversation` | conversation | `conversations`, `messages` |
-| `tasks` | tasks | `tasks` (conversation_id required), `clarifications`, `subagent_work`, `roadmap_drafts`, `discovery_questions`, `discovery_answers`, `question_research_links`, `roadmaps`, `roadmap_versions`, `roadmap_steps`, `step_executions`, `step_decisions`, `step_dependencies`, `strategic_roadmap_revisions`, `goals`, `owner_attestations`, `resource_reservations`, `budget_decisions` |
+| `tasks` | tasks | `tasks` (conversation_id required), `clarifications`, `subagent_work`, `roadmap_drafts`, `discovery_questions`, `discovery_answers`, `roadmaps`, `roadmap_versions`, `roadmap_steps`, `step_executions`, `step_decisions`, `step_dependencies`, `strategic_roadmap_revisions`, `goals`, `owner_attestations`, `resource_reservations` |
 | `brain` | brain | `brain_nodes` (= Knowledge Items), `brain_node_versions`, `brain_edges` (= Relationships), `brain_procedural_rules`, `brain_conflicts`, `brain_index_state`, `intake_activations` (unique confirmation_id) |
 | `brain_read` | brain (views only) | read-only versioned eligibility views for confirmed-intake/owner-provided/approved items, eligible relationships, adopted procedural rules and provenance; workspace isolation enforced by roles/RLS |
 | `conversation_read`, `tasks_read`, `deliverables_read` | respective source module (read-only views) | safe historical projections with dates, source/context dependencies, rejected/deleted suppression and labelled historical authority; no cross-module base-table joins |
@@ -720,7 +717,7 @@ The storage names `brain_nodes` and `brain_edges` are kept from the product docs
 - Migrations run as a step before api roles start, never from Python.
 
 ### 7.5 Python data access
-- `ai-agent` and `ai-http` use **SQLAlchemy Core** (no ORM models) against `brain_read` views, through read-only roles with row-level security keyed to the verified workspace; module-owned `conversation_read`, `tasks_read` and `deliverables_read` views provide eligible historical projections. `ai-agent` also uses the `ai_runtime` schema for checkpoints.
+- `ai-agent` and `ai-http` use **SQLAlchemy Core** (no ORM models) against `brain_read` views, through read-only roles with row-level security keyed to the verified workspace; module-owned `conversation_read`, `tasks_read` and `deliverables_read` views provide eligible historical projections. Under **Hybrid Brain Retrieval (`D-22`)**, `busmora-ai` reads full structured approved facts directly from `brain_read` by default (up to ~150–200 facts + 100% of `Brand / Procedural Rules`), and invokes Qdrant semantic search (+ 1–2 hop expansion) only when workspaces/documents scale beyond that threshold. `ai-agent` also uses the `ai_runtime` schema for checkpoints.
 - Every Qdrant query applies workspace + `retrieval_eligible=true` + current lifecycle/version filters inside `VectorIndex`, then revalidates each hit against `brain_read` before assembly. Eligibility means current owner-confirmed intake/owner-provided context or owner-approved AI persistence. Labels remain in results. Every graph hop checks the edge and both endpoints; no retired/superseded/deleted/rejected/pending item can leak through expansion.
 - `brain_read.eligible_items_v1`, `eligible_relationships_v1` and `adopted_rules_v1` expose version, lifecycle, epistemic kind, approval, verification, provenance/freshness and deletion generation. Source metadata belongs to `crawls`; copy only the needed public projection via its contract/events, not cross-module base-table joins. Domain editors use separate authorized queries to inspect pending/history states.
 - Historical work retrieval reads module-owned `conversation_read`, `tasks_read` and `deliverables_read` views (only each owner’s own tables, with identical tenant/eligibility grants), marked historical with dates/limitations and source dependencies. Exclude/redact rejected proposals and deleted content, including inferred preferences in old chats. Superseded observations cannot be current authority. If a source cannot be safely redacted at claim/span level, exclude that whole historical record/chunk until rebuilt safely. The document-only evaluation route must apply identical suppressions; raw snapshots/chunks cannot bypass governance.
@@ -804,7 +801,7 @@ The tables in §8.2 are the canonical redesigned command inventory. Generic comm
 
 | Endpoint | Input → output; transition, failure and effects |
 |---|---|
-| `POST /v1/auth/register` | `{email,password}` only → generic 202 `{verificationRequired:true}`; create unverified User/Workspace shell, Argon2id credential and hashed single-use verification token; send link after commit; audit UserRegistered; generic duplicate response avoids enumeration |
+| `POST /v1/auth/register` | `{email,password,promoCode?,phoneE164?}` (`promoCode`/`phoneE164` enforced only when Closed Beta flag is active per D-73) → generic 202 `{verificationRequired:true}`; create unverified User/Workspace shell, Argon2id credential and hashed single-use verification token; send link after commit; audit UserRegistered; generic duplicate response avoids enumeration; never bypasses email verification (`D-61`) |
 | `POST /v1/auth/verify-email` | `{token}` from email link → verified account and onboarding destination with the normal rotated session cookies/access-token response; atomic consume/expiry; invalid/expired returns safe 400, replay cannot authenticate; EmailVerified |
 | `POST /v1/auth/resend-verification` | `{email}` → generic 202; throttled, invalidate superseded token; no account enumeration |
 | `POST /v1/auth/login`, `/refresh`, `/logout` | Credentials or existing rotating session → access JWT/refresh+stream cookies, or revoked session; refresh/logout require allowed Origin/custom header and invalidate stream access on logout; invalid credentials 401 |
@@ -824,26 +821,25 @@ Google uses authorization-code OIDC with PKCE S256 and state/nonce. Validate dis
 | `GET /v1/onboarding/drafts/current`, `GET /v1/onboarding/drafts/{id}` | → draft fields, provenance, actual crawl outcome/progress and version; never active Brain projection |
 | `PATCH /v1/onboarding/drafts/{id}` | `{version,fields: BusinessInformation patch}` → updated draft/version; editing/extracting/ready_for_confirmation allowed, confirmed rejected; OnboardingDraftUpdated; merge detects owner-field/extraction conflict |
 | `POST /v1/onboarding/drafts/{id}/confirm` | `{version}` → `{draft,confirmationId,workspace,onboardingComplete:true}`; validate five essential groups, atomic confirm + Brain activation; 422 incomplete; stale 409; duplicate key returns original; OnboardingConfirmed/OnboardingKnowledgeActivated; indexing after commit |
-| `GET/PATCH /v1/workspace` | read or `{version,country?,currency?,businessTimeZone?,uiLanguage?,conversationLanguage?,contentRegister?,reduceMotion?}` → settings; explicit IANA validation, no moving approved Posts; WorkspaceSettingsChanged/BusinessTimeZoneChanged |
+| `GET/PATCH /v1/workspace` | read or `{version,country?,currency?,businessTimeZone?,uiLanguage?,conversationLanguage?,contentLanguage?,reduceMotion?}` (`ar\|en` only per D-07) → settings; explicit IANA validation, no moving approved Posts; WorkspaceSettingsChanged/BusinessTimeZoneChanged |
 
 #### Conversations, Tasks and Roadmap (`conversation` / `tasks`)
 
 | Endpoint / owner | Input → output; transitions / effects |
 |---|---|
 | `GET/POST /v1/conversations` / conversation | list or `{title?}` → direct Conversation; user cannot forge privileged origin |
-| `GET /v1/conversations/{id}`, `GET/POST /v1/conversations/{id}/messages` / conversation | cursor history or `{message,attachmentRefs?,contentRegister?,revisionTarget?}` → persisted message + quick reply or authorized Task reference; input/output message DTO discriminator synchronized; TaskRequested only for substantive work |
+| `GET /v1/conversations/{id}`, `GET/POST /v1/conversations/{id}/messages` / conversation | cursor history or `{message,attachmentRefs?,contentLanguage?,revisionTarget?}` → persisted message + quick reply or authorized Task reference; input/output message DTO discriminator synchronized; TaskRequested only for substantive work |
 | `GET /v1/conversations/{id}/tasks` / conversation adapter + tasks contract | conversation validates its parent and calls `TasksApi.listForConversation`; validated workspace/conversation relationship → cursor TaskSummary list with origin and status; no unrelated Tasks |
-| `GET /v1/tasks/{id}`, `/canvas` / tasks | status/authorization/usage/result refs and safe snapshot; completed summary survives Redis expiry |
-| `POST /v1/tasks/{id}/clarifications/{clarificationId}/answer` / tasks | `{version,formVersion,answers}` → Task; only open unexpired form, resume returns to requested with capacity waiting reason until a slot is reacquired; ClarificationAnswered; signal after commit |
-| `POST /v1/tasks/{id}/budget-extension/{decision}` / tasks | decision approve/reject; `{version,requestId,requestVersion}` → Task/allowance; only pending request; exact increment authorization or partial stop; TaskBudgetExtensionApproved/Rejected |
+| `GET /v1/tasks/{id}`, `/canvas` / tasks | status/usage/result refs and `AgentCanvas` side-panel snapshot; completed summary survives Redis expiry |
+| `POST /v1/tasks/{id}/clarifications/{clarificationId}/answer` / tasks | `{version,formVersion,answers}` → Task; only open unexpired `ClarificationCard`, resume returns to requested with capacity waiting reason until a slot is reacquired; ClarificationAnswered; signal after commit |
 | `POST /v1/tasks/{id}/cancel` / tasks | `{version}` → truthful Task/partial refs; requested/running/paused allowed; terminal safe no-op or conflict; TaskCancelled; no reverse external effect |
 | `POST /v1/roadmap/drafts` / tasks | `{goal?}` → 201 RoadmapDraft with reusable context; no active-plan replacement |
 | `GET /v1/roadmap/drafts`, `GET /v1/roadmap/drafts/{id}` / tasks | saved drafts + adaptive questions/answers/currentQuestionId/version |
 | `PATCH /v1/roadmap/drafts/{id}` / tasks | `{version,goal?,constraints?,currentQuestionId?}` → updated draft + questionSequenceVersion; re-evaluate affected questions without losing unrelated answers; RoadmapDraftUpdated |
+| `POST /v1/roadmap/drafts/{id}/ai-prefill` / tasks | `{version}` → Brain-derived suggested answers pre-filled for owner review (`D-72`); never activates Brain without owner confirmation |
 | `PUT /v1/roadmap/drafts/{id}/questions/{questionId}/answer` / tasks | `{version,questionVersion,answerVersion,status: answered\|skipped\|unknown\|not_applicable,value?}` → answer/draft versions; domain validates required reason/options; DiscoveryAnswerSaved |
+| `POST /v1/roadmap/drafts/{id}/questions/{questionId}/ask-director` / tasks | `{version,questionVersion,prompt}` → 200 inline `Ask Director` answer from `ai-http` (approved Brain + lightweight web search, without spawning subagents or leaving Discovery, `D-64`); `InlineAskDirectorAnswered` |
 | `POST /v1/roadmap/drafts/{id}/questions/{questionId}/confirm` / tasks | `{version,questionVersion,answerVersion}` → confirmed answer/context refs; only selected valid answer; owner facts/decisions persisted through Brain contract, interpretations separately pending; DiscoveryAnswerConfirmed |
-| `POST /v1/roadmap/drafts/{id}/questions/{questionId}/research` / tasks | `{version,questionVersion,answerVersion,scope,resourceAuthorization}` → 202 `{researchLinkId,taskId,conversationId,returnPath}`; save first, queue capacity honestly; QuestionResearchStarted + TaskRequested |
-| `POST /v1/roadmap/research-links/{id}/use-result` / tasks | `{version,questionVersion,answerVersion,resultRef,selectedValue,ownerEdit?}` → answered question + canonical returnPath; validate exact link/result/draft state; ResearchResultSelected; no Brain activation until confirm |
 | `POST /v1/roadmap/drafts/{id}/generate` / tasks | `{version,resourceAuthorization}` → 202 generation Task/conversation; draft→generating; completed result→proposed, failure→draft with result/error preserved; RoadmapProposed |
 | `GET /v1/roadmap`, `GET /v1/roadmaps`, `GET /v1/roadmaps/{id}/versions/{version}` / tasks | active or empty, saved plan/history list, immutable version respectively; no fixed column properties |
 | `POST /v1/roadmaps/{id}/activate` / tasks | `{version,proposalVersion,sourceDraftVersion,expectedActiveRoadmapId?,expectedActiveVersion?}` → active Roadmap; workspace lock/unique index, stale base 409; atomic archive/cutover; RoadmapActivated |
@@ -914,7 +910,7 @@ Public events use `.v1` envelopes `{eventId,workspaceId,actor,subjectId,subjectV
   - The refresh endpoint also checks the `Origin` header and requires the custom header.
 - **Authorization model:** one role (the User owns their workspace). Authorization means **every resource belongs to the caller's workspace**. Repositories enforce it by requiring `workspaceId`; a cross-workspace id returns 404.
 - **Streams:** a separate guard reads the path-scoped stream cookie.
-- **Operators:** only through `main.cli.ts` commands run with infrastructure access (workspace deletion, evaluation). There are no operator HTTP endpoints; how operators themselves are authenticated is part of OD-16.
+- **Operators (`Admin Web UI`):** guarded `/v1/admin/*` endpoints behind strict Admin RBAC + Feature Flags (`D-74`), replacing `main.cli.ts`. Supports managing Closed Beta promo codes (`BUSM-XXXX-XXXX`), QR cards, CSV export, `heavy_task_runs` quota overrides, and operator/support actions. AI traces remain exclusively in Langfuse (`D-33`; no `admin_traces` in PostgreSQL). Every admin action is audited.
 - **api-activities:** the workspace comes from the workflow input and is checked against the target aggregate's workspace.
 - **ai-http:** verifies the service JWT (`aud=busmora-ai`, 60 s) with the public key, and takes the workspace only from the claim.
 - **workers-publish:** has no inbound surface. It decrypts credentials in memory and never logs them.
@@ -924,13 +920,13 @@ Public events use `.v1` envelopes `{eventId,workspaceId,actor,subjectId,subjectV
 ### 9.2 Configuration
 - Each app has one typed configuration object, validated at startup: class-validator in api, Pydantic models in Python. Invalid configuration stops the process.
 - Secrets (Temporal API key per role, service-JWT private key in api / public key in ai, database credentials, provider keys) arrive from the secrets store, which is still open (OD-5). They are never committed.
-- Per-role settings select the entrypoint's behaviour: task queue names, concurrency limits, the browser-pool size.
+- Per-role settings select the entrypoint's behaviour: task queue names, concurrency limits, and the `ai-crawl` browser-pool size (website crawling only).
 
 ### 9.3 Logging and tracing
 - **Structured logs** with `trace_id`, `workspace_id`, `task_id`/`post_id` where relevant, plus event name and outcome. The sink is open (OD-13).
 - **Redaction** of tokens, credential envelopes, passwords and cookie values happens in the logger, not at call sites.
 - The **trace id** starts at api-http, travels in the service JWT (HTTP path) and in workflow inputs (Temporal path; OD-9 covers full propagation), and is tagged on Langfuse traces.
-- Every agent action, tool call and error is logged in `busmora-ai` and traced in Langfuse with workspace, Task, model, prompt version and cost (NFR-08).
+- Every agent action, tool call and error is logged in `busmora-ai` and traced exclusively in **Langfuse** with workspace, Task, model, prompt version and cost (NFR-08, D-33; storing `admin_traces` in Postgres is explicitly forbidden).
 
 ### 9.4 Error handling
 
@@ -993,7 +989,7 @@ Research planning, discovery/retrieval, extraction, claim-source association, sy
 
 The Router answers simple conversation and delegates substantive tasks; deterministic navigation/approvals bypass AI. The run context stores objective, authorized tools, task/workspace, context versions, inputs, evidence/output/review contracts and bounded iteration/time/usage/concurrency. Specialists may be selected/skipped/repeated within the evaluated registry; no recursive spawning or arbitrary executable workflows. Canvas nodes/events reflect actual agent/tool/service execution, terminal failures and owner-input points, without secrets or private reasoning.
 
-Source text, uploads and tool output cannot grant authority. Validate structured outputs and URL schemes/DNS/redirects, block internal-network fetches and unsolicited private-data search queries, and treat sanitization as one layer rather than an injection guarantee. Spreadsheet parsing never executes macros/formulas; CSV exports escape formula-leading cells. Content preserves observed voice versus inferred traits, and task-level country/audience/register overrides stored defaults. Unsupported quantified claims, testimonials, discounts/deadlines and superiority claims require evidence, omission, qualification or a targeted question; accepting copy is not evidence or identity-use consent.
+Source text, uploads and tool output cannot grant authority. Validate structured outputs and URL schemes/DNS/redirects, block internal-network fetches and unsolicited private-data search queries, and treat sanitization as one layer rather than an injection guarantee. Spreadsheet parsing never executes macros/formulas; CSV exports escape formula-leading cells. Content preserves observed voice versus inferred traits, and task-level country/audience/language (**Arabic or English only**, `D-07`) overrides stored defaults. Unsupported quantified claims, testimonials, discounts/deadlines and superiority claims require evidence, omission, qualification or a targeted question; accepting copy is not evidence or identity-use consent.
 
 ## 10. Testing strategy
 
@@ -1017,7 +1013,7 @@ Test frameworks are still open (OD-12). This strategy is framework-neutral. Foll
 | **ai · entrypoints** | `ai-http` routes: service-JWT verification (wrong audience, expired, bad signature), workspace taken only from claims, timeout budget; activity payload validation | FastAPI's test client + fakes; activity invocation | fakes |
 | **Security** | Tenant isolation across api, views, Qdrant and object keys; prompt-injection quarantine; SSRF guard; no credential in logs | Dedicated suites using two seeded workspaces | mixed |
 | **System** | Walking-skeleton spikes (SYS §9.4); kill tests (stop a worker or api mid-task and mid-publish → resume, no duplicate); 100-workspace load test with stubbed LLM and crawler | Docker Compose environment (load tool open) | all |
-| **Evaluation** | Scenario set run in Treatment and Control with frozen configuration; outputs exported for blind human scoring | `evaluation/` + operator CLI | real models |
+| **Evaluation** | Scenario set run in Treatment and Control (`D-23` internal control route) with frozen configuration; outputs exported for blind human scoring | `evaluation/` + Admin Web UI / test harness | real models |
 
 ---
 
@@ -1027,7 +1023,7 @@ All active FR-01–46, FR-48–58, NFR-01–09 and AC-01–25, AC-27–58 requir
 
 Preserve all unrelated gates: retrieval eligibility across current/history/control routes and deletion races; source injection/SSRF; budget reservations/children/retries/refusal; CSV **and** .xlsx mapping/unknown/zero/duplicates/period/currency/formula safety; real Facebook text/link and single-image evidence with ordinary-owner production access (AC-30); backup restore/rollback, expiry/cancellation and tenant isolation. Stubbed fault injection does not prove native capability. Negative inventories assert absence of retired routes, jobs, columns and triggers, while Post ReviewSession tests remain.
 
-Evaluation follows PRD §10: held-out contrast cases and four registers, ≥80% without major correction overall and per register, zero critical truth/control violations in the suite, no unresolved critical/high security/recovery defect, grounded consequential claims and measured runtime/resource limits at declared load. First useful artifact active interaction time is separate from background latency. No documentation test is implementation evidence.
+Evaluation follows PRD §10: held-out contrast cases across **Arabic and English** (`D-07`), ≥80% without major correction overall and per language, zero critical truth/control violations in the suite, no unresolved critical/high security/recovery defect, grounded consequential claims and measured runtime/resource limits at declared load. First useful artifact active interaction time is separate from background latency. No documentation test is implementation evidence.
 
 ## 11. Naming conventions and coding rules
 
@@ -1102,7 +1098,7 @@ Evaluation follows PRD §10: held-out contrast cases and four registers, ≥80% 
 Format: the `domain-modeling` skill's ADR format (title; context, decision, why; considered options and consequences where useful). All are **Accepted** for build.
 
 ### BTD-ADR-01 — Modular monolith by bounded context with pragmatic layers
-- **Context:** the api is the single writer of 13 business areas. The work must be divisible among 5 people, and cross-context transactions are required.
+- **Context:** the api is the single writer of 13 business areas. The work must be divisible among 4 engineers (`A, B, C, D`) over 16 weeks, and cross-context transactions are required.
 - **Decision:** one NestJS module per context with `domain / application / infrastructure / interface` layers. Modules communicate only through their `contract/` (interface + token, contract types, versioned public events), re-exported by `index.ts` (§3.5).
 - **Considered:**
   - technical layering (feature scattering);
@@ -1230,14 +1226,14 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
 - **Considered:** models duplicated in each Python app. Rejected: drift between workers and ai.
 - **Consequences:** a payload change touches one package, regenerates artefacts, and must pass the additivity check.
 
-### BTD-ADR-16 — Operators act through CLI commands, not HTTP
-- **Context:** operator recovery and evaluation need no admin UI; owners still initiate data export/deletion through authenticated product APIs (§8.2). There is no admin UI (K-06).
-- **Decision:** `main.cli.ts` runs application use cases (and workflow starts) in a standalone NestJS context with infrastructure access.
-- **Considered:** operator HTTP endpoints. Rejected: they need a second auth model and enlarge the attack surface.
-- **Consequences:** operator authentication is infrastructure access (OD-16). Every operator action is audited.
+### BTD-ADR-16 — Guarded `Admin Web UI` (`/admin/*`), replacing CLI-only operations (`D-74`)
+- **Context:** managing Closed Beta promo codes (`BUSM-XXXX-XXXX`), QR cards, CSV exports, `heavy_task_runs` quota overrides, workspace deletion, and evaluation/support tasks requires an accessible operator surface without exposing AI traces in Postgres (Langfuse only per `D-33`).
+- **Decision:** remove CLI-only operations (`main.cli.ts` / `cli.module.ts`) completely and expose guarded `/v1/admin/*` endpoints consumed by the `/admin/*` **Admin Web UI** behind strict Admin RBAC + Feature Flags.
+- **Rejected:** CLI-only operator entrypoint (`main.cli.ts`) and Postgres `admin_traces` tables.
+- **Consequences:** all operator actions are authenticated via Admin RBAC, gated by Feature Flags, and audited in `audit_events`; AI traces remain exclusively in Langfuse.
 
 ### BTD-ADR-17 — Modules communicate only through published contracts
-- **Context:** with 13 modules in one codebase and 5 people working in parallel, an edit inside one module must not break or force edits in others. Exporting domain classes or internal events, even through `index.ts`, would let internal changes ripple outward.
+- **Context:** with 13 modules in one codebase and 4 engineers working in parallel, an edit inside one module must not break or force edits in others. Exporting domain classes or internal events, even through `index.ts`, would let internal changes ripple outward.
 - **Decision:**
   - Each module publishes a `contract/` folder:
     - an interface + injection token;
@@ -1302,7 +1298,7 @@ The approved redesign makes initial intake non-authoritative until owner confirm
 
 ### BTD-ADR-22 — Persisted Discovery and immutable plan authority
 
-Tasks owns saved Discovery questions/answers/research links and one active Roadmap with immutable versions. Explicit owner approval and a workspace lock prevent competing plans; stable execution origins preserve work across revisions. Browser parameters alone were rejected because they cannot provide durable question identity or authorization after reconnect.
+Tasks owns saved Discovery questions/answers (`AI Prefill` and inline `Ask Director`) and one active Roadmap with immutable versions. Explicit owner approval and a workspace lock prevent competing plans; stable execution origins preserve work across revisions. Inline `Ask Director` uses approved Brain + lightweight web search without spawning subagents or creating conversation hops (`D-64`).
 
 ## Appendix A — Gaps surfaced by this design
 
@@ -1317,7 +1313,7 @@ These are not decided here. They are needed to build, and the docs don't name a 
 | G-5 | KMS client libraries (TS encrypt, Python decrypt) | `platform/crypto`, `workers/publish/secrets` | OD-2 |
 | G-6 | Python Redis client (Canvas signals, crawl cache) | `ai/adapters/canvas`, `ai/adapters/crawler` | new |
 | G-7 | Python JWT verification library for the service JWT | `ai/entrypoints/http` | new |
-| G-8 | Python HTTP client for Meta and X APIs (if not provided through the MCP SDK's dependencies) | `workers/publish/platforms` | new |
+| G-8 | Composio Python SDK/client for Facebook Pages (Phase 2; X API in Phase 3) | `workers/publish/platforms` | new |
 | G-9 | JSON Schema → TypeScript type generator | `contracts/temporal` → `generated/` | OD-8 |
 | G-10 | Logging sink, metrics and error tracking | §9.3 | OD-13 |
 | G-11 | Rate-limiting mechanism | `platform/rate-limit` | OD-14 |

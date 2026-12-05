@@ -1,6 +1,6 @@
 # BusMora — Project Documentation & Architecture
 
-> **BusMora** is an autonomous **AI Marketing Director** platform designed for Arabic-first small and medium businesses (5–50 employees, service businesses and SMBs selling via inquiries/bookings) in Egypt and the GCC. After a short owner-confirmed setup, it combines a persistent **Business Brain** (relational concept graph + procedural rules) with independent **Director Chat** and a guided **Roadmap** of executable steps. The Director diagnoses the likely constraint, researches within per-task budgets, writes authentic content across 4 registers, keeps documents in Deliverables and Posts in Scheduling, and publishes to Facebook Pages only with exact owner approval.
+> **BusMora** is an autonomous **AI Marketing Director** platform designed for Arabic-first small and medium businesses (5–50 employees, service businesses and SMBs selling via inquiries/bookings) in Egypt and the GCC. After a short owner-confirmed setup, it combines a persistent **Business Brain** (hybrid PostgreSQL + Qdrant retrieval and procedural rules) with independent **Director Chat** and a guided **Roadmap** of executable steps. The Director diagnoses the likely constraint, researches within fixed per-task ceilings, writes authentic Arabic and English content, keeps documents in Deliverables and Posts in Scheduling, and publishes to Facebook Pages via Composio Managed OAuth only with exact owner approval.
 
 ---
 
@@ -23,9 +23,9 @@ busmora-docs/
 │   └── README.md
 ├── strategy/                     # Product, Business & Governance Strategy
 │   ├── business-model-value-proposition.md # Value Proposition & Commercial Hypotheses
-│   ├── mvp-definition.md         # Phase 2 Release Contract (24 Weeks, 5 Students)
+│   ├── mvp-definition.md         # Phase 2 Release Contract (16 Weeks, 4 Engineers)
 │   ├── evaluation.md             # ~24-Case Scenario Library & PRD §10.2 Release Gates
-│   ├── decision-registry.md      # Decision Registry (D-01 to D-70)
+│   ├── decision-registry.md      # Decision Registry (D-01 to D-74)
 │   └── README.md
 ├── diagrams/                     # Architecture & Workflow Diagrams (Excalidraw)
 │   ├── project-draw.excalidraw
@@ -46,7 +46,7 @@ busmora-docs/
 
 The 5 canonical documents defining the functional and architectural contract are in [**`core/`**](./core/README.md):
 
-* [**Product Requirements Document (`prd.md`)**](./core/prd.md) — PRD v2.0: Authoritative release contract covering FR-01–58, NFR-01–09, and AC-01–58 (with FR-47 and AC-26 retired) for the 24-week Phase 2 release.
+* [**Product Requirements Document (`prd.md`)**](./core/prd.md) — PRD v2.0: Authoritative release contract covering FR-01–58, NFR-01–09, and AC-01–58 (with FR-47 and AC-26 retired) for the 16-week Phase 2 release.
 * [**Design System (`DESIGN-SYSTEM.md`)**](./core/DESIGN-SYSTEM.md) — Design tokens, component behaviors, typography scales, and strict RTL-first bidirectional layout rules.
 * [**System Architecture v2.0 (`SYSTEM-ARCHITECTURE.md`)**](./core/SYSTEM-ARCHITECTURE.md) — 4 deployables, 8 process roles, Platform-Centred backend style, Amendment A1 (internal HTTP for quick replies $\le 3\text{s}$ and Brain search), multi-tenant isolation, and KMS envelope encryption.
 * [**Backend Technical Design (`BACKEND-TECHNICAL-DESIGN.md`)**](./core/BACKEND-TECHNICAL-DESIGN.md) — NestJS modular monolith across 13 business modules, Drizzle ORM (sole writer), ambient Unit of Work, contract system, Temporal workflows, and read-only views with RLS for Python compute.
@@ -70,9 +70,9 @@ The domain taxonomy and aggregate models are in [**`domain/`**](./domain/README.
 Business models, release boundaries, and decision records are in [**`strategy/`**](./strategy/README.md):
 
 * [**Business Model & Value Proposition**](./strategy/business-model-value-proposition.md) — Value proposition canvas, competitive positioning, defensibility and commercial hypotheses (no price or payment provider selected).
-* [**MVP Definition**](./strategy/mvp-definition.md) — Phase 2 release contract (24 weeks by 5 students, ~2,400 hours), personas, and 7 core user journeys.
-* [**Evaluation Plan**](./strategy/evaluation.md) — ~24-case scenario library with contrast pairs, PRD §10.2 release gates (AC-01–25, AC-27–58), Arabic quality rubrics across 4 registers, and blind Brain benchmark.
-* [**Decision Registry**](./strategy/decision-registry.md) — Product and architecture decisions (D-01 to D-70) with superseded history.
+* [**MVP Definition**](./strategy/mvp-definition.md) — Phase 2 release contract (16 weeks by 4 engineers under 3×–5× AI-assisted execution), personas, and 7 core user journeys.
+* [**Evaluation Plan**](./strategy/evaluation.md) — ~24-case scenario library with contrast pairs, PRD §10.2 release gates (AC-01–25, AC-27–58), Arabic and English quality rubrics, and blind Brain benchmark.
+* [**Decision Registry**](./strategy/decision-registry.md) — Product and architecture decisions (D-01 to D-74) with superseded history.
 
 ---
 
@@ -109,5 +109,5 @@ The same commit contains the former `research/product/` and `research/technical/
 
 1. **Four Repositories:** `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Temporal Python workers), and `busmora-docs` (requirements, architecture, planning and evidence). Code repositories exchange versioned HTTP/activity contracts; the workers remain a separate deployable built from `busmora-ai`.
 2. **Platform-Centred with Sole Domain Writer:** `busmora-api` (NestJS) is the single owner and only writer of all PostgreSQL domain tables. Python services are stateless compute behind Temporal and never write domain tables.
-3. **Dual-Memory Business Brain:** Semantic memory (PostgreSQL concept graph + Qdrant vectors) grounds factual knowledge; procedural memory grounds formatting and dialect style rules learned from human edits.
-4. **Governed Safe Publishing:** The Social Poster agent acts only before approval; publishing is deterministic, byte-for-byte, idempotent dispatch through MCP tools in the worker tier, verified by reading the post back from the platform.
+3. **Dual-Memory Business Brain:** Hybrid Brain retrieval (full structured PostgreSQL read by default; Qdrant semantic search + 1–2 hop expansion at scale) grounds factual knowledge; procedural memory grounds formatting and language style rules learned from human edits.
+4. **Governed Safe Publishing:** The Director/specialists act only before approval; Temporal `PostReleaseWorkflow` holds scheduled Posts until the exact dispatch minute, and `workers-publish` executes deterministic, idempotent dispatch via Composio Managed OAuth tools, verified by reading the post back from Facebook.
