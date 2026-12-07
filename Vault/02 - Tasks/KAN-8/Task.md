@@ -1,6 +1,6 @@
 # KAN-8 — Backend runs locally with automated checks
 
-- Jira: [KAN-8](https://ammaralaa470.atlassian.net/browse/KAN-8) · Last verified status: **In Progress**, 2026-12-07
+- Jira: [KAN-8](https://ammaralaa470.atlassian.net/browse/KAN-8) · Last verified status: **In Review**, 2026-12-07
 - Business capability: None (technical foundation)
 
 ## Acceptance criteria and plan
@@ -73,4 +73,4 @@ Jira transitioned to **In Progress** immediately before implementation tests/cod
 
 ## Delivery
 
-API local commit `93ae4e7` (`feat(KAN-8): bootstrap local API backend`) and AI local commit `6f1e6f8` (`feat(KAN-8): align AI workers and local checks`) were created on `codex/KAN-8-backend-bootstrap`. Pushing the API branch failed with HTTP 403: GitHub denied access to `mohamed-hossam1/busmora-api` for account `am-mar7`. No branch or PR was published, so Jira remains **In Progress**. Docs task-record changes are still local. Required-check branch settings still need repository-admin verification, the new CI jobs need a workflow run, and AC6 staging remains deferred by instruction. Task completion is separate from Jira Done; staging and merge evidence are required before closure.
+API local commit `93ae4e7` (`feat(KAN-8): bootstrap local API backend`) and AI local commit `6f1e6f8` (`feat(KAN-8): align AI workers and local checks`) were created on `codex/KAN-8-backend-bootstrap`. Pushes to `mohamed-hossam1/busmora-api` and `engakhattab/busmora-ai` were rejected with HTTP 403 for account `am-mar7`; neither remote branch nor code PR exists. Docs commit `6118563` (`docs(KAN-8): record verification and delivery state`) was pushed to `mohamed-hossam1/busmora-docs`; draft [PR #15](https://github.com/mohamed-hossam1/busmora-docs/pull/15) is open. Jira transitioned to **In Review** after that PR opened. API/AI PRs remain pending repository write access. This post-PR receipt update is local and uncommitted because it requires a follow-up docs commit. Required-check branch settings still need repository-admin verification, the new CI jobs need a workflow run, and AC6 staging remains deferred by instruction. Task completion is separate from Jira Done; staging and merge evidence are required before closure.
