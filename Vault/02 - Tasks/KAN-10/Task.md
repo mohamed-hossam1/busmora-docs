@@ -1,6 +1,6 @@
 # KAN-10 — P1-E01-T03 Composio OAuth publishing spike and operational ownership
 
-- Jira: [KAN-10](https://ammaralaa470.atlassian.net/browse/KAN-10) · Last verified status: **In Progress**, 2026-12-08 17:57:21 +02:00 (transition "In Progress", id 21, verified by re-fetch in a separate Jira session; previous status To Do). The transition came after the spike work had started, because the Atlassian connector was disconnected at the start.
+- Jira: [KAN-10](https://ammaralaa470.atlassian.net/browse/KAN-10) · Last verified status: **In Review**, 2026-12-08 18:15:50 +02:00 (see Delivery). Earlier: In Progress at 17:57:21 +02:00 (id 21). That transition came after the spike work had started, because the Atlassian connector was disconnected at the start.
 - Business capability: None (technical spike; no feature folder)
 - Epic: KAN-1 (P1-E01). Task branch `feature/P1-E01-T03-composio-oauth-publishing-spike-and-operational-ownership` → target `epic/P1-E01-delivery-base-and-early-evidence` in `busmora-docs` and `busmora-ai`. Both epic branches were created locally from `origin/main` on 2026-12-08 and are not pushed yet.
 
@@ -200,3 +200,11 @@ See `busmora-ai/scratch/benchmarks/KAN-10/README.md`; a copy is in [evidence/har
 ## Delivery
 
 Delivered for review on 2026-12-08 (receipts below). Cleanup: the Facebook authorization was revoked by the engineer, and the Composio connected account was deleted at the engineer's request on 2026-12-08 ([evidence](evidence/runs/20261208T155624Z-delete-connected-account.json): 1 deleted, 0 remaining). The Composio-managed auth config is kept on purpose for reuse. The engineer will remove the two test posts manually. Jira moved to In Progress (see header). Open for review (not blocking delivery): per-person skills (AC6), owners for Composio administration and weekly coordination (AC5/AC6), and the separate docs update for F3/F9. Merge dependency: the `busmora-ai` and `busmora-docs` PRs are reviewed together; neither depends on the other at runtime.
+
+| Receipt | Value |
+|---|---|
+| Epic branches pushed | `epic/P1-E01-delivery-base-and-early-evidence` at `origin/main` in both repos (busmora-ai `d9fcdad`, busmora-docs `9fbc806`) |
+| busmora-ai commit / PR | `6e37287` · [engakhattab/busmora-ai#4](https://github.com/engakhattab/busmora-ai/pull/4) → epic branch |
+| busmora-docs commit / PR | `8390c49` (+ this receipt update) · [mohamed-hossam1/busmora-docs#18](https://github.com/mohamed-hossam1/busmora-docs/pull/18) → epic branch |
+| Jira | **In Review**, 2026-12-08 18:15:50 +02:00 (transition id 31; previous In Progress) |
+| Checks | No CI-relevant code changed; validation is the live spike and offline harness checks above. Done only after both PRs merge into the epic branch |
