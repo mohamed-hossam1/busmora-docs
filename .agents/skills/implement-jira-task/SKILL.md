@@ -1,6 +1,6 @@
 ---
 name: implement-jira-task
-description: "Implement a Jira task through engineer-led discovery, constraints-first research, conditional benchmarks, acceptance-driven TDD, and a compact Vault task record. Leave changes uncommitted unless delivery is requested."
+description: "Discover and plan a Jira task with the engineer, document an implementation plan in the Vault, then implement after the engineer approves proceeding."
 ---
 
 # Implement Jira Task
@@ -9,15 +9,19 @@ Read the shared [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20L
 
 ## Discover and agree
 
-1. Read the Jira ticket, actual status, acceptance criteria, and linked prior work. Inspect relevant code, dependencies, and tests. If the ticket is completed, establish whether the engineer intends a follow-up or reopening before implementation. If Jira is unavailable, report it and use supplied ticket content for independent preparation; never invent issue details or status changes.
-2. Start from the engineer's hypothesis. Challenge prescribed tools, failure states, and material assumptions. Ask focused decision questions with recommendations; resolve factual questions by inspection. Reuse conclusions and authorization already supplied. Use `grilling` for a deeper discussion when needed, not as a mandatory second interview.
-3. Before candidate research, check core architecture, team constraints, and target runtime configuration. For meaningful tool choices, invite the engineer's independent candidates while researching your own; compare attributed findings and agree the direction. Keep missing input explicit.
-4. Benchmark measurable selection claims in the ignored, dependency-isolated sandbox defined by the protocol. Use representative workloads and real Arabic data where relevant. Do not substitute documentation claims for runs. If blocked, record the uncertainty and agree the next step.
-5. Put acceptance criteria, decisions, and the agreed plan in `02 - Tasks/<JIRA-KEY>/Task.md`. Add lowercase `research.md`, `benchmark.md`, and `evidence/` only when useful. Do not create extra specification files as a precondition to coding.
+1. At the start of each activation, refresh the Jira issue context: title, current status, description, acceptance criteria, relevant comments/decisions, and linked prior work. Inspect relevant code, dependencies, tests, and the existing Vault record. Do not rely on Jira details copied from an earlier skill or conversation when current issue data is available. If Jira is unavailable, say so and use supplied ticket content for preparation; never invent issue details or status changes. If the ticket is completed, establish whether the engineer intends a follow-up or reopening before planning implementation.
+2. Before grilling the engineer, explain three things in plain language: (a) what the task is meant to accomplish, (b) the skills and base knowledge the developer will need, and (c) the types of tools or models worth investigating and, when measurable claims drive the choice, benchmarking. Mark uncertain interpretations as assumptions. Keep the candidate categories relevant to the task; do not propose model research for work that does not involve models.
+3. Start from the engineer's hypothesis. Challenge prescribed tools, failure states, and material assumptions. Ask focused decision questions with recommendations; resolve factual questions by inspection. Reuse conclusions and authorization already supplied. Use `grilling` for deeper discussion when useful, not as a mandatory second interview. Keep unanswered decisions explicit.
+4. Before candidate research, check core architecture, team constraints, and target runtime configuration. For meaningful tool or model choices, invite the engineer's independent candidates while researching your own; compare attributed findings and agree the direction. Benchmark only when a measurable selection claim matters, in the ignored, dependency-isolated sandbox defined by the protocol. Use representative workloads and real Arabic data where relevant. Do not substitute documentation claims for runs. If a benchmark is blocked, record the uncertainty and surface it as an open question.
+5. Record acceptance criteria, decisions, research/benchmark findings when relevant, and a concrete `Implementation Plan` in `02 - Tasks/<JIRA-KEY>/Task.md`. This existing Vault task record is the canonical plan; do not create a separate plan document unless the project has a specific requirement. Add lowercase `research.md`, `benchmark.md`, and `evidence/` only when useful.
+
+## Plan review gate
+
+After discovery, write or update the plan in the Vault, then post the plan to the engineer with a list of open questions that remain unresolved. Include the plain-language task summary, required knowledge, and relevant tool/model research or benchmark decisions so the plan can be reviewed in context. If there are no open questions, say so explicitly. **Stop before implementation:** do not transition Jira to In Progress and do not write implementation tests or production code until the engineer approves proceeding. If the engineer changes the plan, update the corresponding `Implementation Plan` and decision/open-question entries in `Task.md`, post the revised plan, and stop again for review.
 
 ## Implement and hand off
 
-Transition Jira to **In Progress** immediately before the first implementation test/code and verify the transition. Record a failed or unavailable transition as pending. Apply the protocol's acceptance-driven Red → Green → Refactor loop, confirming the expected Red failure. Record honest check results and justified skips; documentation-only validation needs no artificial tests.
+Only after the engineer approves proceeding, transition Jira to **In Progress** immediately before the first implementation test/code and verify the transition. Record a failed or unavailable transition as pending. Apply the protocol's acceptance-driven Red → Green → Refactor loop, confirming the expected Red failure. If implementation reveals a material plan change, stop, update `Task.md`, explain the revised plan and open questions, and wait for approval before continuing that changed scope. Record honest check results and justified skips; documentation-only validation needs no artificial tests.
 
 Continue routine work within the agreed scope. Discuss material changes to behavior, architecture, or scope with the engineer. Inspect touched code for concrete standards violations; use `migrate-outdated-practices` only if structural cleanup is needed.
 
