@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-08T15:38:58+00:00",
+  "post_id": "1027528817111527_122133460784988990",
+  "checks": {
+    "has_permalink": true,
+    "destination_page_matches": true,
+    "marker_present": true,
+    "photo_attached": true,
+    "is_published": true
+  },
+  "response": {
+    "data": {
+      "attachments": {
+        "data": [
+          {
+            "media": {
+              "image": {
+                "height": 315,
+                "src": "https://scontent-iad6-1.xx.fbcdn.net/v/t39.30808-6/931884284_122133460772988990_3778144162695723270_n.jpg?[SIGNED_QUERY_REMOVED]",
+                "width": 600
+              }
+            },
+            "media_type": "photo",
+            "target": {
+              "id": "122133460766988990",
+              "url": "https://www.facebook.com/photo.php?fbid=122133460766988990&set=a.122112590870988990&type=3"
+            },
+            "type": "photo",
+            "url": "https://www.facebook.com/photo.php?fbid=122133460766988990&set=a.122112590870988990&type=3"
+          }
+        ]
+      },
+      "created_time": "2026-12-08T15:38:44+0000",
+      "from": {
+        "id": "1027528817111527",
+        "name": "Love Link"
+      },
+      "id": "1027528817111527_122133460784988990",
+      "is_published": true,
+      "message": "BusMora integration test (KAN-10): single-image post via Composio. Please ignore.\n\n#kan10spike 1805774bee1b",
+      "permalink_url": "https://www.facebook.com/122133460736988990/posts/122133460784988990"
+    },
+    "error": null,
+    "successful": true
+  }
+}

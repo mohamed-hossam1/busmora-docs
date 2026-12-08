@@ -1,0 +1,20 @@
+{
+  "attempt": {
+    "attempt_id": "1805774bee1b",
+    "logical_key": "f4f68430561a763ca963b2a58fb7860829d6de32457e0f70ae60e644f5b2393d",
+    "page_id": "1027528817111527",
+    "kind": "image",
+    "image_sha256": "764e5237647355008c0f4e1896af1431216387a0d187c8a5c42092686f6b46ce",
+    "marker": "#kan10spike 1805774bee1b"
+  },
+  "tool": "FACEBOOK_CREATE_PHOTO_POST",
+  "state": "submitted",
+  "response": {
+    "data": {
+      "id": "122133460766988990",
+      "post_id": "1027528817111527_122133460784988990"
+    },
+    "error": null,
+    "successful": true
+  }
+}

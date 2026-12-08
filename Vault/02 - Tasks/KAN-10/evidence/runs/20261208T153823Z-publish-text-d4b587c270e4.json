@@ -1,0 +1,19 @@
+{
+  "attempt": {
+    "attempt_id": "d4b587c270e4",
+    "logical_key": "ca47a7987b459f19e2e72cb3c82203c0a9da16296f4da2f01a36212eadc187dc",
+    "page_id": "1027528817111527",
+    "kind": "text",
+    "image_sha256": null,
+    "marker": "#kan10spike d4b587c270e4"
+  },
+  "tool": "FACEBOOK_CREATE_POST",
+  "state": "submitted",
+  "response": {
+    "data": {
+      "id": "1027528817111527_122133460688988990"
+    },
+    "error": null,
+    "successful": true
+  }
+}
