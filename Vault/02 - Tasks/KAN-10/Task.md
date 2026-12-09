@@ -18,7 +18,7 @@
 8. Composio account/Page identity checks and rate-limit / idempotency boundaries are documented per [file 11](../../../planning/11-execution-contract.md#composio-managed-oauth-safety).
 9. The record distinguishes a definite pre-submit failure from an unknown result and defines the no-resend, cancellation and lazy-reconnect contracts. Package versions and verified `FACEBOOK_*` tool actions are reproducible.
 
-Out of scope: product connection code (T19), Temporal dispatch (T35), production hardening (T38).
+Out of scope: product connection code (T19), scheduled dispatch (T35), production hardening (T38).
 
 ### Implementation plan (approved 2026-12-08)
 
@@ -91,7 +91,7 @@ Alternatives considered: direct Graph API with own Meta app (rejected by D-54: n
 
 **No-resend contract:** the attempt is recorded durably before the call (journal `state=dispatching`). A logical publication (workspace, Post, `postVersionId`, Page, content/media digest, `authorizationGeneration`) is dispatched at most once. Only a durably proven pre-submit failure permits another dispatch. The harness enforces this: a second `publish` for the same logical key is refused unless the previous state was a pre-submit failure.
 
-**Cancellation:** before the dispatch minute, cancellation cancels or supersedes the Temporal hold with zero Facebook side effects. After dispatch is authorized, cancellation is a stop request. The Post shows `cancelled` only if no submission is established; otherwise it shows verified `published` or `uncertain`. Retraction is never claimed.
+**Cancellation:** before the dispatch minute, cancellation cancels or supersedes the scheduled dispatch hold with zero Facebook side effects. After dispatch is authorized, cancellation is a stop request. The Post shows `cancelled` only if no submission is established; otherwise it shows verified `published` or `uncertain`. Retraction is never claimed.
 
 **Lazy reconnect:** auth/permission failures record `reconnect_needed` idempotently and expose `Reconnect`. Reconnect is a new single-use Connect Link bound to user, workspace, connection and expected `authorizationGeneration`. On success, `workers-publish` re-verifies the Page and the API commits only if the generation is still current. Disconnect or reconnect advances the generation and invalidates queued attempts.
 

@@ -70,6 +70,7 @@ main
 | No Epic | `main` | `main` |
 
 - **Names**: `<CODE>` is the code at the start of the Jira summary, kept uppercase (`P1-E01`, `P1-E01-T02`); if the summary has none, use the Jira key. The title part is the full rest of the summary, lowercased, kebab-case, punctuation removed. Example: `P1-E01 — Delivery base and early evidence` → `epic/P1-E01-delivery-base-and-early-evidence`; `P1-E01-T02 — Bilingual app shell in its own repository` → `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`.
+- **PR titles**: `<type>(<JIRA-KEY>): <Jira summary>` with the summary copied as written, e.g. `docs(KAN-11): P1-E01-T04 — Research source and provider baseline`. Every linked PR of a task uses the same summary; only `<type>` differs.
 - **Reuse before create**: look up existing branches locally and on `origin` by code and reuse a match even if its title differs. A branch matches `<CODE>` only if the character after `<CODE>-` is lowercase or a digit, so `feature/P1-E01-T02-S1-…` is not T02's branch. If several match, ask the engineer.
 - **When**: create the task branch from the latest `origin/<base>` immediately before the In Progress transition, with a clean working tree. If the epic branch is missing, create it from `origin/main` and push it. If a sub-task's parent branch is missing, stop: the parent must be started first.
 - Never commit to `main` or an `epic/*` branch directly. If a PR targets the wrong base, retarget it and tell the engineer. Merging an epic into `main` and syncing an epic with newer `main` are manual and outside the task skills.
