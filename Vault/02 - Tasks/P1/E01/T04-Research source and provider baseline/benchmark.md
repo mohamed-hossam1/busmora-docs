@@ -2,49 +2,36 @@
 
 > **Experiment Date:** 2026-12-09  
 > **Reviewer (AC6):** `mohamed hossam`  
-> **Scope Covered:** All **10 external providers** evaluated across **2 isolated benchmark rounds** (`620` search executions + `100` live content extraction executions + `20` solo Bright Data diagnostic runs).  
-> **Excluded / Deferred:** `Scrapling` (retained exclusively for `ai-crawl` per [[../../../../../strategy/decision-registry|D-32]], deferred from this run by engineer directive); Product code (`T36`); LLM model selection (`T08`).
+> **Scope Covered:** **11 external providers** evaluated empirically across `620` search executions, `110` live HTML/WAF/PDF extraction executions (including Jina Reader follow-up), and `20` solo Bright Data diagnostic runs.  
+> **Excluded / Deferred:** `Scrapling` (retained exclusively for `ai-crawl` per [[../../../../../strategy/decision-registry|D-32]], deferred by engineer directive for smoke-testing under `ai-crawl`); Product code (`T36`); LLM model selection (`T08`).
 
 ---
 
 ## 1. Question and pass criteria
 
-- **Core question (`OD-22`):** Which search, synthesis, and webpage/PDF extraction providers best serve an AI Research Agent operating in **Egypt (`EG`)** and **Saudi Arabia (`SA`)** across **Quick Search** and **Deep Research** modes, considering Arabic/English regional relevance, primary-source authority, full-text usefulness, latency, sustainable pricing/free-tier economics, and deterministic usage capping (`AC3` / `D-55`)?
+- **Core question (`OD-22`):** Which search and extraction providers best serve an AI Research Agent in **Egypt (`EG`)** and **Saudi Arabia (`SA`)** across **Quick Search**, **Deep Research**, and **Site Crawling (`ai-crawl`)**, balancing Arabic/English regional relevance, primary-source authority, extraction cleanliness, predictable latency, sustainable economics, and deterministic usage capping (`AC3` / `D-55`)?
 - **Pass criteria:**
-  1. High success & regional relevance across Arabic and English (`EG-ar`, `EG-en`, `SA-ar`, `SA-en`) queries (AC1).
+  1. Consistent retrieval of relevant Arabic/English regional sources across `EG-ar`, `EG-en`, `SA-ar`, `SA-en` (AC1).
   2. Measured per-query API latency (excluding asyncio queue wait) and measured credit/dollar cost (AC2).
-  3. Clear audit of pre-call usage capping mechanisms vs `AC3` autonomous suitability (AC3).
-  4. Documented source reachability gaps, WAF/PDF behavior, and geo-parameter quirks (AC4).
-  5. Clear primary + fallback recommendation accounting for trial credit depletion (AC5).
+  3. Honest pre-call usage capping audit per AC3 (`unsuitable for autonomous use` if uncappable) (AC3).
+  4. Documented source reachability gaps, Cloudflare/WAF failures, PDF defects, and geo-parameter quirks (AC4).
+  5. Clean, low-complexity production architecture minimizing adapter maintenance overhead while preserving high-reliability fallbacks and accounting for unpaid trial depletion (AC5).
 
 ---
 
 ## 2. Reproduce
 
-- **Sandbox:** Executed in git-ignored `scratch/provider-benchmark/` (isolated `.venv`, `requirements.txt`, local `.env` not committed).
+- **Sandbox:** Isolated Python environment inside git-ignored `scratch/provider-benchmark/` (`.venv`, local `.env` redacted).
 - **Redacted Evidence in Vault:**
-  - Round 1 questions (`20` specific queries: 5 `EG-ar`, 5 `EG-en`, 5 `SA-ar`, 5 `SA-en`): [questions.json](evidence/questions.json)
+  - Round 1 questions (`20` queries: 5 `EG-ar`, 5 `EG-en`, 5 `SA-ar`, 5 `SA-en`): [questions.json](evidence/questions.json)
   - Round 2 Top-5 deep multi-fact questions (`10` queries, `51` `key_facts_to_verify`): [questions_top5.json](evidence/questions_top5.json)
-  - Raw metric snapshots: [round1_summary_metrics.md](evidence/round1_summary_metrics.md), [round1_extraction_results.md](evidence/round1_extraction_results.md), [brightdata_solo_summary.md](evidence/brightdata_solo_summary.md), [round2_top5_summary_metrics.md](evidence/round2_top5_summary_metrics.md)
-- **Candidates Evaluated (10 External Providers):**
-  1. **Exa** (`search_lite`, `search_auto`, `search_deep`, `answer`, `/contents`)
-  2. **You.com** (`search_highlights`, `search_full_page`, `answer`, `research_standard`, `/v1/extract`)
-  3. **Brave Search** (`web_search`, `news_search`, `answers`, `answers_citations`, `answers_research`)
-  4. **Browserbase** (`/v1/search` with `exa` `fast`/`deep` & `parallel` `fast`/`advanced`; `/v1/fetch`; `/v1/sessions`)
-  5. **Firecrawl** (`search_fast`, `search_scrape`, `/v2/scrape`)
-  6. **Tavily** (`search_basic`, `search_advanced`, `extract_basic`, `extract_advanced`)
-  7. **LangSearch** (`web_search`)
-  8. **Scrapfly** (`scrape_standard`, `scrape_asp_js`)
-  9. **Bright Data** (`serp_api1` concurrent & solo; `web_unlocker` skipped — card required)
-  10. **Serper.dev** (`POST https://google.serper.dev/search`, tested in Round 2 Top-5)
+  - Metric & extraction logs: [round1_summary_metrics.md](evidence/round1_summary_metrics.md), [round1_extraction_results.md](evidence/round1_extraction_results.md), [jina_extraction.md](evidence/jina_extraction.md), [brightdata_solo_summary.md](evidence/brightdata_solo_summary.md), [round2_top5_summary_metrics.md](evidence/round2_top5_summary_metrics.md)
 
 ---
 
-## 3. Round 1 Results — All 9 Initial Providers (20 Queries + 10 Extraction Targets)
+## 3. Round 1 Search Results — Initial 9 Search Providers (`20` Fixed Queries)
 
-### 3.1 Search Matrix (`20` Fixed Queries — Un-Queued API Latency)
-
-> Every API call ran under per-provider semaphores; `P50 API` and `Avg API` exclude asyncio queue waiting time. `Local/Official` = returned `.eg`/`.sa`/regional authoritative sources. `Sig >=50%` = matched >=50% of `expected_ground_truth_signals` in `questions.json`.
+> Per-provider semaphores isolated true `api_latency_ms` from queue wait. `Local/Official` = `.eg`/`.sa`/regional authoritative sources returned; `Sig >=50%` = matched >=50% of `expected_ground_truth_signals` in `questions.json`.
 
 | Provider + Mode | Success | EG-ar | EG-en | SA-ar | SA-en | P50 API (ms) | Avg API (ms) | Avg Res | Local/Official | Sig >=1 | Sig >=50% | Measured / Documented Cost |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -61,57 +48,52 @@
 | **exa+answer** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | **1,874** | **1,800** | 8.0 | — (synth) | 20/20 | **20/20** | **$0.005 / call** (`$0.10` total) |
 | **langsearch+web_search** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 2,231 | 2,253 | 10.0 | 15/20 | 18/20 | 16/20 | `$0` (free tier, TPD cap) |
 | **you+answer** *(omit EG country)* | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 2,829 | 2,880 | 20.0 | 16/20 | 20/20 | **20/20** | `$0.005 / call` (`$5/1k`) |
-| **tavily+search_basic** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 3,080 | 3,283 | 8.8 | 16/20 | 19/20 | 19/20 | 1 credit/call (`20` cr total; `~$0.0075`) |
+| **tavily+search_basic** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 3,080 | 3,283 | 8.8 | 16/20 | 19/20 | 19/20 | 1 cr/call (`20` cr total; `~$0.0075`) |
 | **exa+search_deep** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 5,748 | 5,979 | 9.9 | 19/20 | 20/20 | 18/20 | **$0.012 / call** (`$0.24` total) |
-| **tavily+search_advanced** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 5,863 | 6,870 | 9.4 | 15/20 | 20/20 | 17/20 | 2 credits/call (`40` cr total; `~$0.015`) |
+| **tavily+search_advanced** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 5,863 | 6,870 | 9.4 | 15/20 | 20/20 | 17/20 | 2 cr/call (`40` cr total; `~$0.015`) |
 | **you+search_full_page** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 6,523 | 6,318 | 10.0 | — | — | — | `$5/1k + $1/1k` live crawl |
-| **browserbase+search_exa_deep** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 6,847 | 6,880 | 10.0 | — | — | — | PAYG `$12/1k` (not in monthly free pool) |
+| **browserbase+search_exa_deep** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 6,847 | 6,880 | 10.0 | — | — | — | PAYG `$12/1k` (excluded from free pool) |
 | **you+research_standard** | **20/20** | 5/5 | 5/5 | 5/5 | 5/5 | 14,498 | 16,796 | 8.1 | 19/20 | 20/20 | **20/20** | **$0.050 / call** (`$50/1k`) |
 | **brightdata+serp** (`serp_api1`) | **14/20** | 3/5 | 3/5 | 4/5 | 4/5 | 2,180 | 2,720 | 9.0 | 11/14 | 14/14 | 13/14 | `$1.50/1k` (6/20 empty HTTP 200 bodies) |
-| **brightdata+serp (solo sequential)** | **18/20** | 5/5 | 4/5 | 5/5 | 4/5 | 3,511 | 4,065 | 9.0 | 17/18 | 18/18 | 18/20 | Still failed `2/20` (`len=0`) even at conc=1 |
+| **brightdata+serp (solo sequential)** | **18/20** | 5/5 | 4/5 | 5/5 | 4/5 | 3,511 | 4,065 | 9.0 | 17/18 | 18/18 | 18/20 | Failed `2/20` (`len=0`) even at `concurrency=1` |
 | **brave+answers** | **10/20\*** | 5/5 | 2/5 | 1/5 | 2/5 | 2,486 | 2,561 | 0.0 | — (synth) | 10/10 | **10/10** | **`~$0.058 / call`** (9× 402, 1× 429) |
 | **brave+answers_citations** | **9/20\*** | 5/5 | 1/5 | 1/5 | 2/5 | 2,560 | 2,668 | 0.0 | — (synth) | 9/9 | **9/9** | **`~$0.058 / call`** (11× 402) |
 | **brave+answers_research** | **10/20\*** | 5/5 | 1/5 | 2/5 | 2/5 | 32,994 | 35,522 | 0.0 | — (synth) | 9/10 | 5/10 | Higher token cost (10× 402; forbids citations `422`) |
 
-*\*Brave Answers exhausted its `$5` monthly prepaid credit after ~29 Answer/Research calls.*
+*\*Brave Answers exhausted its `$5` monthly prepaid trial after ~29 Answer/Research calls.*
 
-**Round 1 Qualitative Elimination Reasons (Providers dropped before Round 2):**
-- **Tavily:** Returned an outdated **2020 Facebook post (`10 million EGP`)** as top evidence on `EG-AR-01` instead of current FRA Decision 94/2023 (`75 million EGP`); lacked pre-call spend cap.
-- **LangSearch:** Lacks `country`/`language` parameters, returning an Algerian French article (`lesenjeuxeco.dz`) in top 2 for Saudi `SA-AR-02`; lowest Round-1 signal rate (`16/20`).
-- **Bright Data:** Even when throttled down to sequential concurrency=1 in a dedicated solo re-test ([brightdata_solo_summary.md](evidence/brightdata_solo_summary.md)), `serp_api1` still returned `HTTP 200` with `0`-byte empty body on `2/20` queries (`10%` unexplained drop rate; `30%` under concurrent load); Web Unlocker required payment card verification.
-- **Firecrawl & Scrapfly:** Strongest extraction/capping tools, **not dropped for capability**, rather scoped specifically to content extraction & trial conservation (`Firecrawl` consumed ~1,000 credits and `Scrapfly` consumed ~80% of free monthly credits during Round 1 heavy search+scrape runs).
+**Round 1 Qualitative Eliminations:**
+- **Tavily Search:** Returned an outdated **2020 Facebook post (`10 million EGP`)** as top evidence on `EG-AR-01` instead of FRA Decision 94/2023 (`75 million EGP`).
+- **LangSearch:** Lacks `country`/`language` filters, leaking Algerian French `lesenjeuxeco.dz` in top 2 for Saudi `SA-AR-02`; lowest Round-1 signal rate (`16/20`).
+- **Bright Data:** Even at `concurrency=1` solo re-test ([brightdata_solo_summary.md](evidence/brightdata_solo_summary.md)), `serp_api1` returned `0`-byte `HTTP 200` on `2/20` queries (`10%` solo failure; `30%` concurrent); Web Unlocker required card verification.
 
 ---
 
-### 3.2 Extraction Matrix (`10` Live Egypt & Saudi HTML/WAF/PDF Targets)
+## 4. Complete Extraction Matrix — All Extraction Candidates incl. Jina Reader (`10` Live Targets)
 
-Targets tested: `fra.gov.eg/...قرار-94-2023...pdf` (`gov_pdf`), `sama.gov.sa/...Regulatory_Sandbox_Framework-AR.pdf` (`gov_pdf`), `cbe.org.eg/ar` (`gov_portal`), `monshaat.gov.sa/ar` (`gov_waf`), `zatca.gov.sa/ar` (`gov_portal`), `paymob.com/en` (`corporate`), `salla.com/pricing/` (`saas_pricing`), `foodics.com/foodics-pricing-ksa/` (`saas_pricing`), `ahram.org.eg` (`news`), `sabq.org` (`news`).
+Targets: `cbe.org.eg/ar` (`gov_portal`), `fra.gov.eg/...قرار-94-2023...pdf` (`gov_pdf`), `sama.gov.sa/...Regulatory_Sandbox_Framework-AR.pdf` (`gov_pdf`), `zatca.gov.sa/ar` (`gov_portal`), `monshaat.gov.sa/ar` (`gov_waf`), `ahram.org.eg` (`news`), `sabq.org` (`news`), `foodics.com/foodics-pricing-ksa/` (`saas_pricing`), `salla.com/pricing/` (`saas_pricing`), `paymob.com/en` (`corporate`).
 
-| Provider + Mode | Truly Usable / 10 | Arabic PDFs (2/2) | P50 API (ms) | Avg Clean Chars (Raw Metrics) | Observed Behavior & Failures |
+| Provider + Mode | Truly Usable / 10 | Arabic PDFs (2/2) | P50 API (ms) | Avg Clean Chars / Range | Real-World Observations & Failure Modes |
 |---|---:|---:|---:|---:|---|
-| **exa+contents** *(livecrawl=fallback)* | **10/10\*** | **2/2** | **452** | 387 – 15,000 | **Best overall:** readable Arabic markdown on all 10 targets including both gov PDFs and `cbe.org.eg` (`*raw script checked top-level status vs statuses[]`). |
-| **firecrawl+scrape** | **9/10** | **2/2** | 19,064 | 10,996 | Cleanest structured markdown on `salla.com`, `monshaat.gov.sa`, `zatca.gov.sa`, `cbe.org.eg`, both PDFs. Failed `1/10`: `ahram.org.eg` (`500`). |
-| **tavily+extract_advanced** | **9/10** | **2/2** | 731 | 462,062 | Failed `1/10`: `salla.com/pricing/`. Dumped `4,078,521` raw HTML/GTM chars on `ahram.org.eg`. |
-| **scrapfly+scrape_standard** | **8/10** | **0/2** | 4,645 | 544,744 | Good HTML (`monshaat`, `salla`, `cbe`), **fails PDF parsing** (returns 1.6–3.7 MB raw Base64 `JVBERi0...`). |
-| **you+extract** | **8/10** | **2/2** | 918 | 3,786 | Extracted both PDFs cleanly, but blocked by WAF on `cbe.org.eg` (`The requested URL was rejected`), nav-only 61 chars on `sabq.org`, `404` on `salla.com/pricing/`. |
-| **browserbase+fetch** | **7/10** | **0/2** | 2,510 | 13,585 | `HTTP 400` on both PDFs (unsupported); `0` chars on `ahram.org.eg`. |
-| **tavily+extract_basic** | **7/10** | **1/2** | 653 | 588,952 | Failed `fra.gov.eg` PDF, `sabq.org`, `salla.com/pricing/`. |
-| **scrapfly+scrape_asp_js** | **6/10** | **0/2** | 7,825 | 680,080 | Raw Base64 on 2 PDFs + `HTTP 422` on `ahram.org.eg` & `salla.com` (`cost_budget=30`). |
-| **browserbase+session** | **0/10** | **0/2** | — | 0 | Schema mismatch in benchmark call (`browser_settings` vs `browserSettings`). |
+| **exa+contents** *(livecrawl=fallback)* | **10/10\*** | **2/2** | **452** | 387 – 15,000 | **Best overall:** clean Arabic markdown across all 10 URLs including `monshaat.gov.sa`, `salla.com/pricing/`, `ahram.org.eg`, and both PDFs (`*v2 counter checked top-level key instead of statuses[]`). |
+| **firecrawl+scrape** | **9/10** | **2/2** | 19,064 | 10,996 | Cleanest structured markdown on `salla.com`, `monshaat.gov.sa`, `zatca.gov.sa`, `cbe.org.eg`, and longest FRA PDF text (`8,529` chars). Failed `1/10`: `ahram.org.eg` (`500`). |
+| **tavily+extract_advanced** | **8–9/10\*\*** | **2/2** | 731 | 462,062\*\* | Passed `monshaat` (`1,330` chars) & `sama` PDF (`24,132` chars in `707ms`), failed `salla.com`, dumped **`4,078,521` raw HTML/GTM chars** on `ahram.org.eg`, truncated `cbe.org.eg/ar` (`958` chars) & `foodics` (`1,648` chars). |
+| **scrapfly+scrape_standard** | **8/10** | **0/2** | 4,645 | 544,744 | Strong HTML (`monshaat`, `salla`, `cbe`, `foodics`), **fails PDFs** (returns 1.6–3.7 MB raw Base64 `JVBERi0...`). |
+| **you+extract** | **8/10** | **2/2** | 918 | 3,786 | Extracted both PDFs cleanly, but WAF-rejected on `cbe.org.eg` (`The requested URL was rejected`), nav-only `61` chars on `sabq.org`, `404` on `salla.com/pricing/`. |
+| **jina+reader (`r.jina.ai`)** | **7/10\*\*\*** | **2/2** | **8,676** | 2,481 – 40,902 | Excellent markdown on non-WAF sites (`cbe.org.eg/ar` `40.9k`, `foodics` `17.9k`, `paymob` `25.0k`, `sabq` `11.6k`, `zatca` `7.4k`; `64,796` tokens total), **but failed `3/10`**: timed out `HTTP 422` (`39.5s`) on `monshaat.gov.sa`, hit Cloudflare `"Just a moment..."` CAPTCHA (`HTTP 200`, ~260 chars) on `ahram.org.eg` and `salla.com/pricing/`, and took `42.7s` on `sama.gov.sa` PDF. |
+| **browserbase+fetch** | **7/10** | **0/2** | 2,510 | 13,585 | Extracted WAF/JS HTML cleanly (`salla.com/pricing/` `20,611` chars, `monshaat` `19,767` chars, `cbe` `25,983` chars), **`HTTP 400` on both PDFs**, `0` chars on `ahram.org.eg`. |
+| **tavily+extract_basic** | **7/10** | **1/2** | 653 | 588,952\*\* | Failed `fra.gov.eg` PDF, `sabq.org`, `salla.com/pricing/`, plus `4.08M` raw HTML on `ahram.org.eg`. |
+| **scrapfly+scrape_asp_js** | **6/10** | **0/2** | 7,825 | 680,080 | Raw Base64 PDFs + `HTTP 422` on `ahram.org.eg` & `salla.com`. |
+| **browserbase+session** | **0/10** | **0/2** | — | 0 | Script payload bug (`browser_settings` vs `browserSettings`); Cloud Playwright remains emergency HTML fallback. |
 | **brightdata+web_unlocker** | **Excluded** | — | — | — | Skipped (`requires payment card` verification). |
 
+*\*Verified via `round1_extraction_results.md`. \*\*Tavily char avg inflated by `4.08M` raw HTML dump on `ahram.org.eg`. \*\*\*Jina `HTTP 200` responses on `ahram` (`275` chars) and `salla` (`254` chars) were CAPTCHA security-verification screens rather than usable content.*
+
 ---
 
-## 4. Round 2 Results — Top 5 Deep Quality Benchmark (`10` Multi-Fact Questions, `51` Facts)
+## 5. Round 2 Results — Top 5 Deep Quality Benchmark (`10` Multi-Fact Queries, `51` Facts)
 
-To verify **which surviving provider returns the richest, deepest, most authoritative data** (beyond simple keyword presence), the final 5 contenders (`Exa`, `You.com`, `Brave`, `Browserbase-Exa`, `Serper.dev`) were tested on 10 deep multi-fact queries (`T5-EG-AR-01..03`, `T5-EG-EN-01..02`, `T5-SA-AR-01..03`, `T5-SA-EN-01..02` — e.g. CBE digital bank licensing, InstaPay 2025/2026 fees, Consumer Law 181/2018, Valu EGX/Amazon deal, SAMA Open Banking AIS/PIS, Saudi E-Commerce Law & Business Center verification, SVC 2025/2026 VC deals, CST CCRF/CCSPR residency).
-
-> **Richness & Authority Definitions:**
-> - **Fact Hit Rate:** Percentage of the `51` `key_facts_to_verify` matched in returned synthesis/content.
-> - **AvgUsefulChars:** Mean clean character payload across top-5 results per question (`raw_top5.json` audit).
-> - **OfficialTop3:** Count of questions (`0–10`) with a primary `.gov` / regulator / official source (`cbe.org.eg`, `sama.gov.sa`, `svc.com.sa`, `instapay.eg`, `cst.gov.sa`, `splonline.com.sa`, `laws.boe.gov.sa`, etc.) in the top 3 results.
-> - **SocialTop3:** Count of questions (`0–10`) polluted by Instagram/Facebook/LinkedIn in the top 3 results.
-> - **GoogleGoto:** Occurrences of encrypted `https://www.google.com/goto?url=CAES...` redirects in top-5 URLs.
+Tested `Exa`, `You.com`, `Brave`, `Browserbase-Exa`, and `Serper.dev` on 10 deep multi-fact queries (`T5-EG-AR-01..03`, `T5-EG-EN-01..02`, `T5-SA-AR-01..03`, `T5-SA-EN-01..02`).
 
 | Provider + Mode | Success | P50 API (ms) | Fact Hit Rate (of 51) | AvgUsefulChars | OfficialTop3 (of 10) | SocialTop3 (of 10) | GoogleGoto |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -130,60 +112,41 @@ To verify **which surviving provider returns the richest, deepest, most authorit
 | **serper+search** | 10/10 | 2,410 | **70.6% (36/51)** | **783** | 7 | **4** | **10** |
 | **brave+answers\*** (3 modes) | **0/10** | — | — | — | — | — | — |
 
-### Key Quality Findings Across the Top 5
-
-1. **Exa (`search_auto` / `search_lite` / `search_deep`):**
-   - **Unmatched primary-source retrieval (`9/10 OfficialTop3`):** Directly surfaced `cbe.org.eg` July 2023 circulars, `instapay.eg`, `laws.boe.gov.sa`, `rulebook.sama.gov.sa`, `svc.com.sa` FY2025/2026 PDFs, and `cst.gov.sa` decisions with `5,929–6,000` avg useful chars ready for LLM grounding.
-   - **Minor defect observed:** Legacy custom-font Arabic PDFs (`mc.gov.sa/ar/ECC/ECC_Docs/ERECS.pdf` in `T5-SA-AR-02`) produced garbled glyphs; HTML pages (`laws.boe.gov.sa`) in the same query extracted cleanly.
-2. **You.com (`research_standard`, `answer`, `search_highlights` vs `full_page`):**
-   - **`research_standard` (`96.1%`):** Highest synthesis completeness — surfaced hard-to-find specifics (e.g., EGP 1M / USD 50k CBE review fee, 90-day ruling window, 1% / EGP 200M single-depositor limit in `T5-EG-AR-01`; separating Tamara's `$1.4B` asset-backed debt facility from Saudi VC `$1.72B` equity total in `T5-SA-EN-01`; including AI prompts/embeddings under Saudi data residency in `T5-SA-EN-02`).
-   - **`search_highlights` (`90.2%`, `1.26s P50`, `$5/1k`)** vastly outperformed `search_full_page` (`72.5%`), which captured cookie banners, ads, `404` pages (`news.al3dsa.com`), and `Error 403` (`laws.boe.gov.sa`).
-   - **Limitation:** `$100` onboarding credit (`$10 + $90`) is **one-time**, and `you+answer` relied more on secondary blogs (`OfficialTop3 = 3/10`).
-3. **Brave (`web_search` / `news_search`):**
-   - Fast (`950 ms P50` news) and sustainable (`$5/mo` recurring, ~1,000 req/mo); strong for recent Arabic/regional news (`Amwal Al Ghad`, `Jawlah`, `Youm7`, `EnterpriseAM`), weaker on direct `.gov` PDF retrieval (`OfficialTop3 = 0/10` news, `4/10` web).
-   - `brave+answers*` hit `HTTP 402 CREDIT_EXHAUSTED` on all 30 Round-2 calls because its `$5` trial pool was depleted in Round 1.
-4. **Browserbase (`provider="exa", mode="fast"`):**
-   - Mirrors Exa's exact official sources (`9/10 OfficialTop3`, `995 ms P50`) with shorter excerpts (`2,727` vs `5,929` chars → `74.5%` facts), giving a valuable **1,000 free calls/month recurring overflow** tier.
-5. **Serper.dev (`serper+search`) — Rejected:**
-   - Weakest usefulness (`AvgUsefulChars = 783`, `70.6%` facts); no page/PDF content extraction; **`4/10` queries had social media posts in top 3** (`T5-EG-EN-02` #1 LinkedIn & #2 Facebook, `T5-EG-AR-02` #1 & #3 Instagram, `T5-SA-AR-01` #2 & #5 Instagram, `T5-SA-AR-03` #1 Facebook); **`10` encrypted `google.com/goto?url=CAES...` redirects** breaking direct citation URLs; 2,500 credits are **one-time only**.
+### Key Round-2 Takeaways
+- **Exa (`auto` / `lite` / `deep`)** dominated primary-source authority (**`9/10 OfficialTop3`** — CBE July 2023 circulars, `instapay.eg`, `laws.boe.gov.sa`, `rulebook.sama.gov.sa`, `svc.com.sa` FY2025/2026 PDFs, `cst.gov.sa`) with `4,927–6,000` avg useful chars, giving BusMora's own LLM clean raw material without black-box lock-in (`FR-28`). Minor caveat: legacy custom-font Arabic PDF `mc.gov.sa/.../ERECS.pdf` produced garbled glyphs (`T5-SA-AR-02`), while `laws.boe.gov.sa` HTML extracted cleanly.
+- **You.com (`research_standard` `96.1%`, `highlights` `90.2%`)** excelled at multi-source synthesis (`T5-EG-AR-01` fees/90-day ruling, `T5-SA-EN-01` separating debt facility from VC equity), while `search_full_page` (`72.5%`) pulled cookie banners/navbars/`404`s. However, `$100` credit is one-time and `$0.05/call` black-box synthesis duplicates BusMora's own LLM layer (`FR-28`), so You.com is better reserved for internal benchmark/eval runs than permanent product runtime.
+- **Serper.dev (`70.6%`, `AvgUsefulChars=783`)** failed quality evaluation: no page/PDF text extraction, `4/10` social posts in top 3 (Instagram/Facebook/LinkedIn), `10` encrypted `google.com/goto?url=CAES...` redirects breaking citations, and one-time 2,500 credits.
 
 ---
 
-## 5. Pre-Call Usage Capping & Autonomy Assessment (AC3)
+## 6. Pre-Call Usage Capping & Autonomy Assessment (AC3 — All 11 Providers)
 
-| Provider | Native Pre-Call Balance / Cap Mechanism | Free Tier / Sustainability | AC3 Status & BusMora Operational Rule |
+| Provider | Native Pre-Call Balance / Cap Mechanism | Free Tier / Sustainability | Role in Final Stack & AC3 Rule |
 |---|---|---|---|
-| **Firecrawl** | `GET /v2/credit-usage`, per-key daily/weekly/monthly caps, Agent `max_credits`, crawl `limit` pre-flight, hard `402` stop | 1,000 one-time credits (exhausted quickly by search+scrape) | **Native Pass** — Suitable for autonomous Extraction fallback |
-| **Exa** | Per-key hard budget (`PATCH /team/api-keys/{id}` → `402 API_KEY_BUDGET_EXCEEDED`), Agent `budget.maxCostDollars`, post-call `costDollars`; no pre-flight quote endpoint | **$10/month recurring reset** (+`$10` onboarding bonus) | **Cap-Guarded Pass** — Enforce key budget + `D-55` per-task ceiling; primary autonomous search & `/contents` |
-| **Scrapfly** | `GET /scrape?cost=true` pre-call estimator, per-call `cost_budget` param (`422`), project caps | 1,000 credits/mo recurring (hard quota stop) | **Native Pass** — Suitable for WAF-protected HTML fallback |
-| **You.com** | `GET /v1/billing/account_balance` pre-call balance check + per-key `$` spend cap (`429 spend_cap_exceeded`) | `$100` one-time (`$10` signup + `$90` verified); 100/day keyless MCP (no Research) | **Conditional Pass** — Must call `account_balance` + key spend cap; use for Deep Research boost until `$100` ends |
-| **Bright Data** | Per-zone dashboard usage limit; `GET /trials/free_tier`; Web Unlocker requires payment card | 5,000 credits/mo | **Excluded** — Unacceptable SERP drop rate (`10–30%` empty HTTP 200) + card gate |
-| **Brave (Search & Answers)** | **No pre-call spend check API**; reactive `402`/`429` only (confirmed via mid-run `402` exhaustion) | **$5/month recurring** (~1,000 Web/News calls; Answers burns `$5` in ~29 calls) | **AC3 Non-Native (`No Pre-Call API`)** — Reject `Answers`; permit `web`/`news` only inside BusMora's deterministic `D-55` in-app ceiling & prepaid free budget |
-| **Browserbase** | Project monitoring `GET /v1/projects/{id}/usage` only; soft allocations with PAYG overage on paid plans | **1,000 free search calls/mo** (`exa fast` / `parallel`) | **AC3 Non-Native (`Soft Overage`)** — Enforce strict `D-55` in-app call counter locked within free monthly quota; never leave unbounded PAYG |
-| **Tavily** | No pre-call API check; reactive `432`/`433` only | 1,000 credits/mo | **Fail + Rejected** — Quality error on `EG-AR-01` + no pre-call cap |
-| **LangSearch** | No pre-call API check; opaque reactive `429` TPD | Free TPD tier | **Fail + Rejected** — No geo/lang control + no pre-call cap |
-| **Serper.dev** | Dashboard counter only; no per-key programmatic pre-call spend cap | 2,500 one-time queries | **Fail + Rejected** — Poor richness (`783` chars), social noise, `google.com/goto` redirects |
+| **Firecrawl** | `GET /v2/credit-usage`, per-key daily/weekly/monthly caps, Agent `max_credits`, crawl `limit`, hard `402` | 1,000 one-time credits | **Native Pass** — Extraction fallback for Cloudflare/PDFs |
+| **Exa** | Per-key hard budget (`PATCH /team/api-keys/{id}` → `402 API_KEY_BUDGET_EXCEEDED`), Agent `budget.maxCostDollars`, post-call `costDollars` | **$10/month recurring** (+`$10` bonus) | **Cap-Guarded Pass** — Primary Search & `/contents` |
+| **Scrapfly** | `GET /scrape?cost=true` pre-call estimator, per-call `cost_budget` (`422`), project caps | 1,000 credits/mo recurring | **Native Pass** — Optional WAF HTML extraction fallback |
+| **You.com** | `GET /v1/billing/account_balance` pre-call check + per-key `$` spend cap (`429 spend_cap_exceeded`) | `$100` one-time (`$10 + $90`) | **Conditional Pass** — Non-core / internal evaluation only |
+| **Bright Data** | Per-zone dashboard limit, `GET /trials/free_tier` | 5,000 credits/mo | **Rejected** — `10–30%` empty SERP responses + card gate |
+| **Brave (Search & Answers)** | **No pre-call spend check API**; reactive `402`/`429` only | **$5/month recurring** (~1,000 req/mo) | **AC3 Non-Native** — Reject `Answers`; permit `web`/`news` only inside deterministic `D-55` in-app ceiling |
+| **Browserbase** | Monitoring `GET /v1/projects/{id}/usage` only; soft PAYG overage on paid tiers | **1,000 search + 1,000 fetch + 1 hr browser/mo** | **AC3 Non-Native** — **Last-Resort Emergency Only** locked strictly inside `D-55` free-quota counter |
+| **Jina Reader** | No balance API (`402 AUTHZ_INSUFFICIENT_BALANCE`), `x-max-tokens` per-call output cap | 10M tokens one-time (non-commercial) | **Rejected from prod** — `7/10` usable, blocked by Cloudflare & `monshaat` WAF (`422`), `8.7s–42.7s` |
+| **Tavily** | No pre-call API check; reactive `432`/`433` only | 1,000 credits/mo | **Rejected from prod** — `4.08M` raw HTML bug, shallow `cbe.org.eg`, poor EG search freshness |
+| **LangSearch** | No pre-call API check; reactive `429` TPD | Free TPD | **Rejected** — Foreign language leakage, no geo filters |
+| **Serper.dev** | Dashboard counter only; no programmatic pre-call spend cap | 2,500 one-time queries | **Rejected** — `783` chars, social pollution, `google.com/goto` redirects |
 
 ---
 
-## 6. Known Reachability Gaps (AC4)
+## 7. Known Reachability Gaps (AC4)
 
-1. **Private & Authenticated Social Channels:** Closed Facebook groups/pages, private WhatsApp/Telegram channels, and login-walled LinkedIn posts cannot be reliably extracted by public search APIs and are out of permitted scope (`SYS §11`, `D-32`).
-2. **Geo-Parameter Restrictions:** Brave rejects `country="EG"` (`422` → requires `ALL`); You.com `/v1/answer` rejects `country="EG"` (`422` → must omit `country`); Browserbase `parallel` lacks `EG` (`userLocation` requires `exa` provider).
-3. **PDF Parsing Limitations:** `Scrapfly` (returns raw Base64 PDF bytes) and `Browserbase /v1/fetch` (`HTTP 400`) do not parse PDFs. Only `Exa /contents`, `Firecrawl /v2/scrape`, `Tavily`, and `You.com` parse PDFs — and legacy custom-font Arabic government PDFs (e.g., `mc.gov.sa/.../ERECS.pdf`) can still exhibit glyph corruption in OCR/font tables, requiring HTML preference or readability gating.
-4. **WAF Blocks on Egyptian Government Sites:** `You.com /v1/extract` was rejected by WAF on `https://www.cbe.org.eg/ar` (`The requested URL was rejected`), whereas `Exa /contents`, `Firecrawl`, and `Scrapfly` succeeded.
-5. **Redirect & Social Pollution in Raw SERP (`Serper.dev`):** Returned `google.com/goto?url=CAES...` encrypted links (10 times across Top-5 top-5 slots) and ranked social posts at `#1–#2`.
+1. **Private & Authenticated Social Channels:** Closed Facebook/Telegram/WhatsApp groups and gated LinkedIn posts remain out of permitted scope (`SYS §11`, `D-32`).
+2. **Geo-Parameter Asymmetries:** Brave rejects `country="EG"` (`422` → `ALL`); You.com `/v1/answer` rejects `country="EG"` (`422`); Browserbase `parallel` lacks `EG` support (`userLocation` works on `exa` only).
+3. **PDF vs WAF Extraction Split:** `Browserbase /v1/fetch` (`HTTP 400`) and `Scrapfly` (raw Base64 bytes) do not parse PDFs. `Jina Reader` timed out on `monshaat` (`422`) and failed Cloudflare JS on `ahram` & `salla` (`HTTP 200` CAPTCHA), while `Tavily` dumped `4.08M` raw HTML on `ahram` and failed `salla`. Even `Exa` can hit font corruption on legacy custom-font Arabic PDFs (`ERECS.pdf`).
 
 ---
 
-## 7. Final Selected Architecture & Downstream Rules (AC5 — Reference for Future Tasks)
+## 8. Final Architectural Selection Summary (AC5 — Production Blueprint for `T36`, `T07`, `ai-crawl`)
 
-1. **Quick Search (`T36` Mode 1):**
-   - **Primary:** `Exa /search` (`type="auto"` / `"lite"`, `userLocation="EG"|"SA"`, `contents` highlights/text) or `Exa /answer` for direct single-pass Q&A (`$0.004–$0.007/call`, `9/10` official sources in top 3).
-   - **Fresh Arabic News Complement:** `Brave news_search` (`950 ms` P50, `$5/mo` recurring) wrapped by `D-55` in-app counter.
-   - **Monthly Free Overflow:** `Browserbase /v1/search` (`provider="exa", mode="fast"`, 1,000 free calls/mo) wrapped by `D-55` in-app counter.
-2. **Deep Research (`T36` Mode 2):**
-   - **Primary Sustainable Path:** `Exa /search` (`type="deep"` `$0.012` / `type="auto"`) + `Exa /contents` (`livecrawl="fallback"`, `$1/1k` pages) + internal LLM report synthesis (replaces `$0.05` external research synthesis at ~4× lower recurring cost with full citation & Arabic control).
-   - **High-Precision Credit-Bounded Tier (Until `$100` Depletes):** `You.com research_standard` (`96.1%` accuracy) or `You.com search_highlights` (`90.2%`) guarded by pre-call `GET /v1/billing/account_balance` and key spend caps; never invoke `you+search_full_page`.
-3. **Extraction Fallback Chain:**
-   - `Exa /contents` → `Firecrawl /v2/scrape` (for complex JS or corrupted PDF font retry) → `Scrapfly` (`asp=true, render_js=true, cost_budget` for WAF HTML only); `ai-crawl` uses `Scrapling` (`D-32`).
+1. **Quick Search (`T36`, target `≤ 3s`):** `Exa /search` (`lite`/`auto`, `userLocation=EG|SA`, `contents` included) + **BusMora LLM** → Fallback: `Brave web_search` (`D-55` wrapped) → **Last Resort:** `Browserbase /v1/search` (`provider="parallel"` or `"exa"`, `D-55` free-quota locked). No post-search fetch waterfall.
+2. **Deep Research (`T36`, target `≤ 5m`):** **BusMora Planner** → Fan-out to **`Exa /search`** + **`Brave news_search`** (`7–30d` freshness) [Last Resort: `Browserbase /v1/search`] → **Selective Extraction** *(only when Search text insufficient, bypassing if `>= 1,500` clean chars already present)*: `Local Direct Fetch / Scrapling (≤3s, $0, SSRF guard)` → `Exa /contents` (`452ms`) → `Firecrawl /v2/scrape` (`Cloudflare/PDF` fallback) → **Last Resort HTML Only:** `Browserbase /v1/fetch` or Cloud Session (never `.pdf`) → **BusMora LLM Synthesis** (`FR-28`, `D-55` deterministic ceiling, `Langfuse` `D-33`).
+3. **Site Crawling (`ai-crawl`, `D-32`):** **`Scrapling`** + `JSON-LD` + **7-day Redis cache** + SSRF guard as `$0` primary → `Exa /contents` or `Firecrawl` for Cloudflare/WAF pages → **Last Resort HTML:** `Browserbase Fetch / Cloud Session` (locked under `D-55`). *(Scrapling live smoke-test deferred to `ai-crawl` task.)*
