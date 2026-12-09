@@ -92,6 +92,6 @@
 
 ## Delivery
 
-- Target branch: `epic/P1-E01-delivery-base-and-early-evidence` (`busmora-docs`)
-- PR status: *(Pending creation — will be updated immediately upon PR opening before final push)*
-- Jira status: Currently **In Review** (will verify/confirm **In Review** after PR opens; **Done** requires verified PR merge into `epic/P1-E01-delivery-base-and-early-evidence` / `main`).
+- Branch: `feature/P1-E01-T04-research-source-and-provider-baseline` (base commit `9251831`, target `epic/P1-E01-delivery-base-and-early-evidence`)
+- Pull Request: [PR #19](https://github.com/mohamed-hossam1/busmora-docs/pull/19) (state: **Open**, targets `epic/P1-E01-delivery-base-and-early-evidence`)
+- Jira status: Verified **In Review** on 2026-12-09 (statusCategory: `In Progress` / `In Review`, id `10002`, last status change `2026-12-09T03:26:32+02:00`). Per [[01 - Rules/Task Lifecycle Protocol]], **Done** requires verified merge of PR #19 into `epic/P1-E01-delivery-base-and-early-evidence`.
