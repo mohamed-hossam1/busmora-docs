@@ -7,6 +7,8 @@
 > **Rule kept:** no technology beyond those named in the source documents. Where this design needs something the docs don't name, it's listed as a gap (Appendix A) and not chosen.
 > **Reference knowledge:** module, interface, seam, adapter, depth and "one adapter = hypothetical seam" come from the repository's `codebase-design` skill. The domain vocabulary and ADR format come from `domain-modeling`. "architecture-patterns" and "api-design-principles" are not installed, so general pattern knowledge stands in for them.
 
+> **Implementation baseline update (10 Dec 2026):** The Temporal-specific runtime design below is superseded on the active backend-bootstrap branch by the provisional DBOS Transact choice in the [workflow orchestrator benchmark](../Vault/02%20-%20Tasks/Workflow%20Orchestrator%20Benchmark/benchmark.md). DBOS uses a shared PostgreSQL system database and portable JSON contracts across TypeScript/Python. API business-data ownership and the Python role boundaries remain in force. Production adoption is **unlocked** pending multi-process recovery, Conductor, workflow-upgrade, database-load and ambiguous-publish validation; older Temporal details remain historical context until this design is revised.
+
 ---
 
 > **Authority:** [PRD v2.0](./prd.md) is the product/release contract. SYS §9.5 records older registry/domain/research conflicts; glossary names remain useful, but obsolete lifecycle or phase rules do not override this design. SYS Appendix A provides the complete requirement alignment matrix. This is design coverage, not evidence that workflows are implemented.
