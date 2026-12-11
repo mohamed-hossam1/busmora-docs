@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-08T15:49:37+00:00",
+  "label": "after-revocation",
+  "results": {
+    "unpinned_version": "refused locally: ToolVersionRequiredError",
+    "invalid_page_precheck": "definite_failure:pre_submit (invalid_page_selection: page not in connected account's managed pages)",
+    "invalid_page_read": {
+      "classified": "definite_failure:reconnect_needed",
+      "graph_error": [
+        190,
+        "{\"error\":{\"message\":\"Error validating access token: The user has not authorized application 906793271469061.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":458,\"fbtrace_id\":\"A4SKW8itbw2DrMlKDpV34aB\"}}"
+      ]
+    },
+    "permissions": {
+      "data": {
+        "message": "Facebook rejected the request to list permissions.",
+        "status_code": 401
+      },
+      "error": "Facebook rejected the request to list permissions.",
+      "successful": false
+    }
+  }
+}

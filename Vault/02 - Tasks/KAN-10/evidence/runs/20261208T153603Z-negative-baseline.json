@@ -1,0 +1,75 @@
+{
+  "at": "2026-12-08T15:36:03+00:00",
+  "label": "baseline",
+  "results": {
+    "unpinned_version": "refused locally: ToolVersionRequiredError",
+    "invalid_page_precheck": "definite_failure:pre_submit (invalid_page_selection: page not in connected account's managed pages)",
+    "invalid_page_read": {
+      "classified": "uncertain",
+      "graph_error": [
+        null,
+        "The requested Facebook Page with ID 'page_id:00000-00000-00000' was not found in your managed pages. Your account has access to these pages: [page_id:10275-28817-11152-7]. To use a page ID, remove the hyphens (e.g., '67859-46353-43968' becomes '678594635343968'). Please use 'List Managed Pages' action to get valid page IDs and ensure you have admin access to the target page."
+      ]
+    },
+    "permissions": {
+      "data": {
+        "data": [
+          {
+            "permission": "email",
+            "status": "granted"
+          },
+          {
+            "permission": "read_insights",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_show_list",
+            "status": "granted"
+          },
+          {
+            "permission": "ads_management",
+            "status": "granted"
+          },
+          {
+            "permission": "ads_read",
+            "status": "granted"
+          },
+          {
+            "permission": "business_management",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_messaging",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_read_engagement",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_manage_metadata",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_read_user_content",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_manage_posts",
+            "status": "granted"
+          },
+          {
+            "permission": "pages_manage_engagement",
+            "status": "granted"
+          },
+          {
+            "permission": "public_profile",
+            "status": "granted"
+          }
+        ]
+      },
+      "error": null,
+      "successful": true
+    }
+  }
+}

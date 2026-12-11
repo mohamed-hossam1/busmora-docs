@@ -16,7 +16,7 @@ Read the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycl
 
 ## Commit, push, and open review
 
-When invoked to deliver the task, commit the scoped code, tests, and documentation with the Jira key and repository conventions. Use no AI attribution trailers. Push and open or update the PR, applying the `pr` skill when available. Explain the resulting behavior, verification, relevant migration rationale, Jira link, and task/feature references; omit irrelevant sections.
+When invoked to deliver the task, commit the scoped code, tests, and documentation with the Jira key and repository conventions. Use no AI attribution trailers. Push and open or update the PR, applying the `pr` skill when available. Title every PR `<type>(<JIRA-KEY>): <Jira summary>`, copying the summary as written, task code included, e.g. `docs(KAN-11): P1-E01-T04 — Research source and provider baseline`. Never replace the summary with a description of the diff or a slug from the branch or URL. Explain the resulting behavior, verification, relevant migration rationale, Jira link, and task/feature references; omit irrelevant sections.
 
 At PR opening, transition Jira to **In Review** and verify it. If a PR already exists, inspect and reconcile the actual status. Put reviewer context in the PR body; post separate comments only when explicitly requested. Record verified commit/PR receipts in `Task.md`; never pre-mark delivery successful. If receipt updates leave local docs changes, commit/push the scoped update and disclose any remaining unpublished record rather than claiming a clean delivery.
 

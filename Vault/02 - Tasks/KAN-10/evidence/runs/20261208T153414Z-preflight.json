@@ -1,0 +1,5073 @@
+{
+  "at": "2026-12-08T15:34:14+00:00",
+  "composio_sdk": "0.35.1",
+  "toolkit": "facebook",
+  "toolkit_version": "20261207_00",
+  "python": "3.13.18",
+  "tools": {
+    "FACEBOOK_LIST_MANAGED_PAGES": {
+      "slug": "FACEBOOK_LIST_MANAGED_PAGES",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "ListManagedPagesRequest",
+        "properties": {
+          "after": {
+            "type": "string",
+            "title": "After",
+            "description": "Cursor string for forward pagination. Use the 'after' cursor from a previous response's paging.cursors.after field to retrieve the next page of results."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 25,
+            "description": "Maximum number of pages to retrieve per request."
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "description": "Cursor string for backward pagination. Use the 'before' cursor from a previous response's paging.cursors.before field to retrieve the previous page of results."
+          },
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,name,access_token,category,tasks,about,link,picture",
+            "description": "Comma-separated list of fields to return for each managed page."
+          },
+          "user_id": "[REDACTED]"
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Cover": {
+            "type": "object",
+            "title": "Cover",
+            "properties": {
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "Direct URL to the cover photo image."
+              },
+              "cover_id": {
+                "type": "string",
+                "title": "Cover Id",
+                "description": "The ID of the cover photo."
+              },
+              "offset_y": {
+                "type": "integer",
+                "title": "Offset Y",
+                "description": "Vertical offset of the cover photo."
+              }
+            },
+            "description": "The cover photo of the Page."
+          },
+          "Paging": {
+            "type": "object",
+            "title": "Paging",
+            "properties": {
+              "next": {
+                "type": "string",
+                "title": "Next",
+                "description": "The Graph API endpoint URL for the next page of results."
+              },
+              "cursors": {
+                "$ref": "#/$defs/PagingCursors",
+                "title": "Cursors",
+                "description": "Cursor values for pagination."
+              },
+              "previous": {
+                "type": "string",
+                "title": "Previous",
+                "description": "The Graph API endpoint URL for the previous page of results."
+              }
+            },
+            "description": "Pagination information for navigating through multiple pages of results."
+          },
+          "Picture": {
+            "type": "object",
+            "title": "Picture",
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/PictureData",
+                "title": "Data",
+                "description": "Picture data object."
+              }
+            },
+            "description": "The profile picture of the Page."
+          },
+          "Location": {
+            "type": "object",
+            "title": "Location",
+            "properties": {
+              "zip": {
+                "type": "string",
+                "title": "Zip",
+                "description": "The postal code of the Page's location."
+              },
+              "city": {
+                "type": "string",
+                "title": "City",
+                "description": "The city of the Page's location."
+              },
+              "street": {
+                "type": "string",
+                "title": "Street",
+                "description": "The street address of the Page's location."
+              },
+              "country": {
+                "type": "string",
+                "title": "Country",
+                "description": "The country of the Page's location."
+              },
+              "latitude": {
+                "type": "number",
+                "title": "Latitude",
+                "description": "The latitude coordinate of the Page's location."
+              },
+              "longitude": {
+                "type": "number",
+                "title": "Longitude",
+                "description": "The longitude coordinate of the Page's location."
+              }
+            },
+            "description": "The location information for the Page."
+          },
+          "Engagement": {
+            "type": "object",
+            "title": "Engagement",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "title": "Count",
+                "description": "Total engagement count."
+              },
+              "social_sentence": {
+                "type": "string",
+                "title": "Social Sentence",
+                "description": "Human-readable description of engagement (e.g., '9.8M people like this')."
+              }
+            },
+            "description": "Engagement metrics for the Page."
+          },
+          "PageObject": {
+            "type": "object",
+            "title": "PageObject",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The unique identifier of the Page."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The URL link to the Page on Facebook."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the Page."
+              },
+              "about": {
+                "type": "string",
+                "title": "About",
+                "description": "Information about the Page."
+              },
+              "cover": {
+                "$ref": "#/$defs/Cover",
+                "title": "Cover",
+                "description": "The cover photo of the Page."
+              },
+              "perms": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "ADMINISTER",
+                    "EDIT_PROFILE",
+                    "CREATE_CONTENT",
+                    "MODERATE_CONTENT",
+                    "CREATE_ADS",
+                    "BASIC_ADMIN"
+                  ],
+                  "type": "string"
+                },
+                "title": "Perms",
+                "description": "Legacy permissions array (deprecated in favor of tasks field). Contains permission strings."
+              },
+              "phone": {
+                "type": "string",
+                "title": "Phone",
+                "description": "The phone number of the Page."
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Tasks",
+                "description": "Array of task permissions the user has for the Page, such as ANALYZE, ADVERTISE, MODERATE, CREATE_CONTENT, MANAGE, MESSAGING, MANAGE_LEADS, or VIEW_MONETIZATION_INSIGHTS. Meta can add task values over time."
+              },
+              "picture": {
+                "$ref": "#/$defs/Picture",
+                "title": "Picture",
+                "description": "The profile picture of the Page."
+              },
+              "website": {
+                "type": "string",
+                "title": "Website",
+                "description": "The website URL associated with the Page."
+              },
+              "can_post": {
+                "type": "boolean",
+                "title": "Can Post",
+                "description": "Indicates whether the user can post to the Page."
+              },
+              "category": {
+                "type": "string",
+                "title": "Category",
+                "description": "The category classification of the Page (e.g., 'Blogger', 'Software'). Value 'APPLICATION' indicates an app rather than a page."
+              },
+              "location": {
+                "$ref": "#/$defs/Location",
+                "title": "Location",
+                "description": "The location information for the Page."
+              },
+              "username": {
+                "type": "string",
+                "title": "Username",
+                "description": "The Page's username, which can be used as an alias for the Page ID in API requests."
+              },
+              "fan_count": {
+                "type": "integer",
+                "title": "Fan Count",
+                "description": "The number of users who like the Page. For Global Pages, this is the count for all pages across the brand."
+              },
+              "engagement": {
+                "$ref": "#/$defs/Engagement",
+                "title": "Engagement",
+                "description": "Engagement metrics for the Page."
+              },
+              "can_checkin": {
+                "type": "boolean",
+                "title": "Can Checkin",
+                "description": "Indicates whether users can check in to this Page location."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "The description of the Page."
+              },
+              "is_verified": {
+                "type": "boolean",
+                "title": "Is Verified",
+                "description": "Indicates whether the Page has been verified by Facebook."
+              },
+              "access_token": "[REDACTED]",
+              "is_published": {
+                "type": "boolean",
+                "title": "Is Published",
+                "description": "Indicates whether the Page is published and visible to non-admins."
+              },
+              "category_list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/PageCategory"
+                },
+                "title": "Category List",
+                "description": "List of all categories associated with the Page."
+              },
+              "is_always_open": {
+                "type": "boolean",
+                "title": "Is Always Open",
+                "description": "Indicates whether the business is always open."
+              },
+              "new_like_count": {
+                "type": "integer",
+                "title": "New Like Count",
+                "description": "Number of new likes received recently."
+              },
+              "followers_count": {
+                "type": "integer",
+                "title": "Followers Count",
+                "description": "The number of users following the Page."
+              },
+              "is_community_page": {
+                "type": "boolean",
+                "title": "Is Community Page",
+                "description": "Indicates whether this is a community page."
+              },
+              "country_page_likes": {
+                "type": "integer",
+                "title": "Country Page Likes",
+                "description": "Number of likes for a country-specific page (used with Global Pages)."
+              },
+              "overall_star_rating": {
+                "type": "number",
+                "title": "Overall Star Rating",
+                "description": "Average rating of the Page based on user reviews."
+              },
+              "talking_about_count": {
+                "type": "integer",
+                "title": "Talking About Count",
+                "description": "The number of people talking about the Page (recent engagement activity)."
+              },
+              "verification_status": {
+                "type": "string",
+                "title": "Verification Status",
+                "description": "The verification status of the Page (e.g., 'not_verified')."
+              },
+              "global_brand_page_name": {
+                "type": "string",
+                "title": "Global Brand Page Name",
+                "description": "The name of the global brand page if this is a local page variation."
+              },
+              "instagram_business_account": {
+                "$ref": "#/$defs/InstagramBusinessAccount",
+                "title": "Instagram Business Account",
+                "description": "Instagram Business Account connected to this Facebook Page."
+              }
+            },
+            "description": "A Page or application that the user manages."
+          },
+          "PictureData": {
+            "type": "object",
+            "title": "PictureData",
+            "properties": {
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "URL of the profile picture."
+              }
+            },
+            "description": "Picture data for a Page."
+          },
+          "PageCategory": {
+            "type": "object",
+            "title": "PageCategory",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The unique identifier of the category."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the category."
+              }
+            },
+            "description": "Category associated with a Page."
+          },
+          "PagingCursors": {
+            "type": "object",
+            "title": "PagingCursors",
+            "properties": {
+              "after": {
+                "type": "string",
+                "title": "After",
+                "description": "Cursor pointing to the end of the page of data that has been returned."
+              },
+              "before": {
+                "type": "string",
+                "title": "Before",
+                "description": "Cursor pointing to the start of the page of data that has been returned."
+              }
+            },
+            "description": "Cursor values for pagination."
+          },
+          "InstagramBusinessAccount": {
+            "type": "object",
+            "title": "InstagramBusinessAccount",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The Instagram Business Account ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The Instagram account display name."
+              },
+              "ig_id": {
+                "type": "string",
+                "title": "Ig Id",
+                "description": "The legacy Instagram ID."
+              },
+              "website": {
+                "type": "string",
+                "title": "Website",
+                "description": "Website URL listed on Instagram profile."
+              },
+              "username": {
+                "type": "string",
+                "title": "Username",
+                "description": "The Instagram username."
+              },
+              "biography": {
+                "type": "string",
+                "title": "Biography",
+                "description": "The Instagram account biography."
+              },
+              "media_count": {
+                "type": "integer",
+                "title": "Media Count",
+                "description": "Number of media posts on the Instagram account."
+              },
+              "follows_count": {
+                "type": "integer",
+                "title": "Follows Count",
+                "description": "Number of accounts the Instagram account follows."
+              },
+              "followers_count": {
+                "type": "integer",
+                "title": "Followers Count",
+                "description": "Number of followers on Instagram."
+              },
+              "profile_picture_url": {
+                "type": "string",
+                "title": "Profile Picture Url",
+                "description": "URL of the Instagram profile picture."
+              }
+            },
+            "description": "Instagram Business Account connected to this Facebook Page."
+          },
+          "ListManagedPagesResponse": {
+            "type": "object",
+            "title": "ListManagedPagesResponse",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/PageObject"
+                },
+                "title": "Data",
+                "description": "Array of Page objects representing pages and applications the user manages."
+              },
+              "paging": {
+                "$ref": "#/$defs/Paging",
+                "title": "Paging",
+                "description": "Pagination information for navigating through multiple pages of results."
+              }
+            },
+            "description": "Response containing pages and applications the user manages."
+          }
+        },
+        "title": "ListManagedPagesResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/ListManagedPagesResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "List Managed Pages",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_USER_PAGES": {
+      "slug": "FACEBOOK_GET_USER_PAGES",
+      "version": "20261207_00",
+      "is_deprecated": true,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetUserPagesRequest",
+        "properties": {
+          "after": {
+            "type": "string",
+            "title": "After",
+            "description": "Cursor string for pagination. Use the 'after' cursor from a previous response's paging.cursors.after field to retrieve the next page of results."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "minimum": 1,
+            "description": "Maximum number of pages to return per request."
+          },
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,name,access_token,tasks",
+            "description": "Comma-separated list of fields to return for each page. Supported fields include: id, name, access_token, tasks, category, category_list, picture, link, fan_count, followers_count, is_published, global_brand_page_name, instagram_business_account, verification_status, is_webhooks_subscribed. Always include `id` and `name` to avoid extra identity-resolution calls. Check `tasks` values before write actions \u2014 Page inclusion does not guarantee publish/manage permissions."
+          },
+          "user_id": "[REDACTED]",
+          "composio_execution_message": {
+            "type": "string",
+            "title": "Composio Execution Message",
+            "description": "Execution message from preprocessing."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Page": {
+            "type": "object",
+            "title": "Page",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Unique identifier for the page."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "Link to the page on Facebook."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the page. Only returned if 'name' is included in the requested fields."
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Tasks",
+                "description": "Array of task permissions the user has for the page. Possible values include MANAGE, ADVERTISE, ANALYZE, CREATE_CONTENT, MODERATE, and MESSAGING."
+              },
+              "picture": {
+                "$ref": "#/$defs/PagePicture",
+                "title": "Picture",
+                "description": "Profile picture information for the page."
+              },
+              "category": {
+                "type": "string",
+                "title": "Category",
+                "description": "The primary category of the page."
+              },
+              "fan_count": {
+                "type": "integer",
+                "title": "Fan Count",
+                "description": "The number of users who like the page. For Global Pages this is the count for all pages across the brand."
+              },
+              "isPublished": {
+                "type": "boolean",
+                "title": "Is Published",
+                "description": "Indicates whether the page is published and visible to non-admins."
+              },
+              "access_token": "[REDACTED]",
+              "category_list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/PageCategory"
+                },
+                "title": "Category List",
+                "description": "List of category objects associated with the page."
+              },
+              "followers_count": {
+                "type": "integer",
+                "title": "Followers Count",
+                "description": "The number of followers for the page."
+              },
+              "verificationStatus": {
+                "type": "string",
+                "title": "Verification Status",
+                "description": "The verification status of the page."
+              },
+              "globalBrandPageName": {
+                "type": "string",
+                "title": "Global Brand Page Name",
+                "description": "The global brand page name."
+              },
+              "isWebhooksSubscribed": {
+                "type": "boolean",
+                "title": "Is Webhooks Subscribed",
+                "description": "Indicates whether the page is subscribed to webhooks."
+              },
+              "instagramBusinessAccount": {
+                "$ref": "#/$defs/InstagramBusinessAccount",
+                "title": "Instagram Business Account",
+                "description": "Information about the linked Instagram business account if available."
+              }
+            },
+            "description": "Represents a Facebook Page that the user has access to manage."
+          },
+          "Paging": {
+            "type": "object",
+            "title": "Paging",
+            "properties": {
+              "next": {
+                "type": "string",
+                "title": "Next",
+                "description": "URL for the next page of results."
+              },
+              "cursors": {
+                "$ref": "#/$defs/PagingCursors",
+                "title": "Cursors",
+                "description": "Cursor-based pagination cursors."
+              },
+              "previous": {
+                "type": "string",
+                "title": "Previous",
+                "description": "URL for the previous page of results."
+              }
+            },
+            "description": "Pagination information for navigating through results."
+          },
+          "PagePicture": {
+            "type": "object",
+            "title": "PagePicture",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/PagePictureData",
+                "title": "Data",
+                "description": "Picture data object."
+              }
+            },
+            "description": "Profile picture information for a Facebook Page."
+          },
+          "PageCategory": {
+            "type": "object",
+            "title": "PageCategory",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The category ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The category name."
+              }
+            },
+            "description": "Category information for a Facebook Page."
+          },
+          "PagingCursors": {
+            "type": "object",
+            "title": "PagingCursors",
+            "properties": {
+              "after": {
+                "type": "string",
+                "title": "After",
+                "description": "Cursor pointing to the end of the page of data."
+              },
+              "before": {
+                "type": "string",
+                "title": "Before",
+                "description": "Cursor pointing to the start of the page of data."
+              }
+            },
+            "description": "Cursor-based pagination cursors."
+          },
+          "PagePictureData": {
+            "type": "object",
+            "title": "PagePictureData",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "URL of the profile picture."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Width of the profile picture in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Height of the profile picture in pixels."
+              },
+              "is_silhouette": {
+                "type": "boolean",
+                "title": "Is Silhouette",
+                "description": "Indicates whether the picture is a silhouette placeholder."
+              }
+            },
+            "description": "Picture data for a Facebook Page profile picture."
+          },
+          "GetUserPagesResponse": {
+            "type": "object",
+            "title": "GetUserPagesResponse",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Page"
+                },
+                "title": "Data",
+                "description": "Array of Page objects representing pages the user has access to manage."
+              },
+              "paging": {
+                "$ref": "#/$defs/Paging",
+                "title": "Paging",
+                "description": "Pagination information for navigating through results."
+              },
+              "composio_execution_message": {
+                "type": "string",
+                "title": "Composio Execution Message",
+                "description": "Execution message if any preprocessing was performed."
+              }
+            },
+            "description": "Response containing the list of Facebook Pages the user manages."
+          },
+          "InstagramBusinessAccount": {
+            "type": "object",
+            "title": "InstagramBusinessAccount",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Instagram business account ID."
+              }
+            },
+            "description": "Information about a linked Instagram business account."
+          }
+        },
+        "title": "GetUserPagesResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetUserPagesResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Get User Pages (Deprecated)",
+        "is_deprecated": true,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_CREATE_POST": {
+      "slug": "FACEBOOK_CREATE_POST",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "CreatePostRequest",
+        "required": [
+          "page_id",
+          "message"
+        ],
+        "properties": {
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "description": "URL to include in the post"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The text content of the post At least one of `message` or `link` must be non-empty; omitting both causes a validation error."
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "description": "The numeric ID of the Facebook Page to post to. This is a numeric string (e.g., '123456789012345'). To obtain a valid page_id, use the 'Get User Pages' or 'List Managed Pages' action which returns page IDs for pages you have access to manage."
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": true,
+            "description": "Set to true to publish immediately, false to save as draft or schedule"
+          },
+          "targeting": {
+            "type": "object",
+            "title": "Targeting",
+            "description": "Audience targeting specifications",
+            "additionalProperties": true
+          },
+          "scheduled_publish_time": {
+            "type": "integer",
+            "title": "Scheduled Publish Time",
+            "description": "Unix timestamp for when the post should be published. Must be at least 10 minutes in the future. When provided, published must be false (will be auto-set to false if true). Must be Unix UTC epoch (not local time); timezone mismatches cause validation failures."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "CreatePostResponse": {
+            "type": "object",
+            "title": "CreatePostResponse",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Unique identifier of the newly created post in the format 'page_id_post_id'. This ID can be used to access the post directly on Facebook or perform subsequent operations."
+              }
+            }
+          }
+        },
+        "title": "CreatePostResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/CreatePostResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_manage_posts",
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Create Post",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_CREATE_PHOTO_POST": {
+      "slug": "FACEBOOK_CREATE_PHOTO_POST",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "CreatePhotoPostRequest",
+        "required": [
+          "page_id"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "URL of a publicly accessible image to upload. Supports direct image links with or without file extensions (e.g., https://example.com/image.jpg or hash-based URLs from services like Imgur, Gyazo, Postimages). The image host must not block requests from Facebook. At least one of 'url', 'photo', or 'media' is required. The URL must return an image MIME type directly \u2014 redirects or HTML pages cause upload failures."
+          },
+          "media": {
+            "type": "object",
+            "title": "FileUploadable",
+            "required": [
+              "name",
+              "mimetype",
+              "s3key"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "examples": [
+                  "document.pdf",
+                  "image.jpg",
+                  "report.docx"
+                ],
+                "description": "The filename that will be used when uploading the file to the destination service"
+              },
+              "s3key": "[REDACTED]",
+              "mimetype": {
+                "type": "string",
+                "title": "Mimetype",
+                "examples": [
+                  "application/pdf",
+                  "image/jpeg",
+                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ],
+                "description": "The MIME type of the file"
+              }
+            },
+            "description": "Alias for 'photo'. for uploading a local image file (e.g..jpg.png.gif). At least one of 'media', 'photo', or 'url' is required.",
+            "file_uploadable": true,
+            "additionalProperties": false
+          },
+          "photo": {
+            "type": "object",
+            "title": "FileUploadable",
+            "required": [
+              "name",
+              "mimetype",
+              "s3key"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "examples": [
+                  "document.pdf",
+                  "image.jpg",
+                  "report.docx"
+                ],
+                "description": "The filename that will be used when uploading the file to the destination service"
+              },
+              "s3key": "[REDACTED]",
+              "mimetype": {
+                "type": "string",
+                "title": "Mimetype",
+                "examples": [
+                  "application/pdf",
+                  "image/jpeg",
+                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ],
+                "description": "The MIME type of the file"
+              }
+            },
+            "description": "for uploading a local image file (e.g..jpg.png.gif). At least one of 'photo', 'url', or 'media' is required.",
+            "file_uploadable": true,
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Caption text for the photo. Can also be provided as 'caption'."
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "description": "The numeric ID of the Facebook Page to post to. Can be provided as a string or number."
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": true,
+            "description": "Set to true to publish immediately, false to save as unpublished"
+          },
+          "backdated_time": {
+            "type": "integer",
+            "title": "Backdated Time",
+            "description": "Unix timestamp to backdate the post"
+          },
+          "scheduled_publish_time": {
+            "type": "integer",
+            "title": "Scheduled Publish Time",
+            "description": "Unix timestamp for scheduled posts (required if published=false) Must be a future UTC epoch timestamp. Providing this with published=true triggers a 400 validation error."
+          },
+          "backdated_time_granularity": {
+            "type": "string",
+            "title": "Backdated Time Granularity",
+            "description": "Granularity of backdated time: year, month, day, hour, or min"
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "CreatePhotoPostResponse": {
+            "type": "object",
+            "title": "CreatePhotoPostResponse",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The unique identifier assigned to the uploaded photo."
+              },
+              "post_id": {
+                "type": "string",
+                "title": "Post Id",
+                "description": "A composite identifier combining the page ID and post ID, separated by an underscore. This can be used to access the published post at facebook.com/{post_id}. This field is only returned when the photo creates a visible post on the timeline (e.g., when published=true)."
+              }
+            }
+          }
+        },
+        "title": "CreatePhotoPostResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/CreatePhotoPostResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_manage_posts",
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Create Photo Post",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_POST": {
+      "slug": "FACEBOOK_GET_POST",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetPostRequest",
+        "required": [
+          "post_id"
+        ],
+        "properties": {
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,message,created_time,updated_time,permalink_url,from,attachments,likes.summary(true),shares",
+            "description": "Comma-separated list of fields to return. Common fields: id, message, created_time, updated_time, permalink_url, from, attachments, shares, story, picture, full_picture, place, privacy, status_type. For engagement metrics with counts, use edge.summary(true) syntax. CORRECT: likes.summary(true), comments.summary(true), reactions.summary(true). WRONG: likes.summary(total_count) - using 'total_count' as parameter causes API syntax errors. The 'true' parameter enables the summary, and total_count is returned in the response automatically. Note: Legacy post fields (name, link, description, type) are deprecated; use 'attachments' edge instead."
+          },
+          "post_id": {
+            "type": "string",
+            "title": "Post Id",
+            "description": "The ID of the post to retrieve. Must be in full format: 'pageId_postId' where both pageId and postId are numeric (e.g., '123456789_987654321'). Page-scoped IDs (alphanumeric strings like '1ANtnBaCHX' or '17GandZR1N') are not supported. Use FACEBOOK_GET_PAGE_POSTS to obtain valid full-format post IDs."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Event": {
+            "type": "object",
+            "title": "Event",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The event ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The event name."
+              }
+            }
+          },
+          "Place": {
+            "type": "object",
+            "title": "Place",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The place ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The place name."
+              },
+              "location": {
+                "$ref": "#/$defs/LocationCoordinates",
+                "title": "Location",
+                "description": "Location coordinates."
+              }
+            }
+          },
+          "ToData": {
+            "type": "object",
+            "title": "ToData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {},
+                "title": "Data",
+                "description": "Array of profile/page objects."
+              }
+            }
+          },
+          "Comment": {
+            "type": "object",
+            "title": "Comment",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The comment ID."
+              },
+              "from": {
+                "$ref": "#/$defs/CommentFrom",
+                "title": "From",
+                "description": "Information about the commenter."
+              },
+              "parent": {
+                "title": "Parent",
+                "description": "Parent comment if this is a reply."
+              },
+              "message": {
+                "type": "string",
+                "title": "Message",
+                "description": "The comment text."
+              },
+              "attachment": {
+                "title": "Attachment",
+                "description": "Attachment in the comment."
+              },
+              "created_time": {
+                "type": "string",
+                "title": "Created Time",
+                "description": "When the comment was created."
+              },
+              "message_tags": {
+                "title": "Message Tags",
+                "description": "Tags in the comment message."
+              }
+            }
+          },
+          "Privacy": {
+            "type": "object",
+            "title": "Privacy",
+            "properties": {
+              "value": {
+                "type": "string",
+                "title": "Value",
+                "description": "The privacy value (e.g., EVERYONE, ALL_FRIENDS, SELF)."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "Description of the privacy setting."
+              }
+            }
+          },
+          "LikesData": {
+            "type": "object",
+            "title": "LikesData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/LikeProfile"
+                },
+                "title": "Data",
+                "description": "Array of like objects."
+              },
+              "summary": {
+                "$ref": "#/$defs/LikesSummary",
+                "title": "Summary",
+                "description": "Summary information about likes."
+              }
+            }
+          },
+          "ActionLink": {
+            "type": "object",
+            "title": "ActionLink",
+            "properties": {
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The URL of the action link."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name or label of the action."
+              }
+            }
+          },
+          "Attachment": {
+            "type": "object",
+            "title": "Attachment",
+            "properties": {
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "The URL of the attachment."
+              },
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "The type of attachment."
+              },
+              "media": {
+                "$ref": "#/$defs/AttachmentMedia",
+                "title": "Media",
+                "description": "Media object containing image properties."
+              },
+              "title": {
+                "type": "string",
+                "title": "Title",
+                "description": "The title of the attachment."
+              },
+              "target": {
+                "$ref": "#/$defs/AttachmentTarget",
+                "title": "Target",
+                "description": "Target object with ID and URL."
+              },
+              "media_type": {
+                "type": "string",
+                "title": "Media Type",
+                "description": "The type of media (e.g., photo, video, link)."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "The description of the attachment."
+              },
+              "subattachments": {
+                "$ref": "#/$defs/AttachmentSubattachments",
+                "title": "Subattachments",
+                "description": "Subattachments for posts with multiple images/media."
+              }
+            }
+          },
+          "Application": {
+            "type": "object",
+            "title": "Application",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The application ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The application name."
+              }
+            }
+          },
+          "CommentFrom": {
+            "type": "object",
+            "title": "CommentFrom",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The ID of the commenter."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the commenter."
+              }
+            }
+          },
+          "FromProfile": {
+            "type": "object",
+            "title": "FromProfile",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The ID of the profile that created the post."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the profile that created the post."
+              },
+              "email": {
+                "type": "string",
+                "title": "Email",
+                "description": "The email of the profile (if available)."
+              }
+            }
+          },
+          "LikeProfile": {
+            "type": "object",
+            "title": "LikeProfile",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The ID of the user who liked the post."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the user who liked the post."
+              }
+            }
+          },
+          "SharesCount": {
+            "type": "object",
+            "title": "SharesCount",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "title": "Count",
+                "description": "The share count."
+              }
+            }
+          },
+          "AdminCreator": {
+            "type": "object",
+            "title": "AdminCreator",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The ID of the admin creator."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the admin creator."
+              }
+            }
+          },
+          "CallToAction": {
+            "type": "object",
+            "title": "CallToAction",
+            "properties": {
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "The type of call to action (e.g., SHOP_NOW, LEARN_MORE, INSTALL_MOBILE_APP)."
+              },
+              "value": {
+                "$ref": "#/$defs/CallToActionValue",
+                "title": "Value",
+                "description": "The value object containing the link."
+              }
+            }
+          },
+          "CommentsData": {
+            "type": "object",
+            "title": "CommentsData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Comment"
+                },
+                "title": "Data",
+                "description": "Array of comment objects."
+              },
+              "summary": {
+                "$ref": "#/$defs/CommentsSummary",
+                "title": "Summary",
+                "description": "Summary information about comments."
+              }
+            }
+          },
+          "LikesSummary": {
+            "type": "object",
+            "title": "LikesSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total count of likes."
+              }
+            }
+          },
+          "WithTagsData": {
+            "type": "object",
+            "title": "WithTagsData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {},
+                "title": "Data",
+                "description": "Array of tagged profile objects."
+              }
+            }
+          },
+          "ReactionsData": {
+            "type": "object",
+            "title": "ReactionsData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ReactionProfile"
+                },
+                "title": "Data",
+                "description": "Array of reaction objects."
+              },
+              "summary": {
+                "$ref": "#/$defs/ReactionsSummary",
+                "title": "Summary",
+                "description": "Summary information about reactions."
+              }
+            }
+          },
+          "AttachmentImage": {
+            "type": "object",
+            "title": "AttachmentImage",
+            "properties": {
+              "src": {
+                "type": "string",
+                "title": "Src",
+                "description": "Image source URL."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Image width in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Image height in pixels."
+              }
+            }
+          },
+          "AttachmentMedia": {
+            "type": "object",
+            "title": "AttachmentMedia",
+            "properties": {
+              "image": {
+                "$ref": "#/$defs/AttachmentImage",
+                "title": "Image",
+                "description": "Image properties."
+              }
+            }
+          },
+          "AttachmentsData": {
+            "type": "object",
+            "title": "AttachmentsData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "title": "Data",
+                "description": "Array of attachment objects."
+              }
+            }
+          },
+          "ChildAttachment": {
+            "type": "object",
+            "title": "ChildAttachment",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The attachment ID."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The URL link of the attachment."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name or title of the attachment."
+              },
+              "caption": {
+                "type": "string",
+                "title": "Caption",
+                "description": "The caption text of the attachment."
+              },
+              "picture": {
+                "type": "string",
+                "title": "Picture",
+                "description": "The image URL of the attachment."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "The description text of the attachment."
+              }
+            }
+          },
+          "CommentsSummary": {
+            "type": "object",
+            "title": "CommentsSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total count of comments."
+              }
+            }
+          },
+          "GetPostResponse": {
+            "type": "object",
+            "title": "GetPostResponse",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The post ID."
+              },
+              "to": {
+                "$ref": "#/$defs/ToData",
+                "title": "To",
+                "description": "Profiles or pages mentioned or targeted in the message."
+              },
+              "via": {
+                "title": "Via",
+                "description": "Information about the profile or page that shared the post originally."
+              },
+              "from": {
+                "$ref": "#/$defs/FromProfile",
+                "title": "From",
+                "description": "Information about the profile that created the post."
+              },
+              "icon": {
+                "type": "string",
+                "title": "Icon",
+                "description": "A link to an icon representing the type of this post."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The URL link attached to the post."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name or title of the link in the post."
+              },
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "The type of post (e.g., link, photo, video, status)."
+              },
+              "event": {
+                "$ref": "#/$defs/Event",
+                "title": "Event",
+                "description": "Event associated with the post."
+              },
+              "likes": {
+                "$ref": "#/$defs/LikesData",
+                "title": "Likes",
+                "description": "Likes on the post."
+              },
+              "place": {
+                "$ref": "#/$defs/Place",
+                "title": "Place",
+                "description": "Location information associated with the post."
+              },
+              "story": {
+                "type": "string",
+                "title": "Story",
+                "description": "The story text describing a change in the post's state or action."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "The width of the post content in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "The height of the post content in pixels."
+              },
+              "shares": {
+                "$ref": "#/$defs/SharesCount",
+                "title": "Shares",
+                "description": "Number of times the post has been shared."
+              },
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "The source URL for video or photo posts."
+              },
+              "target": {
+                "title": "Target",
+                "description": "Object that limits the audience for this content."
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ActionLink"
+                },
+                "title": "Actions",
+                "description": "Action links attached to the post shown below the feed story beside Like and Comment."
+              },
+              "caption": {
+                "type": "string",
+                "title": "Caption",
+                "description": "The caption of the link in the post."
+              },
+              "message": {
+                "type": "string",
+                "title": "Message",
+                "description": "The message text of the post."
+              },
+              "picture": {
+                "type": "string",
+                "title": "Picture",
+                "description": "The picture URL attached to this post."
+              },
+              "privacy": {
+                "$ref": "#/$defs/Privacy",
+                "title": "Privacy",
+                "description": "The privacy settings of the post."
+              },
+              "comments": {
+                "$ref": "#/$defs/CommentsData",
+                "title": "Comments",
+                "description": "Comments on the post."
+              },
+              "is_hidden": {
+                "type": "boolean",
+                "title": "Is Hidden",
+                "description": "Whether the post is currently hidden."
+              },
+              "object_id": {
+                "type": "string",
+                "title": "Object Id",
+                "description": "The ID of the object (photo, video, etc.) attached to the post."
+              },
+              "parent_id": {
+                "type": "string",
+                "title": "Parent Id",
+                "description": "The ID of the parent post if this is a shared post."
+              },
+              "reactions": {
+                "$ref": "#/$defs/ReactionsData",
+                "title": "Reactions",
+                "description": "Reactions to the post (LIKE, LOVE, WOW, HAHA, SAD, ANGRY)."
+              },
+              "targeting": {
+                "title": "Targeting",
+                "description": "Object that limits the audience for this content based on demographics. Anyone not in these demographics will not be able to view this content."
+              },
+              "with_tags": {
+                "$ref": "#/$defs/WithTagsData",
+                "title": "With Tags",
+                "description": "Profiles tagged as being 'with' the publisher. This field is read-only."
+              },
+              "is_expired": {
+                "type": "boolean",
+                "title": "Is Expired",
+                "description": "Whether the post has expired."
+              },
+              "is_popular": {
+                "type": "boolean",
+                "title": "Is Popular",
+                "description": "Whether the post is marked as popular."
+              },
+              "properties": {
+                "type": "array",
+                "items": {},
+                "title": "Properties",
+                "description": "A list of properties for the post."
+              },
+              "story_tags": {
+                "title": "Story Tags",
+                "description": "Tags in the story field. Indexed by offset, with each tag containing id, name, offset, and length fields."
+              },
+              "subscribed": {
+                "type": "boolean",
+                "title": "Subscribed",
+                "description": "Whether the viewer is subscribed to notifications for this post."
+              },
+              "application": {
+                "$ref": "#/$defs/Application",
+                "title": "Application",
+                "description": "Information about the app or platform used to publish the post."
+              },
+              "attachments": {
+                "$ref": "#/$defs/AttachmentsData",
+                "title": "Attachments",
+                "description": "Attachments to the post including photos, videos, and links."
+              },
+              "coordinates": {
+                "title": "Coordinates",
+                "description": "Coordinates associated with the post location."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "The description of the link in the post."
+              },
+              "sharedposts": {
+                "$ref": "#/$defs/SharedPostsData",
+                "title": "Sharedposts",
+                "description": "Posts that shared this post."
+              },
+              "status_type": {
+                "type": "string",
+                "title": "Status Type",
+                "description": "Description of the type of status update (e.g., added_photos, shared_story, mobile_status_update)."
+              },
+              "created_time": {
+                "type": "string",
+                "title": "Created Time",
+                "description": "The time the post was published in ISO 8601 format."
+              },
+              "full_picture": {
+                "type": "string",
+                "title": "Full Picture",
+                "description": "The full-size picture URL attached to this post."
+              },
+              "is_app_share": {
+                "type": "boolean",
+                "title": "Is App Share",
+                "description": "Whether the post was shared from an app."
+              },
+              "is_published": {
+                "type": "boolean",
+                "title": "Is Published",
+                "description": "Whether the post is published. Unpublished posts are only visible to page administrators."
+              },
+              "is_spherical": {
+                "type": "boolean",
+                "title": "Is Spherical",
+                "description": "Whether the post contains a spherical/360-degree photo or video."
+              },
+              "message_tags": {
+                "title": "Message Tags",
+                "description": "Profiles, pages, or events tagged in the message. Object indexed by offset, where each tag contains id, name, offset, and length fields."
+              },
+              "updated_time": {
+                "type": "string",
+                "title": "Updated Time",
+                "description": "The time the post was last updated in ISO 8601 format."
+              },
+              "admin_creator": {
+                "$ref": "#/$defs/AdminCreator",
+                "title": "Admin Creator",
+                "description": "The admin creator of a Page Post. Only available if there exists more than one admin for the page or when using a Page access token."
+              },
+              "permalink_url": {
+                "type": "string",
+                "title": "Permalink Url",
+                "description": "The permanent URL to the post."
+              },
+              "promotable_id": {
+                "type": "string",
+                "title": "Promotable Id",
+                "description": "ID of the promotable post."
+              },
+              "backdated_time": {
+                "type": "string",
+                "title": "Backdated Time",
+                "description": "The backdated time for the post in ISO 8601 format or Unix timestamp. Only supported for Pages."
+              },
+              "call_to_action": {
+                "$ref": "#/$defs/CallToAction",
+                "title": "Call To Action",
+                "description": "The call to action button on the post. Only works on Page posts."
+              },
+              "expanded_width": {
+                "type": "integer",
+                "title": "Expanded Width",
+                "description": "The expanded width in pixels for Flash media attachments."
+              },
+              "feed_targeting": {
+                "title": "Feed Targeting",
+                "description": "Object that controls news feed targeting for this post. Anyone not in these demographics will not be able to see this content in their News Feed."
+              },
+              "expanded_height": {
+                "type": "integer",
+                "title": "Expanded Height",
+                "description": "The expanded height in pixels for Flash media attachments."
+              },
+              "promotion_status": {
+                "type": "string",
+                "title": "Promotion Status",
+                "description": "Status of the post's promotion."
+              },
+              "child_attachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ChildAttachment"
+                },
+                "title": "Child Attachments",
+                "description": "Sub-shares of a multi-link share post. Present in carousel posts or posts with multiple attachments."
+              },
+              "is_inline_created": {
+                "type": "boolean",
+                "title": "Is Inline Created",
+                "description": "Whether the post was created inline."
+              },
+              "can_reply_privately": {
+                "type": "boolean",
+                "title": "Can Reply Privately",
+                "description": "Whether the Page viewer can reply to this Page Post privately."
+              },
+              "timeline_visibility": {
+                "type": "string",
+                "title": "Timeline Visibility",
+                "description": "Timeline visibility of the post (e.g., normal, hidden)."
+              },
+              "multi_share_end_card": {
+                "type": "boolean",
+                "title": "Multi Share End Card",
+                "description": "Whether the post has a multi-share end card."
+              },
+              "instagram_eligibility": {
+                "type": "string",
+                "title": "Instagram Eligibility",
+                "description": "Whether the post is eligible for promotion on Instagram."
+              },
+              "is_instagram_eligible": {
+                "type": "boolean",
+                "title": "Is Instagram Eligible",
+                "description": "Whether the post is eligible for Instagram."
+              },
+              "multi_share_optimized": {
+                "type": "boolean",
+                "title": "Multi Share Optimized",
+                "description": "Whether the post is optimized for multi-sharing scenarios."
+              },
+              "scheduled_publish_time": {
+                "type": "string",
+                "title": "Scheduled Publish Time",
+                "description": "The scheduled publish time for the post in UNIX timestamp format or ISO 8601 format."
+              },
+              "video_buying_eligibility": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Video Buying Eligibility",
+                "description": "List of eligibility statuses for video buying."
+              },
+              "comments_mirroring_domain": {
+                "type": "string",
+                "title": "Comments Mirroring Domain",
+                "description": "The domain for mirroring comments."
+              },
+              "is_eligible_for_promotion": {
+                "type": "boolean",
+                "title": "Is Eligible For Promotion",
+                "description": "Whether the post is eligible for promotion."
+              },
+              "allowed_advertising_objectives": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Allowed Advertising Objectives",
+                "description": "The list of objectives allowed for advertising this post."
+              }
+            }
+          },
+          "ReactionProfile": {
+            "type": "object",
+            "title": "ReactionProfile",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The ID of the user who reacted."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the user who reacted."
+              },
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "The type of reaction (LIKE, LOVE, WOW, HAHA, SAD, ANGRY)."
+              }
+            }
+          },
+          "SharedPostsData": {
+            "type": "object",
+            "title": "SharedPostsData",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {},
+                "title": "Data",
+                "description": "Array of shared post objects."
+              }
+            }
+          },
+          "AttachmentTarget": {
+            "type": "object",
+            "title": "AttachmentTarget",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Target ID."
+              },
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "Target URL."
+              }
+            }
+          },
+          "ReactionsSummary": {
+            "type": "object",
+            "title": "ReactionsSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total count of reactions."
+              },
+              "viewer_reaction": {
+                "type": "string",
+                "title": "Viewer Reaction",
+                "description": "The reaction type of the current viewer (NONE if not reacted)."
+              }
+            }
+          },
+          "CallToActionValue": {
+            "type": "object",
+            "title": "CallToActionValue",
+            "properties": {
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The URL to direct users to when the call to action is clicked."
+              }
+            }
+          },
+          "LocationCoordinates": {
+            "type": "object",
+            "title": "LocationCoordinates",
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "title": "Latitude",
+                "description": "The latitude coordinate."
+              },
+              "longitude": {
+                "type": "number",
+                "title": "Longitude",
+                "description": "The longitude coordinate."
+              }
+            }
+          },
+          "AttachmentSubattachments": {
+            "type": "object",
+            "title": "AttachmentSubattachments",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {},
+                "title": "Data",
+                "description": "Array of subattachment objects."
+              }
+            }
+          }
+        },
+        "title": "GetPostResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetPostResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Get Post",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_PAGE_POSTS": {
+      "slug": "FACEBOOK_GET_PAGE_POSTS",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetPagePostsRequest",
+        "required": [
+          "page_id"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "description": "Number of posts to return (max 100)"
+          },
+          "since": {
+            "type": "string",
+            "title": "Since",
+            "description": "Filter posts updated after this time. Accepts: Unix timestamp (e.g., '1705320000'), strtotime values (e.g., 'yesterday', '7 days ago', 'last week'), or datetime strings (e.g., '2024-01-15', '2024-01-15T12:00:00'). Datetime strings are automatically converted to Unix timestamps."
+          },
+          "until": {
+            "type": "string",
+            "title": "Until",
+            "description": "Filter posts updated before this time. Accepts: Unix timestamp (e.g., '1705320000'), strtotime values (e.g., 'yesterday', '7 days ago', 'last week'), or datetime strings (e.g., '2024-01-15', '2024-01-15T12:00:00'). Datetime strings are automatically converted to Unix timestamps."
+          },
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,message,created_time,updated_time,permalink_url,attachments",
+            "description": "Comma-separated list of fields to return for each post. Supported fields include: id, message, created_time, updated_time, permalink_url, attachments, story, from, status_type, full_picture, shares, reactions, comments, is_hidden, is_published. For summary counts, use '.summary(true)' syntax (e.g., 'reactions.summary(true)', 'comments.summary(true)', 'likes.summary(true)'). Note: 'type', 'link', 'source', 'picture', 'name', 'caption', 'description', and 'icon' are deprecated since Graph API v3.3 and will be automatically removed if requested. Response nests engagement data: extract reactions.summary.total_count, comments.summary.total_count, and shares.count; treat missing keys as zero."
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "description": "The ID of the Facebook Page. Can be provided as a string or number. Must be a Facebook Page ID, not a personal profile or user ID \u2014 use FACEBOOK_GET_USER_PAGES to obtain a valid Page ID."
+          },
+          "removed_deprecated_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed Deprecated Fields",
+            "description": "Internal field to track deprecated fields that were automatically removed."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Post": {
+            "type": "object",
+            "title": "Post",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Unique identifier for the post."
+              },
+              "from": {
+                "$ref": "#/$defs/PostFrom",
+                "title": "From",
+                "description": "Information about the user or page that created the post."
+              },
+              "icon": {
+                "type": "string",
+                "title": "Icon",
+                "description": "Icon URL associated with the post."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "URL link attached to the post."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name or title of the link attachment."
+              },
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "Type of the post. Enum values: link, status, photo, video."
+              },
+              "event": {
+                "type": "string",
+                "title": "Event",
+                "description": "ID of the event associated with the post."
+              },
+              "likes": {
+                "$ref": "#/$defs/LikesInfo",
+                "title": "Likes",
+                "description": "Likes on the post. This is an edge that returns a list of users who liked the post."
+              },
+              "place": {
+                "$ref": "#/$defs/PostPlace",
+                "title": "Place",
+                "description": "Location information associated with the post."
+              },
+              "story": {
+                "type": "string",
+                "title": "Story",
+                "description": "Story text describing the post action (e.g., 'User posted a photo')."
+              },
+              "shares": {
+                "$ref": "#/$defs/SharesInfo",
+                "title": "Shares",
+                "description": "Information about shares of the post."
+              },
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "URL source of the video or media."
+              },
+              "target": {
+                "type": "object",
+                "title": "Target",
+                "description": "Target information for the post.",
+                "additionalProperties": true
+              },
+              "caption": {
+                "type": "string",
+                "title": "Caption",
+                "description": "Caption for the post."
+              },
+              "message": {
+                "type": "string",
+                "title": "Message",
+                "description": "The main text content of the post."
+              },
+              "picture": {
+                "type": "string",
+                "title": "Picture",
+                "description": "URL of the thumbnail picture associated with the post."
+              },
+              "privacy": {
+                "$ref": "#/$defs/PrivacySettings",
+                "title": "Privacy",
+                "description": "Privacy settings for the post. Note: This field works for profiles but not pages."
+              },
+              "comments": {
+                "$ref": "#/$defs/CommentsInfo",
+                "title": "Comments",
+                "description": "Comments on the post. This is an edge that returns a list of comments."
+              },
+              "insights": {
+                "$ref": "#/$defs/InsightsInfo",
+                "title": "Insights",
+                "description": "Performance insights for the post (requires explicit metric specification)."
+              },
+              "is_hidden": {
+                "type": "boolean",
+                "title": "Is Hidden",
+                "description": "Indicates whether the post is hidden from the timeline."
+              },
+              "object_id": {
+                "type": "string",
+                "title": "Object Id",
+                "description": "ID of the underlying object (e.g., photo or video) referenced by the post."
+              },
+              "parent_id": {
+                "type": "string",
+                "title": "Parent Id",
+                "description": "ID of the parent post for shared posts."
+              },
+              "reactions": {
+                "$ref": "#/$defs/ReactionsInfo",
+                "title": "Reactions",
+                "description": "Reactions on the post (like, love, wow, haha, sad, angry, care). Can be filtered by type."
+              },
+              "story_tags": {
+                "type": "object",
+                "title": "Story Tags",
+                "description": "Tags in the story text (users or pages mentioned).",
+                "additionalProperties": true
+              },
+              "application": {
+                "$ref": "#/$defs/ApplicationInfo",
+                "title": "Application",
+                "description": "Information about the application used to create the post."
+              },
+              "attachments": {
+                "$ref": "#/$defs/AttachmentsInfo",
+                "title": "Attachments",
+                "description": "Structured information about media and link attachments."
+              },
+              "coordinates": {
+                "type": "object",
+                "title": "Coordinates",
+                "description": "Geographic coordinates associated with the post.",
+                "additionalProperties": true
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "Description text for the post or attachment."
+              },
+              "status_type": {
+                "type": "string",
+                "title": "Status Type",
+                "description": "Type of status update. Enum values: added_photos, added_video, app_created_story, approved_friend, created_event, created_group, created_note, mobile_status_update, published_story, shared_story, tagged_in_photo, wall_post."
+              },
+              "created_time": {
+                "type": "string",
+                "title": "Created Time",
+                "description": "ISO 8601 timestamp indicating when the post was created. Only returned if explicitly requested in the fields parameter."
+              },
+              "full_picture": {
+                "type": "string",
+                "title": "Full Picture",
+                "description": "URL of the full-size picture associated with the post."
+              },
+              "is_published": {
+                "type": "boolean",
+                "title": "Is Published",
+                "description": "Indicates whether the post is published."
+              },
+              "message_tags": {
+                "type": "object",
+                "title": "Message Tags",
+                "description": "Tags in the message text (users or pages mentioned).",
+                "additionalProperties": true
+              },
+              "updated_time": {
+                "type": "string",
+                "title": "Updated Time",
+                "description": "ISO 8601 timestamp indicating when the post was last updated."
+              },
+              "admin_creator": {
+                "type": "object",
+                "title": "Admin Creator",
+                "description": "Information about the admin who created the post.",
+                "additionalProperties": true
+              },
+              "permalink_url": {
+                "type": "string",
+                "title": "Permalink Url",
+                "description": "Permanent URL to the post on Facebook."
+              },
+              "backdated_time": {
+                "type": "string",
+                "title": "Backdated Time",
+                "description": "Custom timestamp for when the post appears to have been published."
+              },
+              "call_to_action": {
+                "type": "object",
+                "title": "Call To Action",
+                "description": "Call-to-action button data for the post.",
+                "additionalProperties": true
+              },
+              "feed_targeting": {
+                "type": "object",
+                "title": "Feed Targeting",
+                "description": "Targeting criteria for the post to reach specific audiences.",
+                "additionalProperties": true
+              },
+              "promotion_status": {
+                "type": "string",
+                "title": "Promotion Status",
+                "description": "Promotion status of the post."
+              },
+              "is_eligible_for_promotion": {
+                "type": "boolean",
+                "title": "Is Eligible For Promotion",
+                "description": "Indicates whether the post can be promoted as an advertisement."
+              }
+            },
+            "description": "Facebook Page Post object."
+          },
+          "Paging": {
+            "type": "object",
+            "title": "Paging",
+            "properties": {
+              "next": {
+                "type": "string",
+                "title": "Next",
+                "description": "URL to fetch the next page of results."
+              },
+              "cursors": {
+                "$ref": "#/$defs/PagingCursors",
+                "title": "Cursors",
+                "description": "Cursor-based pagination tokens."
+              },
+              "previous": {
+                "type": "string",
+                "title": "Previous",
+                "description": "URL to fetch the previous page of results."
+              }
+            },
+            "description": "Pagination information for navigating through result sets."
+          },
+          "PostFrom": {
+            "type": "object",
+            "title": "PostFrom",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the user or page."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the user or page."
+              }
+            },
+            "description": "Information about the user or page that created the post."
+          },
+          "LikesInfo": {
+            "type": "object",
+            "title": "LikesInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "title": "Data",
+                "description": "Array of users who liked the post."
+              },
+              "summary": {
+                "$ref": "#/$defs/LikeSummary",
+                "title": "Summary",
+                "description": "Summary information about likes."
+              }
+            },
+            "description": "Likes on the post."
+          },
+          "PostPlace": {
+            "type": "object",
+            "title": "PostPlace",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the place."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the place."
+              }
+            },
+            "description": "Location information associated with the post."
+          },
+          "Attachment": {
+            "type": "object",
+            "title": "Attachment",
+            "properties": {
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "Type of the attachment."
+              },
+              "media": {
+                "$ref": "#/$defs/AttachmentMedia",
+                "title": "Media",
+                "description": "Media object containing image or video data."
+              },
+              "title": {
+                "type": "string",
+                "title": "Title",
+                "description": "Title of the attachment."
+              },
+              "target": {
+                "type": "object",
+                "title": "Target",
+                "description": "Target object containing the ID and URL of the attachment.",
+                "additionalProperties": true
+              },
+              "media_type": {
+                "type": "string",
+                "title": "Media Type",
+                "description": "Media type of the attachment."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "Description of the attachment."
+              },
+              "subattachments": {
+                "$ref": "#/$defs/SubattachmentsInfo",
+                "title": "Subattachments",
+                "description": "Additional attachments for posts with multiple images."
+              }
+            },
+            "description": "Attachment object for media and link attachments."
+          },
+          "SharesInfo": {
+            "type": "object",
+            "title": "SharesInfo",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "title": "Count",
+                "description": "Number of times the post has been shared."
+              }
+            },
+            "description": "Information about shares of the post."
+          },
+          "LikeSummary": {
+            "type": "object",
+            "title": "LikeSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total number of likes."
+              }
+            },
+            "description": "Summary information about likes."
+          },
+          "CommentsInfo": {
+            "type": "object",
+            "title": "CommentsInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "title": "Data",
+                "description": "Array of comment objects."
+              },
+              "summary": {
+                "$ref": "#/$defs/CommentSummary",
+                "title": "Summary",
+                "description": "Summary information about comments."
+              }
+            },
+            "description": "Comments on the post."
+          },
+          "InsightValue": {
+            "type": "object",
+            "title": "InsightValue",
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Metric name (e.g., post_impressions, post_engaged_users, post_impressions_unique)."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "title": "Values",
+                "description": "Array of metric values with timestamps."
+              }
+            },
+            "description": "Insight metric object."
+          },
+          "InsightsInfo": {
+            "type": "object",
+            "title": "InsightsInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/InsightValue"
+                },
+                "title": "Data",
+                "description": "Array of insight metric objects."
+              }
+            },
+            "description": "Performance insights for the post (requires explicit metric specification)."
+          },
+          "PagingCursors": {
+            "type": "object",
+            "title": "PagingCursors",
+            "properties": {
+              "after": {
+                "type": "string",
+                "title": "After",
+                "description": "Cursor pointing to the end of the current page of data."
+              },
+              "before": {
+                "type": "string",
+                "title": "Before",
+                "description": "Cursor pointing to the start of the current page of data."
+              }
+            },
+            "description": "Cursor-based pagination tokens."
+          },
+          "ReactionsInfo": {
+            "type": "object",
+            "title": "ReactionsInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "title": "Data",
+                "description": "Array of users who reacted to the post."
+              },
+              "summary": {
+                "$ref": "#/$defs/ReactionSummary",
+                "title": "Summary",
+                "description": "Summary information about reactions."
+              }
+            },
+            "description": "Reactions on the post (like, love, wow, haha, sad, angry, care)."
+          },
+          "Subattachment": {
+            "type": "object",
+            "title": "Subattachment",
+            "properties": {
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "Type of the attachment."
+              },
+              "media": {
+                "$ref": "#/$defs/AttachmentMedia",
+                "title": "Media",
+                "description": "Media object containing image or video data."
+              },
+              "title": {
+                "type": "string",
+                "title": "Title",
+                "description": "Title of the attachment."
+              },
+              "target": {
+                "type": "object",
+                "title": "Target",
+                "description": "Target object containing the ID and URL of the attachment.",
+                "additionalProperties": true
+              },
+              "media_type": {
+                "type": "string",
+                "title": "Media Type",
+                "description": "Media type of the attachment."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "Description of the attachment."
+              }
+            },
+            "description": "Subattachment object for posts with multiple images."
+          },
+          "CommentSummary": {
+            "type": "object",
+            "title": "CommentSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total number of comments."
+              }
+            },
+            "description": "Summary information about comments."
+          },
+          "ApplicationInfo": {
+            "type": "object",
+            "title": "ApplicationInfo",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the application."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the application."
+              }
+            },
+            "description": "Information about the application used to create the post."
+          },
+          "AttachmentImage": {
+            "type": "object",
+            "title": "AttachmentImage",
+            "properties": {
+              "src": {
+                "type": "string",
+                "title": "Src",
+                "description": "URL of the image."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Width of the image in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Height of the image in pixels."
+              }
+            },
+            "description": "Image data for an attachment."
+          },
+          "AttachmentMedia": {
+            "type": "object",
+            "title": "AttachmentMedia",
+            "properties": {
+              "image": {
+                "$ref": "#/$defs/AttachmentImage",
+                "title": "Image",
+                "description": "Image data."
+              }
+            },
+            "description": "Media object containing image or video data."
+          },
+          "AttachmentsInfo": {
+            "type": "object",
+            "title": "AttachmentsInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "title": "Data",
+                "description": "Array of attachment objects."
+              }
+            },
+            "description": "Structured information about media and link attachments."
+          },
+          "PrivacySettings": {
+            "type": "object",
+            "title": "PrivacySettings",
+            "properties": {
+              "value": {
+                "type": "string",
+                "title": "Value",
+                "description": "Privacy value. Enum: EVERYONE, ALL_FRIENDS, NETWORKS_FRIENDS, FRIENDS_OF_FRIENDS, CUSTOM."
+              }
+            },
+            "description": "Privacy settings for the post."
+          },
+          "ReactionSummary": {
+            "type": "object",
+            "title": "ReactionSummary",
+            "properties": {
+              "total_count": {
+                "type": "integer",
+                "title": "Total Count",
+                "description": "Total number of reactions."
+              }
+            },
+            "description": "Summary information about reactions."
+          },
+          "SubattachmentsInfo": {
+            "type": "object",
+            "title": "SubattachmentsInfo",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Subattachment"
+                },
+                "title": "Data",
+                "description": "Array of subattachment objects with similar structure to main attachments."
+              }
+            },
+            "description": "Additional attachments for posts with multiple images."
+          },
+          "GetPagePostsResponse": {
+            "type": "object",
+            "title": "GetPagePostsResponse",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Post"
+                },
+                "title": "Data",
+                "description": "Array of Post objects returned from the page feed or posts endpoint."
+              },
+              "paging": {
+                "$ref": "#/$defs/Paging",
+                "title": "Paging",
+                "description": "Pagination information for navigating through result sets."
+              },
+              "composio_execution_message": {
+                "type": "string",
+                "title": "Composio Execution Message",
+                "description": "Informational message about request modifications (e.g., deprecated fields removed)."
+              }
+            },
+            "description": "Response containing array of page posts with pagination."
+          }
+        },
+        "title": "GetPagePostsResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetPagePostsResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_read_engagement",
+        "pages_read_user_content",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Get Page Posts",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_PAGE_PHOTOS": {
+      "slug": "FACEBOOK_GET_PAGE_PHOTOS",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetPagePhotosRequest",
+        "required": [
+          "page_id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Filter by photo type: uploaded, tagged"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "description": "Number of photos to return (max 100) Use paging cursors from the response to iterate through all available photos in large libraries; limit=100 does not guarantee all photos are returned in one call."
+          },
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,created_time,name,picture,source,album,height,width,link",
+            "description": "Comma-separated list of valid Photo fields to return. Valid fields include: id, created_time, updated_time, name, images, height, width, picture, link, icon, from, album, backdated_time, place, page_story_id, target, event, can_delete, can_tag, webp_images. NOTE: 'reactions' and 'comments' are NOT valid fields - they are edges that must be accessed via separate API calls (e.g., /{photo-id}/reactions, /{photo-id}/comments)."
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "description": "The numeric ID of the Facebook Page (e.g., '678594635343968'). You can obtain page IDs using the FACEBOOK_LIST_MANAGED_PAGES action. Do NOT pass datetime strings, timestamps, or date values - only valid Facebook page IDs."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Photo": {
+            "type": "object",
+            "title": "Photo",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The unique identifier for the photo."
+              },
+              "from": {
+                "$ref": "#/$defs/FromEntity",
+                "title": "From",
+                "description": "Information about the user or page that posted the photo."
+              },
+              "icon": {
+                "type": "string",
+                "title": "Icon",
+                "description": "URL to an icon representing the photo."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "Link to the photo on Facebook."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The caption or description of the photo."
+              },
+              "album": {
+                "$ref": "#/$defs/AlbumReference",
+                "title": "Album",
+                "description": "Reference to the album that contains the photo."
+              },
+              "event": {
+                "$ref": "#/$defs/EventReference",
+                "title": "Event",
+                "description": "Reference to an event if the photo is associated with one."
+              },
+              "place": {
+                "$ref": "#/$defs/PlaceReference",
+                "title": "Place",
+                "description": "The location or place associated with the photo."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Width of the photo in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Height of the photo in pixels."
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ImageVersion"
+                },
+                "title": "Images",
+                "description": "Array of different sized versions of the photo. The source field is deprecated in API v2.8+, use images instead."
+              },
+              "target": {
+                "$ref": "#/$defs/TargetProfile",
+                "title": "Target",
+                "description": "The profile (user or page) that is the subject of the photo."
+              },
+              "can_tag": {
+                "type": "boolean",
+                "title": "Can Tag",
+                "description": "Whether the viewer can tag people in the photo."
+              },
+              "picture": {
+                "type": "string",
+                "title": "Picture",
+                "description": "URL to a thumbnail version of the photo."
+              },
+              "can_delete": {
+                "type": "boolean",
+                "title": "Can Delete",
+                "description": "Whether the viewer can delete the photo."
+              },
+              "webp_images": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ImageVersion"
+                },
+                "title": "Webp Images",
+                "description": "WebP format versions of the photo for better compression and performance."
+              },
+              "created_time": {
+                "type": "string",
+                "title": "Created Time",
+                "description": "The time the photo was created, in ISO 8601 format."
+              },
+              "updated_time": {
+                "type": "string",
+                "title": "Updated Time",
+                "description": "The time the photo was last updated, in ISO 8601 format."
+              },
+              "page_story_id": {
+                "type": "string",
+                "title": "Page Story Id",
+                "description": "The ID of the story associated with the photo when posted to a page."
+              },
+              "backdated_time": {
+                "type": "string",
+                "title": "Backdated Time",
+                "description": "Custom timestamp for when the photo was taken, allowing backdating to a specific time."
+              }
+            },
+            "description": "Represents a Facebook photo object."
+          },
+          "Paging": {
+            "type": "object",
+            "title": "Paging",
+            "properties": {
+              "next": {
+                "type": "string",
+                "title": "Next",
+                "description": "URL to retrieve the next page of results."
+              },
+              "cursors": {
+                "$ref": "#/$defs/PaginationCursors",
+                "title": "Cursors",
+                "description": "Cursor-based pagination cursors."
+              },
+              "previous": {
+                "type": "string",
+                "title": "Previous",
+                "description": "URL to retrieve the previous page of results."
+              }
+            },
+            "description": "Pagination information for navigating through result sets."
+          },
+          "FromEntity": {
+            "type": "object",
+            "title": "FromEntity",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the user or page that posted the photo."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the user or page that posted the photo."
+              }
+            },
+            "description": "Information about the user or page that posted the photo."
+          },
+          "ImageVersion": {
+            "type": "object",
+            "title": "ImageVersion",
+            "required": [
+              "height",
+              "width",
+              "source"
+            ],
+            "properties": {
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Width of the image in pixels."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Height of the image in pixels."
+              },
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "URL of the image file."
+              }
+            },
+            "description": "Represents an image version with specific dimensions."
+          },
+          "TargetProfile": {
+            "type": "object",
+            "title": "TargetProfile",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the target profile."
+              }
+            },
+            "description": "The profile (user or page) that is the subject of the photo."
+          },
+          "AlbumReference": {
+            "type": "object",
+            "title": "AlbumReference",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the album."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the album."
+              }
+            },
+            "description": "Reference to the album that contains the photo."
+          },
+          "EventReference": {
+            "type": "object",
+            "title": "EventReference",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the event."
+              }
+            },
+            "description": "Reference to an event if the photo is associated with one."
+          },
+          "PlaceReference": {
+            "type": "object",
+            "title": "PlaceReference",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "ID of the place."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name of the place."
+              }
+            },
+            "description": "The location or place associated with the photo."
+          },
+          "PaginationCursors": {
+            "type": "object",
+            "title": "PaginationCursors",
+            "properties": {
+              "after": {
+                "type": "string",
+                "title": "After",
+                "description": "Cursor pointing to the start of the next page of data."
+              },
+              "before": {
+                "type": "string",
+                "title": "Before",
+                "description": "Cursor pointing to the start of the previous page of data."
+              }
+            },
+            "description": "Cursor-based pagination cursors."
+          },
+          "GetPagePhotosResponse": {
+            "type": "object",
+            "title": "GetPagePhotosResponse",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Photo"
+                },
+                "title": "Data",
+                "description": "Array of photo objects returned by the API."
+              },
+              "paging": {
+                "$ref": "#/$defs/Paging",
+                "title": "Paging",
+                "description": "Pagination information for navigating through result sets."
+              },
+              "composio_execution_message": {
+                "type": "string",
+                "title": "Composio Execution Message",
+                "description": "Informational message about request modifications made during execution."
+              }
+            },
+            "description": "Response containing page photos with pagination."
+          }
+        },
+        "title": "GetPagePhotosResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetPagePhotosResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Get Page Photos",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_GRAPH_OBJECT": {
+      "slug": "FACEBOOK_GET_GRAPH_OBJECT",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetGraphObjectRequest",
+        "required": [
+          "object_id"
+        ],
+        "properties": {
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "examples": [
+              "id,name"
+            ],
+            "description": "Optional comma-separated Graph fields to return for this object type. If omitted, Facebook returns the node's provider-default fields."
+          },
+          "object_id": {
+            "type": "string",
+            "title": "Object Id",
+            "examples": [
+              "me",
+              "123456789012345"
+            ],
+            "description": "Facebook Graph object ID, or me for the connected user."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "GetGraphObjectResponse": {
+            "type": "object",
+            "title": "GetGraphObjectResponse",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Facebook Graph object ID."
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "title": "GetGraphObjectResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetGraphObjectResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00"
+        ],
+        "display_name": "Get Graph Object",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_GET_PAGE_DETAILS": {
+      "slug": "FACEBOOK_GET_PAGE_DETAILS",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "GetPageDetailsRequest",
+        "required": [
+          "page_id"
+        ],
+        "properties": {
+          "fields": {
+            "type": "string",
+            "title": "Fields",
+            "default": "id,name,about,category,description,fan_count,followers_count,website",
+            "description": "Comma-separated list of fields to return for the Page. Common valid fields include: id, name, about, category, description, fan_count, followers_count, website, link, username, is_published, access_token, emails, phone, location, hours, cover, picture, engagement, verification_status, and many more. IMPORTANT: The following fields are NOT valid for direct Page queries and will be automatically filtered out: 'tasks' (only available via /me/accounts endpoint - use FACEBOOK_LIST_MANAGED_PAGES to get page tasks), 'created_time' (not supported on all page node types such as ProfileDelegatePage). For a complete list of valid Page fields, refer to the Facebook Graph API Page reference."
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "description": "The unique numeric ID of the Facebook Page to get details for. This must be a valid Facebook Page ID that the authenticated user has access to view. Facebook Page IDs are numeric strings typically 15-16 digits long (e.g., '678594635343968'). To find valid page IDs you have access to, first use the FACEBOOK_LIST_MANAGED_PAGES or FACEBOOK_GET_USER_PAGES actions to retrieve a list of pages you manage, which will include their IDs. You can also find a page's ID in its Facebook URL (e.g., https://www.facebook.com/123456789012345) or in the Page's 'About' section. Do not use arbitrary numbers, timestamps, bank account numbers, or other non-Facebook identifiers."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Parking": {
+            "type": "object",
+            "title": "Parking",
+            "properties": {
+              "lot": {
+                "type": "integer",
+                "title": "Lot",
+                "description": "Whether lot parking is available."
+              },
+              "valet": {
+                "type": "integer",
+                "title": "Valet",
+                "description": "Whether valet parking is available."
+              },
+              "street": {
+                "type": "integer",
+                "title": "Street",
+                "description": "Whether street parking is available."
+              }
+            },
+            "description": "Parking information for the business."
+          },
+          "Picture": {
+            "type": "object",
+            "title": "Picture",
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/PictureData",
+                "title": "Data",
+                "description": "Profile picture data."
+              }
+            },
+            "description": "The page's profile picture."
+          },
+          "Location": {
+            "type": "object",
+            "title": "Location",
+            "properties": {
+              "zip": {
+                "type": "string",
+                "title": "Zip",
+                "description": "ZIP or postal code."
+              },
+              "city": {
+                "type": "string",
+                "title": "City",
+                "description": "City name."
+              },
+              "state": {
+                "type": "string",
+                "title": "State",
+                "description": "State or province name."
+              },
+              "street": {
+                "type": "string",
+                "title": "Street",
+                "description": "Street address."
+              },
+              "country": {
+                "type": "string",
+                "title": "Country",
+                "description": "Country name."
+              },
+              "latitude": {
+                "type": "number",
+                "title": "Latitude",
+                "description": "Latitude coordinate."
+              },
+              "longitude": {
+                "type": "number",
+                "title": "Longitude",
+                "description": "Longitude coordinate."
+              }
+            },
+            "description": "The location of the place this page represents."
+          },
+          "VoipInfo": {
+            "type": "object",
+            "title": "VoipInfo",
+            "properties": {
+              "is_callable": {
+                "type": "boolean",
+                "title": "Is Callable",
+                "description": "Whether the page is callable via VoIP."
+              },
+              "is_pushable": {
+                "type": "boolean",
+                "title": "Is Pushable",
+                "description": "Whether push notifications are enabled."
+              },
+              "reason_code": {
+                "type": "integer",
+                "title": "Reason Code",
+                "description": "Reason code for VoIP status."
+              },
+              "has_mobile_app": {
+                "type": "boolean",
+                "title": "Has Mobile App",
+                "description": "Whether mobile app is available."
+              },
+              "has_permission": {
+                "type": "boolean",
+                "title": "Has Permission",
+                "description": "Whether VoIP permission is granted."
+              },
+              "is_callable_webrtc": {
+                "type": "boolean",
+                "title": "Is Callable Webrtc",
+                "description": "Whether the page is callable via WebRTC."
+              },
+              "reason_description": {
+                "type": "string",
+                "title": "Reason Description",
+                "description": "Description of VoIP status reason."
+              }
+            },
+            "description": "Information about the page's voice over IP settings."
+          },
+          "StartInfo": {
+            "type": "object",
+            "title": "StartInfo",
+            "properties": {
+              "date": {
+                "type": "object",
+                "title": "Date",
+                "description": "Start date information.",
+                "additionalProperties": true
+              },
+              "type": {
+                "type": "string",
+                "title": "Type",
+                "description": "Type of start date."
+              }
+            },
+            "description": "Information about when the entity represented by the Page was started."
+          },
+          "CoverPhoto": {
+            "type": "object",
+            "title": "CoverPhoto",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Cover photo ID."
+              },
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "Direct URL for the cover photo image."
+              },
+              "offset_x": {
+                "type": "number",
+                "title": "Offset X",
+                "description": "Horizontal offset of cover photo from left."
+              },
+              "offset_y": {
+                "type": "number",
+                "title": "Offset Y",
+                "description": "Vertical offset of cover photo from top."
+              }
+            },
+            "description": "Information about the page's cover photo."
+          },
+          "Engagement": {
+            "type": "object",
+            "title": "Engagement",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "title": "Count",
+                "description": "Number of people engaged with the page."
+              },
+              "social_sentence": {
+                "type": "string",
+                "title": "Social Sentence",
+                "description": "Social sentence about people engaged."
+              }
+            },
+            "description": "Social sentence and like count information for the page."
+          },
+          "PictureData": {
+            "type": "object",
+            "title": "PictureData",
+            "properties": {
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "URL of the profile picture."
+              },
+              "width": {
+                "type": "integer",
+                "title": "Width",
+                "description": "Width of the picture."
+              },
+              "height": {
+                "type": "integer",
+                "title": "Height",
+                "description": "Height of the picture."
+              },
+              "is_silhouette": {
+                "type": "boolean",
+                "title": "Is Silhouette",
+                "description": "Whether the picture is a silhouette."
+              }
+            },
+            "description": "Profile picture data."
+          },
+          "PaymentOptions": {
+            "type": "object",
+            "title": "PaymentOptions",
+            "properties": {
+              "amex": {
+                "type": "integer",
+                "title": "Amex",
+                "description": "Whether American Express is accepted."
+              },
+              "visa": {
+                "type": "integer",
+                "title": "Visa",
+                "description": "Whether Visa is accepted."
+              },
+              "discover": {
+                "type": "integer",
+                "title": "Discover",
+                "description": "Whether Discover is accepted."
+              },
+              "cash_only": {
+                "type": "integer",
+                "title": "Cash Only",
+                "description": "Whether only cash is accepted."
+              },
+              "mastercard": {
+                "type": "integer",
+                "title": "Mastercard",
+                "description": "Whether Mastercard is accepted."
+              }
+            },
+            "description": "Payment options accepted by the business."
+          },
+          "CategoryListItem": {
+            "type": "object",
+            "title": "CategoryListItem",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Category ID."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Category name."
+              }
+            },
+            "description": "Represents a page category."
+          },
+          "RestaurantServices": {
+            "type": "object",
+            "title": "RestaurantServices",
+            "properties": {
+              "kids": {
+                "type": "boolean",
+                "title": "Kids",
+                "description": "Whether kids are accommodated."
+              },
+              "groups": {
+                "type": "boolean",
+                "title": "Groups",
+                "description": "Whether groups are accommodated."
+              },
+              "pickup": {
+                "type": "boolean",
+                "title": "Pickup",
+                "description": "Whether pickup is available."
+              },
+              "waiter": {
+                "type": "boolean",
+                "title": "Waiter",
+                "description": "Whether waiter service is available."
+              },
+              "outdoor": {
+                "type": "boolean",
+                "title": "Outdoor",
+                "description": "Whether outdoor seating is available."
+              },
+              "reserve": {
+                "type": "boolean",
+                "title": "Reserve",
+                "description": "Whether reservations are accepted."
+              },
+              "takeout": {
+                "type": "boolean",
+                "title": "Takeout",
+                "description": "Whether takeout is available."
+              },
+              "walkins": {
+                "type": "boolean",
+                "title": "Walkins",
+                "description": "Whether walk-ins are accepted."
+              },
+              "catering": {
+                "type": "boolean",
+                "title": "Catering",
+                "description": "Whether catering is available."
+              },
+              "delivery": {
+                "type": "boolean",
+                "title": "Delivery",
+                "description": "Whether delivery is available."
+              }
+            },
+            "description": "Services provided by the restaurant."
+          },
+          "RestaurantSpecialties": {
+            "type": "object",
+            "title": "RestaurantSpecialties",
+            "properties": {
+              "lunch": {
+                "type": "integer",
+                "title": "Lunch",
+                "description": "Whether lunch is served."
+              },
+              "coffee": {
+                "type": "integer",
+                "title": "Coffee",
+                "description": "Whether coffee is served."
+              },
+              "dinner": {
+                "type": "integer",
+                "title": "Dinner",
+                "description": "Whether dinner is served."
+              },
+              "drinks": {
+                "type": "integer",
+                "title": "Drinks",
+                "description": "Whether drinks are served."
+              },
+              "breakfast": {
+                "type": "integer",
+                "title": "Breakfast",
+                "description": "Whether breakfast is served."
+              }
+            },
+            "description": "Restaurant specialties."
+          },
+          "GetPageDetailsResponse": {
+            "type": "object",
+            "title": "GetPageDetailsResponse",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "The unique identifier for the page."
+              },
+              "bio": {
+                "type": "string",
+                "title": "Bio",
+                "description": "Biography of the band."
+              },
+              "mpg": {
+                "type": "string",
+                "title": "Mpg",
+                "description": "MPG of the vehicle."
+              },
+              "link": {
+                "type": "string",
+                "title": "Link",
+                "description": "The page's Facebook URL."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "The name of the page."
+              },
+              "about": {
+                "type": "string",
+                "title": "About",
+                "description": "General information about the page."
+              },
+              "built": {
+                "type": "string",
+                "title": "Built",
+                "description": "Year the vehicle was built."
+              },
+              "cover": {
+                "$ref": "#/$defs/CoverPhoto",
+                "title": "Cover",
+                "description": "Information about the page's cover photo."
+              },
+              "genre": {
+                "type": "string",
+                "title": "Genre",
+                "description": "The genre of the film."
+              },
+              "hours": {
+                "type": "object",
+                "title": "Hours",
+                "description": "The hours of operation for the business.",
+                "additionalProperties": true
+              },
+              "phone": {
+                "type": "string",
+                "title": "Phone",
+                "description": "Phone number provided by the page."
+              },
+              "app_id": {
+                "type": "string",
+                "title": "App Id",
+                "description": "App ID for app-owned pages."
+              },
+              "attire": {
+                "type": "string",
+                "title": "Attire",
+                "description": "Dress code of the business. Possible values: Casual, Dressy, or Unspecified."
+              },
+              "awards": {
+                "type": "string",
+                "title": "Awards",
+                "description": "The awards information of the film."
+              },
+              "emails": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Emails",
+                "description": "The emails listed in the About section of a Page."
+              },
+              "season": {
+                "type": "string",
+                "title": "Season",
+                "description": "The season information of the TV show."
+              },
+              "studio": {
+                "type": "string",
+                "title": "Studio",
+                "description": "The studio for the film."
+              },
+              "founded": {
+                "type": "string",
+                "title": "Founded",
+                "description": "When the company was founded."
+              },
+              "members": {
+                "type": "string",
+                "title": "Members",
+                "description": "Members of the organization."
+              },
+              "mission": {
+                "type": "string",
+                "title": "Mission",
+                "description": "The company mission."
+              },
+              "network": {
+                "type": "string",
+                "title": "Network",
+                "description": "The TV network for the TV show."
+              },
+              "parking": {
+                "$ref": "#/$defs/Parking",
+                "title": "Parking",
+                "description": "Parking information for the business."
+              },
+              "picture": {
+                "$ref": "#/$defs/Picture",
+                "title": "Picture",
+                "description": "The page's profile picture."
+              },
+              "website": {
+                "type": "string",
+                "title": "Website",
+                "description": "The URL of the page's website."
+              },
+              "birthday": {
+                "type": "string",
+                "title": "Birthday",
+                "description": "Birthday of the person this page represents."
+              },
+              "business": {
+                "type": "object",
+                "title": "Business",
+                "description": "The Business associated with this page.",
+                "additionalProperties": true
+              },
+              "can_post": {
+                "type": "boolean",
+                "title": "Can Post",
+                "description": "Whether the current session user can post on this page."
+              },
+              "category": {
+                "type": "string",
+                "title": "Category",
+                "description": "The category of the page."
+              },
+              "checkins": {
+                "type": "integer",
+                "title": "Checkins",
+                "description": "Number of checkins at a place represented by a Page."
+              },
+              "features": {
+                "type": "string",
+                "title": "Features",
+                "description": "Features of the vehicle."
+              },
+              "hometown": {
+                "type": "string",
+                "title": "Hometown",
+                "description": "Hometown of the band."
+              },
+              "is_chain": {
+                "type": "boolean",
+                "title": "Is Chain",
+                "description": "Indicates whether the location is part of a chain."
+              },
+              "is_owned": {
+                "type": "boolean",
+                "title": "Is Owned",
+                "description": "Indicates whether the page is owned."
+              },
+              "location": {
+                "$ref": "#/$defs/Location",
+                "title": "Location",
+                "description": "The location of the place this page represents."
+              },
+              "products": {
+                "type": "string",
+                "title": "Products",
+                "description": "The products of this company."
+              },
+              "schedule": {
+                "type": "string",
+                "title": "Schedule",
+                "description": "The air schedule of the TV show."
+              },
+              "starring": {
+                "type": "string",
+                "title": "Starring",
+                "description": "The cast of the film."
+              },
+              "username": {
+                "type": "string",
+                "title": "Username",
+                "description": "The username of the page. This is used in the page's Facebook URL."
+              },
+              "best_page": {
+                "type": "object",
+                "title": "Best Page",
+                "description": "The best available Page on Facebook for the concept represented by this Page.",
+                "additionalProperties": true
+              },
+              "fan_count": {
+                "type": "integer",
+                "title": "Fan Count",
+                "description": "The number of users who like the page."
+              },
+              "impressum": {
+                "type": "string",
+                "title": "Impressum",
+                "description": "Legal information about the page publishers."
+              },
+              "recipient": {
+                "type": "string",
+                "title": "Recipient",
+                "description": "Messenger page scoped ID for the page in a thread."
+              },
+              "voip_info": {
+                "$ref": "#/$defs/VoipInfo",
+                "title": "Voip Info",
+                "description": "Information about the page's voice over IP settings."
+              },
+              "engagement": {
+                "$ref": "#/$defs/Engagement",
+                "title": "Engagement",
+                "description": "Social sentence and like count information for this page."
+              },
+              "influences": {
+                "type": "string",
+                "title": "Influences",
+                "description": "Influences on the band."
+              },
+              "place_type": {
+                "type": "string",
+                "title": "Place Type",
+                "description": "For places, the category of the place."
+              },
+              "start_info": {
+                "$ref": "#/$defs/StartInfo",
+                "title": "Start Info",
+                "description": "Information about when the entity represented by the Page was started."
+              },
+              "store_code": {
+                "type": "string",
+                "title": "Store Code",
+                "description": "Unique store code for this location page."
+              },
+              "written_by": {
+                "type": "string",
+                "title": "Written By",
+                "description": "The writer of the TV show."
+              },
+              "ad_campaign": {
+                "type": "object",
+                "title": "Ad Campaign",
+                "description": "The advertising campaign for the page.",
+                "additionalProperties": true
+              },
+              "affiliation": {
+                "type": "string",
+                "title": "Affiliation",
+                "description": "Affiliation of this person. Applicable to Pages representing people."
+              },
+              "asset_score": {
+                "type": "number",
+                "title": "Asset Score",
+                "description": "Relevance score of an asset."
+              },
+              "can_checkin": {
+                "type": "boolean",
+                "title": "Can Checkin",
+                "description": "Whether the page has checkin functionality enabled."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "The description of the page."
+              },
+              "directed_by": {
+                "type": "string",
+                "title": "Directed By",
+                "description": "The director of the film."
+              },
+              "food_styles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Food Styles",
+                "description": "Food styles offered by the restaurant."
+              },
+              "merchant_id": {
+                "type": "string",
+                "title": "Merchant Id",
+                "description": "The instant workflow merchant ID associated with the page."
+              },
+              "parent_page": {
+                "type": "object",
+                "title": "Parent Page",
+                "description": "The parent page for this page.",
+                "additionalProperties": true
+              },
+              "price_range": {
+                "type": "string",
+                "title": "Price Range",
+                "description": "Price range of the business. Values: $ (0-10), $$ (10-30), $$$ (30-50), $$$$ (50+), Not Applicable"
+              },
+              "produced_by": {
+                "type": "string",
+                "title": "Produced By",
+                "description": "The film producer."
+              },
+              "access_token": "[REDACTED]",
+              "band_members": {
+                "type": "string",
+                "title": "Band Members",
+                "description": "Members of the band."
+              },
+              "general_info": {
+                "type": "string",
+                "title": "General Info",
+                "description": "General information provided by the page."
+              },
+              "is_published": {
+                "type": "boolean",
+                "title": "Is Published",
+                "description": "Indicates whether the page is published and visible to non-admins."
+              },
+              "is_unclaimed": {
+                "type": "boolean",
+                "title": "Is Unclaimed",
+                "description": "Indicates whether the page is unclaimed."
+              },
+              "plot_outline": {
+                "type": "string",
+                "title": "Plot Outline",
+                "description": "The plot outline of the film."
+              },
+              "rating_count": {
+                "type": "integer",
+                "title": "Rating Count",
+                "description": "Number of ratings for the page."
+              },
+              "record_label": {
+                "type": "string",
+                "title": "Record Label",
+                "description": "Record label of the band."
+              },
+              "release_date": {
+                "type": "string",
+                "title": "Release Date",
+                "description": "The film's release date."
+              },
+              "store_number": {
+                "type": "string",
+                "title": "Store Number",
+                "description": "Unique store number for this location page."
+              },
+              "booking_agent": {
+                "type": "string",
+                "title": "Booking Agent",
+                "description": "Booking agent of the band."
+              },
+              "category_list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/CategoryListItem"
+                },
+                "title": "Category List",
+                "description": "The page's sub-categories."
+              },
+              "culinary_team": {
+                "type": "string",
+                "title": "Culinary Team",
+                "description": "Culinary team of the business."
+              },
+              "has_added_app": {
+                "type": "boolean",
+                "title": "Has Added App",
+                "description": "Indicates whether this page has added the app making the query in a page tab."
+              },
+              "personal_info": {
+                "type": "string",
+                "title": "Personal Info",
+                "description": "Personal information about the person this page represents."
+              },
+              "press_contact": {
+                "type": "string",
+                "title": "Press Contact",
+                "description": "Press contact for the band."
+              },
+              "screenplay_by": {
+                "type": "string",
+                "title": "Screenplay By",
+                "description": "The screenwriter of the film."
+              },
+              "band_interests": {
+                "type": "string",
+                "title": "Band Interests",
+                "description": "Interests of the band."
+              },
+              "featured_video": {
+                "type": "object",
+                "title": "Featured Video",
+                "description": "Video featured by the page.",
+                "additionalProperties": true
+              },
+              "is_always_open": {
+                "type": "boolean",
+                "title": "Is Always Open",
+                "description": "Indicates whether the location is always open."
+              },
+              "new_like_count": {
+                "type": "integer",
+                "title": "New Like Count",
+                "description": "The number of people who have liked the page since the last login."
+              },
+              "offer_eligible": {
+                "type": "boolean",
+                "title": "Offer Eligible",
+                "description": "Indicates whether the page is eligible to create offers."
+              },
+              "owner_business": {
+                "type": "object",
+                "title": "Owner Business",
+                "description": "The business that owns the page.",
+                "additionalProperties": true
+              },
+              "public_transit": {
+                "type": "string",
+                "title": "Public Transit",
+                "description": "Public transit information to the business."
+              },
+              "artists_we_like": {
+                "type": "string",
+                "title": "Artists We Like",
+                "description": "Artists the band likes. Applicable to Bands."
+              },
+              "contact_address": {
+                "type": "object",
+                "title": "Contact Address",
+                "description": "The mailing or contact address for this page.",
+                "additionalProperties": true
+              },
+              "display_subtext": {
+                "type": "string",
+                "title": "Display Subtext",
+                "description": "Subtext about the page being viewed."
+              },
+              "followers_count": {
+                "type": "integer",
+                "title": "Followers Count",
+                "description": "Number of page followers."
+              },
+              "general_manager": {
+                "type": "string",
+                "title": "General Manager",
+                "description": "General manager of the business."
+              },
+              "payment_options": {
+                "$ref": "#/$defs/PaymentOptions",
+                "title": "Payment Options",
+                "description": "Payment options accepted by the business."
+              },
+              "were_here_count": {
+                "type": "integer",
+                "title": "Were Here Count",
+                "description": "Number of visits to this location."
+              },
+              "whatsapp_number": {
+                "type": "string",
+                "title": "Whatsapp Number",
+                "description": "WhatsApp number associated with the page."
+              },
+              "company_overview": {
+                "type": "string",
+                "title": "Company Overview",
+                "description": "The company overview."
+              },
+              "current_location": {
+                "type": "string",
+                "title": "Current Location",
+                "description": "Current location of the page."
+              },
+              "description_html": {
+                "type": "string",
+                "title": "Description Html",
+                "description": "The description of the page in raw HTML."
+              },
+              "privacy_info_url": {
+                "type": "string",
+                "title": "Privacy Info Url",
+                "description": "Privacy information URL."
+              },
+              "temporary_status": {
+                "type": "string",
+                "title": "Temporary Status",
+                "description": "Indicates a temporary status of the page, such as a different operating schedule during holidays."
+              },
+              "is_community_page": {
+                "type": "boolean",
+                "title": "Is Community Page",
+                "description": "Indicates whether the page is a community page."
+              },
+              "country_page_likes": {
+                "type": "integer",
+                "title": "Country Page Likes",
+                "description": "If this is a Page in a Global Pages hierarchy, the number of people who are being directed to this Page."
+              },
+              "personal_interests": {
+                "type": "string",
+                "title": "Personal Interests",
+                "description": "Personal interests of the person this page represents."
+              },
+              "pharma_safety_info": {
+                "type": "string",
+                "title": "Pharma Safety Info",
+                "description": "Pharmacy safety information."
+              },
+              "promotion_eligible": {
+                "type": "boolean",
+                "title": "Promotion Eligible",
+                "description": "Indicates whether the page is promotion eligible."
+              },
+              "unread_notif_count": {
+                "type": "integer",
+                "title": "Unread Notif Count",
+                "description": "Number of unread notifications for the page."
+              },
+              "has_whatsapp_number": {
+                "type": "boolean",
+                "title": "Has Whatsapp Number",
+                "description": "Indicates whether the page has a WhatsApp number."
+              },
+              "overall_star_rating": {
+                "type": "number",
+                "title": "Overall Star Rating",
+                "description": "Overall page rating based on all ratings (scale of 1-5)."
+              },
+              "restaurant_services": {
+                "$ref": "#/$defs/RestaurantServices",
+                "title": "Restaurant Services",
+                "description": "Services provided by the restaurant."
+              },
+              "single_line_address": {
+                "type": "string",
+                "title": "Single Line Address",
+                "description": "The page's address, if any, in a simple single line format."
+              },
+              "talking_about_count": {
+                "type": "integer",
+                "title": "Talking About Count",
+                "description": "The number of people talking about this page (updated once every 24 hours)."
+              },
+              "verification_status": {
+                "type": "string",
+                "title": "Verification Status",
+                "description": "Indicates the verification status of the page."
+              },
+              "global_brand_root_id": {
+                "type": "string",
+                "title": "Global Brand Root Id",
+                "description": "This brand's global (parent) brand page ID."
+              },
+              "leadgen_tos_accepted": {
+                "type": "boolean",
+                "title": "Leadgen Tos Accepted",
+                "description": "Indicates whether the Terms of Service for lead generation were accepted."
+              },
+              "unread_message_count": {
+                "type": "integer",
+                "title": "Unread Message Count",
+                "description": "Number of unread messages to the page."
+              },
+              "unseen_message_count": {
+                "type": "integer",
+                "title": "Unseen Message Count",
+                "description": "Number of unseen messages to the page."
+              },
+              "is_permanently_closed": {
+                "type": "boolean",
+                "title": "Is Permanently Closed",
+                "description": "Indicates whether the business corresponding to this page is permanently closed."
+              },
+              "global_brand_page_name": {
+                "type": "string",
+                "title": "Global Brand Page Name",
+                "description": "The name of the page with country codes appended for Global Brand Pages."
+              },
+              "is_webhooks_subscribed": {
+                "type": "boolean",
+                "title": "Is Webhooks Subscribed",
+                "description": "Indicates whether the page is subscribed to real-time updates (webhooks)."
+              },
+              "merchant_review_status": {
+                "type": "string",
+                "title": "Merchant Review Status",
+                "description": "Review status for commerce functionality on the page."
+              },
+              "restaurant_specialties": {
+                "$ref": "#/$defs/RestaurantSpecialties",
+                "title": "Restaurant Specialties",
+                "description": "Restaurant specialties."
+              },
+              "user_access_expire_time": {
+                "type": "string",
+                "title": "User Access Expire Time",
+                "description": "The time when the user access expires."
+              },
+              "global_brand_parent_page": {
+                "type": "object",
+                "title": "Global Brand Parent Page",
+                "description": "The parent page of this page if it is part of a Global Brand Pages hierarchy.",
+                "additionalProperties": true
+              },
+              "is_messenger_platform_bot": {
+                "type": "boolean",
+                "title": "Is Messenger Platform Bot",
+                "description": "Indicates whether the page is a Messenger Platform bot."
+              },
+              "store_location_descriptor": {
+                "type": "string",
+                "title": "Store Location Descriptor",
+                "description": "Location descriptor of the store."
+              },
+              "instagram_business_account": {
+                "type": "object",
+                "title": "Instagram Business Account",
+                "description": "Instagram account linked to the page for business purposes.",
+                "additionalProperties": true
+              },
+              "leadgen_tos_accepting_user": {
+                "type": "object",
+                "title": "Leadgen Tos Accepting User",
+                "description": "The user who accepted the Terms of Service for lead generation.",
+                "additionalProperties": true
+              },
+              "connected_instagram_account": {
+                "type": "object",
+                "title": "Connected Instagram Account",
+                "description": "Instagram account connected to the page via page settings.",
+                "additionalProperties": true
+              },
+              "leadgen_tos_acceptance_time": {
+                "type": "string",
+                "title": "Leadgen Tos Acceptance Time",
+                "description": "The timestamp when the Terms of Service for lead generation were accepted."
+              },
+              "promotion_ineligible_reason": {
+                "type": "string",
+                "title": "Promotion Ineligible Reason",
+                "description": "Reason the page is not eligible for promotions."
+              },
+              "has_whatsapp_business_number": {
+                "type": "boolean",
+                "title": "Has Whatsapp Business Number",
+                "description": "Indicates whether WhatsApp number connected to this page is a WhatsApp business number."
+              },
+              "name_with_location_descriptor": {
+                "type": "string",
+                "title": "Name With Location Descriptor",
+                "description": "The name of the page with its location and/or global brand descriptor."
+              },
+              "instant_articles_review_status": {
+                "type": "string",
+                "title": "Instant Articles Review Status",
+                "description": "Instant Articles review status for this page."
+              },
+              "displayed_message_response_time": {
+                "type": "string",
+                "title": "Displayed Message Response Time",
+                "description": "Page's message response time display text."
+              },
+              "is_eligible_for_branded_content": {
+                "type": "boolean",
+                "title": "Is Eligible For Branded Content",
+                "description": "Indicates whether the page is eligible for the branded content tool."
+              },
+              "messenger_ads_default_icebreakers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Messenger Ads Default Icebreakers",
+                "description": "Default ice breakers for Messenger ads."
+              },
+              "is_messenger_bot_get_started_enabled": {
+                "type": "boolean",
+                "title": "Is Messenger Bot Get Started Enabled",
+                "description": "Indicates whether the Messenger bot Get Started button is enabled."
+              },
+              "has_transitioned_to_new_page_experience": {
+                "type": "boolean",
+                "title": "Has Transitioned To New Page Experience",
+                "description": "Indicates whether the page has transitioned to the new page experience."
+              }
+            },
+            "description": "Response containing comprehensive Facebook Page details."
+          }
+        },
+        "title": "GetPageDetailsResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/GetPageDetailsResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Get Page Details",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_LIST_PERMISSIONS": {
+      "slug": "FACEBOOK_LIST_PERMISSIONS",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "ListPermissionsRequest",
+        "properties": {
+          "status": {
+            "enum": [
+              "granted",
+              "declined",
+              "expired"
+            ],
+            "type": "string",
+            "title": "Status",
+            "description": "Permission status to filter."
+          },
+          "permission": {
+            "type": "string",
+            "title": "Permission",
+            "description": "Permission name to filter, such as email or business_management."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "Permission": {
+            "type": "object",
+            "title": "Permission",
+            "required": [
+              "permission",
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "granted",
+                  "declined",
+                  "expired"
+                ],
+                "type": "string",
+                "title": "Status",
+                "description": "Current authorization status of the permission."
+              },
+              "permission": {
+                "type": "string",
+                "title": "Permission",
+                "description": "Facebook permission name."
+              }
+            }
+          },
+          "ListPermissionsResponse": {
+            "type": "object",
+            "title": "ListPermissionsResponse",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Permission"
+                },
+                "title": "Data",
+                "description": "Permissions and their current authorization statuses."
+              }
+            }
+          }
+        },
+        "title": "ListPermissionsResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/ListPermissionsResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "public_profile"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00"
+        ],
+        "display_name": "List Permissions",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    },
+    "FACEBOOK_DELETE_POST": {
+      "slug": "FACEBOOK_DELETE_POST",
+      "version": "20261207_00",
+      "is_deprecated": false,
+      "input_parameters": {
+        "type": "object",
+        "title": "DeletePostRequest",
+        "required": [
+          "post_id"
+        ],
+        "properties": {
+          "post_id": {
+            "type": "string",
+            "title": "Post Id",
+            "description": "The ID of the post to delete The token must have Page-level delete permissions for this post. Posts created by other users or requiring elevated Page roles may not be deletable."
+          }
+        }
+      },
+      "output_parameters": {
+        "type": "object",
+        "$defs": {
+          "DeletePostResponse": {
+            "type": "object",
+            "title": "DeletePostResponse",
+            "required": [
+              "success"
+            ],
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "title": "Success",
+                "description": "Indicates whether the post deletion was successful. Returns true if the delete succeeded."
+              }
+            }
+          }
+        },
+        "title": "DeletePostResponseWrapper",
+        "required": [
+          "data",
+          "successful"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DeletePostResponse",
+            "title": "Data",
+            "description": "Data from the action execution"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Error if any occurred during the execution of the action"
+          },
+          "successful": {
+            "type": "boolean",
+            "title": "Successful",
+            "description": "Whether or not the action execution was successful or not"
+          }
+        }
+      },
+      "scopes": [
+        "pages_manage_posts",
+        "pages_read_engagement",
+        "pages_show_list"
+      ],
+      "deprecated": {
+        "available_versions": [
+          "20261208_00",
+          "20261207_00",
+          "20261116_01",
+          "20261116_00",
+          "20261112_00",
+          "20261111_00",
+          "20261110_00",
+          "20261103_00",
+          "20261101_00",
+          "20261029_00",
+          "20261023_00",
+          "20261022_00",
+          "20261021_00",
+          "20261020_00",
+          "20261018_00",
+          "20261014_01",
+          "20261014_00",
+          "20261013_00",
+          "20261009_00",
+          "20261008_00",
+          "20261006_00",
+          "20260929_00",
+          "20260923_00",
+          "20260922_00",
+          "20260902_00",
+          "20260721_00",
+          "20260702_00",
+          "20260616_00",
+          "20260615_00",
+          "20260523_00",
+          "20260506_00",
+          "20260429_00",
+          "20260414_00",
+          "20260413_00",
+          "20260410_00",
+          "20260409_00",
+          "20260407_00",
+          "20260406_00",
+          "20260403_00",
+          "20260330_00",
+          "20260323_00",
+          "20260316_00",
+          "20260312_00",
+          "20260309_00",
+          "20260307_00",
+          "20260227_00",
+          "20260225_00",
+          "20260211_00",
+          "20260203_00",
+          "20260128_00"
+        ],
+        "display_name": "Delete Post",
+        "is_deprecated": false,
+        "toolkit": {
+          "logo": "https://logos.composio.dev/api/facebook"
+        },
+        "version": "20261207_00"
+      }
+    }
+  }
+}
