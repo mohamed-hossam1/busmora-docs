@@ -1,6 +1,6 @@
 ﻿# KAN-9 — Bilingual app shell in its own repository
 
-- Plan ID: P1-E01-T02, Week 1. Jira status and comments are unverified. The supplied ticket text matches the local task definition.
+- Plan ID: P1-E01-T02, Week 1. [KAN-9](https://ammaralaa470.atlassian.net/browse/KAN-9) is **Done** in Jira as verified on 2026-12-11; the acceptance evidence below remains incomplete.
 - Business capability: None. This is the shared frontend foundation.
 
 ## Acceptance criteria and plan
@@ -27,12 +27,12 @@
 - The existing frontend is the starting point. Public landing work, product authentication, backend data and the full T10 component kit are excluded.
 - Proposed OD-7 decision is to keep `next-intl` and existing Arabic/English locale URLs. This gives direct links and refresh a single source for the selected language. A separate translation library or benchmark is unnecessary for this change.
 - Browser automation is proposed because URL navigation, focus and refresh depend on browser behavior. Supplement automation with a human review of visual alignment and mixed-script reading order.
-- Sources: [T02 scope and acceptance](../../../planning/04-tasks-phase-1.md#p1-e01-t02--bilingual-app-shell-in-its-own-repository), [Week 1 completion contract](../../../planning/11-execution-contract.md#week-1-completion-contract), [Design System](../../../core/DESIGN-SYSTEM.md), [Frontend Technical Design](../../../core/FRONTEND-TECHNICAL-DESIGN.md).
+- Sources: [T02 scope and acceptance](../../../../../planning/04-tasks-phase-1.md#p1-e01-t02--bilingual-app-shell-in-its-own-repository), [Week 1 completion contract](../../../../../planning/11-execution-contract.md#week-1-completion-contract), [Design System](../../../../../core/DESIGN-SYSTEM.md), [Frontend Technical Design](../../../../../core/FRONTEND-TECHNICAL-DESIGN.md).
 
 ## Open questions
 
 - Confirm the staging target and access control with the team. Confirm who can enforce required GitHub checks on the epic branch.
-- Reconcile any Jira-only decisions with this record when the connection is available.
+- Jira has no comments or linked issues as of 2026-12-11; no Jira-only decision was found there.
 
 ## Changes and verification
 
@@ -58,7 +58,7 @@
 - Bun is unavailable in the current shell, so `bun install --frozen-lockfile` and the exact Bun CI commands were not rerun locally. GitHub Actions has not yet run on the task branch.
 - The browser-rendered language link preserves repeated query keys and the fragment. Its static server-rendered fallback cannot know the browser fragment, and does not retain query parameters before hydration. This remains a documented navigation limitation for review.
 - AC6 is unverified until the GitHub workflow runs and branch rules actually reject a failing proposed change. AC7 and the access-restriction part of AC8 are unverified until the team identifies bootstrap staging, deploys this revision, proves an unauthorized viewer is denied, and records dogfooding in both languages and screen widths with keyboard use.
-- Atlassian is installed with a connected account, but Jira issue tools are not exposed to this conversation. The GitHub plugin is not installed. A Jira transition, CI result or PR opening must be recorded only after the respective service confirms it.
+- Jira access was unavailable at the 2026-12-08 audit; it was restored by 2026-12-11. CI enforcement and staging evidence remain unverified in this record.
 
 ### Bootstrap staging decision pending
 
@@ -73,7 +73,8 @@
 
 - 2026-12-08: The engineer approved starting the recorded plan.
 - Web base and PR target: `epic/P1-E01-delivery-base-and-early-evidence`. The branch was created from the verified GitHub `main` at `81a6ed8` and pushed to origin.
-- Web task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, created locally from the published epic branch.
-- Web code commit `ccb8d22` was pushed to `origin/feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository` on 2026-12-08. The push receipt confirms the branch, not a PR or CI success.
-- Docs task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, based on `origin/epic/P1-E01-delivery-base-and-early-evidence` at `9fbc806`. This task record links the code delivery; both repositories require their own PRs to the corresponding epic branch.
-- Jira transition is pending. The Jira connection was unavailable at implementation start.
+- Web task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, created from the published epic branch; code commit `ccb8d22` was pushed on 2026-12-08 and merged by web PR #1.
+- Docs task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, rebased on `origin/epic/P1-E01-delivery-base-and-early-evidence` at `561ec56` for this Vault PR. The docs PR targets the corresponding epic branch.
+- The web task commit `ccb8d22` appears in the web epic branch through merge commit `5bc1f0c` (web PR [#1](https://github.com/mohamed-hossam1/busmora-web/pull/1)); this Git history establishes code integration, not staging or dogfooding completion.
+- Jira showed **Done** on 2026-12-11 (status category changed at 05:45 Africa/Cairo). The record does not yet contain proof of restricted staging, Week-1 dogfooding, or enforcement of failing CI checks. Treat AC6, AC7 and the staging-related parts of AC8 as unverified despite the Jira status.
+- This documentation delivery is being prepared on the T02 docs feature branch for review against the docs epic branch. Record its PR receipt only after the hosting service confirms the PR exists.
