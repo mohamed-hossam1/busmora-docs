@@ -1,6 +1,6 @@
 ﻿# KAN-9 — Bilingual app shell in its own repository
 
-- Plan ID: P1-E01-T02, Week 1. [KAN-9](https://ammaralaa470.atlassian.net/browse/KAN-9) is **Done** in Jira as verified on 2026-12-11; the acceptance evidence below remains incomplete.
+- Plan ID: P1-E01-T02, Week 1. [KAN-9](https://ammaralaa470.atlassian.net/browse/KAN-9) is **In Review** as verified on 2026-12-11; the acceptance evidence below remains incomplete.
 - Business capability: None. This is the shared frontend foundation.
 
 ## Acceptance criteria and plan
@@ -76,5 +76,5 @@
 - Web task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, created from the published epic branch; code commit `ccb8d22` was pushed on 2026-12-08 and merged by web PR #1.
 - Docs task branch: `feature/P1-E01-T02-bilingual-app-shell-in-its-own-repository`, rebased on `origin/epic/P1-E01-delivery-base-and-early-evidence` at `561ec56` for this Vault PR. The docs PR targets the corresponding epic branch.
 - The web task commit `ccb8d22` appears in the web epic branch through merge commit `5bc1f0c` (web PR [#1](https://github.com/mohamed-hossam1/busmora-web/pull/1)); this Git history establishes code integration, not staging or dogfooding completion.
-- Jira showed **Done** on 2026-12-11 (status category changed at 05:45 Africa/Cairo). The record does not yet contain proof of restricted staging, Week-1 dogfooding, or enforcement of failing CI checks. Treat AC6, AC7 and the staging-related parts of AC8 as unverified despite the Jira status.
-- This documentation delivery is being prepared on the T02 docs feature branch for review against the docs epic branch. Record its PR receipt only after the hosting service confirms the PR exists.
+- Jira showed **Done** on 2026-12-11 (status category changed at 05:45 Africa/Cairo), then was moved to **In Review** after the docs PR opened, as required by the task lifecycle. The record does not yet contain proof of restricted staging, Week-1 dogfooding, or enforcement of failing CI checks. Treat AC6, AC7 and the staging-related parts of AC8 as unverified.
+- Docs PR [#22](https://github.com/mohamed-hossam1/busmora-docs/pull/22) was opened from the T02 docs feature branch to `epic/P1-E01-delivery-base-and-early-evidence` on 2026-12-11. It remains open for review; its merge receipt is pending.
