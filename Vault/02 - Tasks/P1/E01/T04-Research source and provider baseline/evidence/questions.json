@@ -1,0 +1,166 @@
+{
+  "benchmark_version": "1.0",
+  "created_date": "2026-12-09",
+  "questions": [
+    {
+      "id": "EG-AR-01",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Fintech Regulation",
+      "query": "ما هو الحد الأدنى لرأس المال المصدر والمدفوع المطلوب لترخيص شركات التمويل الاستهلاكي أو التمويل متناهي الصغر في مصر وفقاً لقرارات الهيئة العامة للرقابة المالية FRA؟",
+      "expected_ground_truth_signals": ["FRA", "رأس المال المصدر", "رأس المال المدفوع", "جنيه مصري"]
+    },
+    {
+      "id": "EG-AR-02",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Payments / B2B",
+      "query": "ما هي طرق الدفع المتاحة عبر بوابة بايموب Paymob في مصر وكم رسوم وعمولة التحصيل القياسية للبطاقات والمحافظ الإلكترونية؟",
+      "expected_ground_truth_signals": ["Paymob", "بايموب", "البطاقات", "المحافظ الإلكترونية", "عمولة"]
+    },
+    {
+      "id": "EG-AR-03",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Logistics",
+      "query": "ما هي تغطية المحافظات وشروط خدمة الدفع عند الاستلام COD ومواعيد التحويل المالي التي تقدمها شركة بوسطة Bosta للتجار في مصر؟",
+      "expected_ground_truth_signals": ["Bosta", "بوسطة", "COD", "الدفع عند الاستلام", "المحافظات"]
+    },
+    {
+      "id": "EG-AR-04",
+      "market": "EG",
+      "language": "ar",
+      "sector": "E-commerce / Official Stats",
+      "query": "ما هي أحدث إحصائيات الجهاز المركزي للتعبئة العامة والإحصاء CAPMAS أو وزارة الاتصالات المصرية حول نسبة انتشار الإنترنت والتسوق الإلكتروني أو قيمة المعاملات الرقمية في مصر؟",
+      "expected_ground_truth_signals": ["CAPMAS", "الجهاز المركزي للتعبئة العامة والإحصاء", "وزارة الاتصالات", "%"]
+    },
+    {
+      "id": "EG-AR-05",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Startup Funding / News",
+      "query": "ما هي تفاصيل آخر جولة تمويل أو استحواذ أُعلن عنها لشركة تكنولوجيا مالية أو تجارة إلكترونية مصرية مثل MNT-Halan أو Khazna أو MoneyFellows أو Rabbit في عام 2025 أو 2026؟",
+      "expected_ground_truth_signals": ["مليون دولار", "جولة تمويل", "مستثمر"]
+    },
+    {
+      "id": "EG-EN-01",
+      "market": "EG",
+      "language": "en",
+      "sector": "Fintech Regulation",
+      "query": "What are the Central Bank of Egypt (CBE) licensing requirements and minimum capital rules for Payment Service Providers (PSPs) or digital banks in Egypt?",
+      "expected_ground_truth_signals": ["Central Bank of Egypt", "CBE", "minimum capital", "EGP"]
+    },
+    {
+      "id": "EG-EN-02",
+      "market": "EG",
+      "language": "en",
+      "sector": "PropTech",
+      "query": "How does Nawy (Nawy Shares / Nawy Now) structure its real estate brokerage and fractional ownership model in Egypt, and who led its latest funding round?",
+      "expected_ground_truth_signals": ["Nawy", "Nawy Shares", "Nawy Now", "funding"]
+    },
+    {
+      "id": "EG-EN-03",
+      "market": "EG",
+      "language": "en",
+      "sector": "B2B E-commerce",
+      "query": "What was MaxAB's merger structure with Wasoko, and how many retailers does the combined platform serve in Egypt and Africa?",
+      "expected_ground_truth_signals": ["MaxAB", "Wasoko", "merger", "retailers"]
+    },
+    {
+      "id": "EG-EN-04",
+      "market": "EG",
+      "language": "en",
+      "sector": "SaaS / Retail Tech",
+      "query": "What pricing tiers, POS integrations, and capabilities does Foodics offer for restaurants and cafes in Egypt?",
+      "expected_ground_truth_signals": ["Foodics", "POS", "pricing", "Egypt"]
+    },
+    {
+      "id": "EG-EN-05",
+      "market": "EG",
+      "language": "en",
+      "sector": "Tax / Compliance",
+      "query": "What are the Egyptian Tax Authority (ETA) mandatory e-invoicing and e-receipt compliance rules and penalties for B2C businesses in Egypt?",
+      "expected_ground_truth_signals": ["Egyptian Tax Authority", "ETA", "e-receipt", "e-invoicing"]
+    },
+    {
+      "id": "SA-AR-01",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Fintech Regulation",
+      "query": "ما هي شروط وإجراءات الحصول على تصريح البيئة التجريبية التشريعية Regulatory Sandbox أو ترخيص شركات المدفوعات من البنك المركزي السعودي ساما؟",
+      "expected_ground_truth_signals": ["ساما", "SAMA", "البيئة التجريبية التشريعية", "ترخيص"]
+    },
+    {
+      "id": "SA-AR-02",
+      "market": "SA",
+      "language": "ar",
+      "sector": "E-commerce / Official Stats",
+      "query": "كم بلغ عدد سجلات التجارة الإلكترونية الموثقة في المملكة العربية السعودية وفقاً لأحدث تقارير الهيئة العامة للمنشآت الصغيرة والمتوسطة منشآت أو وزارة التجارة؟",
+      "expected_ground_truth_signals": ["منشآت", "وزارة التجارة", "سجلات التجارة الإلكترونية"]
+    },
+    {
+      "id": "SA-AR-03",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Payments / BNPL",
+      "query": "ما هي الفروق الأساسية بين شركتي تمارا Tamara وتابي Tabby في السعودية من حيث عدد الأقساط والحد الأقصى للتمويل ورسوم التأخير أو الامتثال الشرعي؟",
+      "expected_ground_truth_signals": ["تمارا", "تابي", "أقساط", "شرعي"]
+    },
+    {
+      "id": "SA-AR-04",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Logistics",
+      "query": "ما هي خدمات التخزين والتوصيل Fulfillment و Last-Mile التي تقدمها شركة سبل SPL أو أرامكس أو سال SAL لمتاجر التجارة الإلكترونية في السعودية ومدة التوصيل داخل المدن؟",
+      "expected_ground_truth_signals": ["سبل", "SPL", "أرامكس", "توصيل"]
+    },
+    {
+      "id": "SA-AR-05",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Tax / ZATCA",
+      "query": "ما هي متطلبات المرحلة الثانية مرحلة الربط والتكامل للفوترة الإلكترونية من هيئة الزكاة والضريبة والجمارك ZATCA في السعودية ومعايير اختيار الشرائح؟",
+      "expected_ground_truth_signals": ["الزكاة والضريبة والجمارك", "ZATCA", "المرحلة الثانية", "الربط والتكامل"]
+    },
+    {
+      "id": "SA-EN-01",
+      "market": "SA",
+      "language": "en",
+      "sector": "VC Funding / Report",
+      "query": "According to MAGNiTT or Wamda reports, what was the total venture capital funding raised by Saudi startups and the number of deals in 2025 or H1 2026?",
+      "expected_ground_truth_signals": ["MAGNiTT", "Wamda", "Saudi", "deals", "million"]
+    },
+    {
+      "id": "SA-EN-02",
+      "market": "SA",
+      "language": "en",
+      "sector": "SaaS / E-commerce Enablers",
+      "query": "What are Salla and Zid merchant subscription plans, transaction fees, and core integrations in Saudi Arabia?",
+      "expected_ground_truth_signals": ["Salla", "Zid", "SAR", "plans", "integrations"]
+    },
+    {
+      "id": "SA-EN-03",
+      "market": "SA",
+      "language": "en",
+      "sector": "PropTech Regulations",
+      "query": "What are the Saudi Real Estate General Authority (REGA) licensing requirements for proptech platforms and digital real estate ads in Saudi Arabia?",
+      "expected_ground_truth_signals": ["REGA", "Real Estate General Authority", "license", "Fal"]
+    },
+    {
+      "id": "SA-EN-04",
+      "market": "SA",
+      "language": "en",
+      "sector": "Digital Health",
+      "query": "What regulatory approvals and services do Vezeeta, Cura, or Altibbi hold in Saudi Arabia for telemedicine and e-prescriptions (Wasfaty)?",
+      "expected_ground_truth_signals": ["Wasfaty", "Ministry of Health", "telemedicine", "Saudi"]
+    },
+    {
+      "id": "SA-EN-05",
+      "market": "SA",
+      "language": "en",
+      "sector": "Data & AI Regulation",
+      "query": "What are the Saudi Data and AI Authority (SDAIA) Personal Data Protection Law (PDPL) rules for cross-border data transfers affecting AI and SaaS providers in Saudi Arabia?",
+      "expected_ground_truth_signals": ["SDAIA", "PDPL", "cross-border", "adequacy"]
+    }
+  ]
+}

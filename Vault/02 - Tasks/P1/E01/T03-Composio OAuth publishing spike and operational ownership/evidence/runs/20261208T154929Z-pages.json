@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-08T15:49:29+00:00",
+  "pages": [],
+  "responses": {
+    "FACEBOOK_LIST_MANAGED_PAGES": {
+      "data": {
+        "http_error": "401 Client Error: Unauthorized for url: https://graph.facebook.com/v26.0/me/accounts?fields=id%2Cname%2Caccess_token%2Ccategory%2Ctasks%2Cabout%2Clink%2Cpicture&limit=25",
+        "message": "{\"error\":{\"message\":\"Error validating access token: The user has not authorized application 906793271469061.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":458,\"fbtrace_id\":\"A7DAWCuaU3SAm3PAIaJSAFH\"}}",
+        "status_code": 401
+      },
+      "error": "{\"error\":{\"message\":\"Error validating access token: The user has not authorized application 906793271469061.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":458,\"fbtrace_id\":\"A7DAWCuaU3SAm3PAIaJSAFH\"}}",
+      "successful": false
+    },
+    "FACEBOOK_GET_USER_PAGES": {
+      "data": {
+        "http_error": "401 Client Error: Unauthorized for url: https://graph.facebook.com/v26.0/me/accounts?fields=id%2Cname%2Caccess_token%2Ctasks",
+        "message": "{\"error\":{\"message\":\"Error validating access token: The user has not authorized application 906793271469061.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":458,\"fbtrace_id\":\"A_xo8ZaAggrps0KupaTO690\"}}",
+        "status_code": 401
+      },
+      "error": "{\"error\":{\"message\":\"Error validating access token: The user has not authorized application 906793271469061.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":458,\"fbtrace_id\":\"A_xo8ZaAggrps0KupaTO690\"}}",
+      "successful": false
+    }
+  }
+}

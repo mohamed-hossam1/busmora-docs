@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-08T15:49:17+00:00",
+  "accounts": [
+    {
+      "status": "ACTIVE",
+      "status_reason": null,
+      "updated_at": "2026-12-08T15:35:31.960Z",
+      "is_disabled": false
+    }
+  ]
+}
