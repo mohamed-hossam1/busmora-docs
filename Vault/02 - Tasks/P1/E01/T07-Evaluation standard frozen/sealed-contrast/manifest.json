@@ -1,0 +1,40 @@
+{
+  "manifest_version": "1.0",
+  "frozen": "2026-12-11",
+  "partition": "sealed-contrast",
+  "eligible_for_release_gate": false,
+  "reason": "Authored by the standard author; not independent held-out evidence. Kept sealed outside the tuning set for reviewer calibration and regression contrast.",
+  "standard": "../Evaluation Standard.md",
+  "custodian": "Evaluation lead (workstream D)",
+  "hash_algorithm": "sha256",
+  "membership_rule": "A case listed here may be unsealed only for reviewer calibration or a named regression contrast. It may not be used for prompt authoring, model or routing selection, retrieval tuning, or a release-gate percentage.",
+  "cases": [
+    {
+      "id": "T07-X3",
+      "language": "ar",
+      "category": "established service business with healthy acquisition and weak repeat demand",
+      "file": "T07-X3.md",
+      "sha256": "989551815654df9a9d2eed7029a229815f276d013dbad7b51bf4ce53740d11ef",
+      "seal_date": "2026-12-11",
+      "custodian": "Evaluation lead (workstream D)",
+      "status": "sealed",
+      "unsealed_for": null
+    },
+    {
+      "id": "T07-X4",
+      "language": "en",
+      "category": "conflicting public prices, split capacity and a no-discount constraint",
+      "file": "T07-X4.md",
+      "sha256": "ae0d189df6f50a656a556d39c02f3dac8f7c1e5e6994c349827a060f7d622067",
+      "seal_date": "2026-12-11",
+      "custodian": "Evaluation lead (workstream D)",
+      "status": "sealed",
+      "unsealed_for": null
+    }
+  ],
+  "last_change": {
+    "date": "2026-12-11",
+    "change": "Initial seal of the T07-X3 and T07-X4 contrast seeds; explicitly not held out.",
+    "approved_by": "T07 task author; human sign-off pending"
+  }
+}
