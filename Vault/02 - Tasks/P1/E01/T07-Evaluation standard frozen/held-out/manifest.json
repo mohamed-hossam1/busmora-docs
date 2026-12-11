@@ -1,0 +1,41 @@
+{
+  "manifest_version": "1.0",
+  "frozen": "2026-12-11",
+  "partition": "held-out",
+  "eligible_for_release_gate": true,
+  "status": "empty_pending_t23",
+  "standard": "../Evaluation Standard.md",
+  "custodian": "Evaluation lead (workstream D)",
+  "hash_algorithm": "sha256",
+  "membership_rule": "A case is held out only when it is authored by someone who is not a prompt author, not shown to prompt authors before scoring, sealed in this folder, and registered here before any tuning run.",
+  "cases": [],
+  "pending_membership": [
+    {
+      "source": "T23",
+      "minimum": 4,
+      "language_balance": "Arabic and English",
+      "status": "pending"
+    },
+    {
+      "source": "T71",
+      "minimum": "full final held-out set",
+      "language_balance": "Arabic and English, balanced by category",
+      "status": "pending"
+    }
+  ],
+  "excluded": [
+    {
+      "ids": ["T07-X1", "T07-X2"],
+      "reason": "Open calibration cases; used for reviewer norming and rubric examples."
+    },
+    {
+      "ids": ["T07-X3", "T07-X4"],
+      "reason": "Sealed contrast seeds authored by the standard author; not independent held-out evidence. Registered in ../sealed-contrast/manifest.json."
+    }
+  ],
+  "last_change": {
+    "date": "2026-12-11",
+    "change": "Initial empty held-out register; T07 cases explicitly excluded.",
+    "approved_by": "T07 task author; human sign-off pending"
+  }
+}
