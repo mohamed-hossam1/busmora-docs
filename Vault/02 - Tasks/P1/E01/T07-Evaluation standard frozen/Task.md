@@ -83,16 +83,14 @@ Documentation-only task: the Red → Green code cycle is **not applicable** per 
 - **Held-out scoring:** not run; the held-out partition is empty until T23 and no candidate build exists.
 - **Automated held-out CI check:** specified, not implemented; T23/T71/T93.
 - **Declared-load ceiling measurement:** not run; T58.
-- **PR opened:** not yet. The branch is pushed; this environment has no GitHub CLI or API token, so the PR must be opened from the compare link below.
+- **PR review and merge:** [#21](https://github.com/mohamed-hossam1/busmora-docs/pull/21) is open and awaiting review; merge is not performed.
 - **Merge:** not performed; **Done** requires verified merge into `epic/P1-E01-delivery-base-and-early-evidence`.
 
 ## Delivery
 
 - **Branch:** `feature/P1-E01-T07-evaluation-standard-frozen`, pushed to `origin`.
 - **Commit:** `c0b94bdb93fd96a062b26d089e809352e6c1c294` — `docs(KAN-14): freeze evaluation standard, severity scale and release ledger`.
-- **PR:** not opened in this environment (no `gh` and no GitHub API token). Open from the compare link:
-  `https://github.com/mohamed-hossam1/busmora-docs/compare/epic/P1-E01-delivery-base-and-early-evidence...feature/P1-E01-T07-evaluation-standard-frozen?expand=1`
-  Title: `docs(KAN-14): P1-E01-T07 — Evaluation standard frozen`.
+- **PR:** [#21](https://github.com/mohamed-hossam1/busmora-docs/pull/21) — `docs(KAN-14): P1-E01-T07 — Evaluation standard frozen`; base `epic/P1-E01-delivery-base-and-early-evidence`; 2 commits, 14 files; verified open, mergeable and clean on 2026-12-11 07:14 +0200.
 - **Jira:** **In Review**, verified 2026-12-11 07:08 +0200. Jira was **Done** before delivery without a merged PR; that status was corrected because no delivery PR has merged.
 - **Done:** pending verified merge of the delivery PR into the epic branch. The second-person calibration and human review remain pending and must not be reported as complete.
 
