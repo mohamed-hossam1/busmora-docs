@@ -1,0 +1,97 @@
+{
+  "benchmark_version": "top5-quality-1.0",
+  "created_date": "2026-12-09",
+  "goal": "Evaluate which of the 5 providers (Exa, Brave, Browserbase-Exa, You.com, Serper.dev) returns the richest, deepest, most accurate and useful data for an AI Research Agent in Egypt and Saudi Arabia.",
+  "questions": [
+    {
+      "id": "T5-EG-AR-01",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Digital Banking Regulation",
+      "freshness": null,
+      "query": "ما هي شروط وإجراءات ترخيص البنوك الرقمية في مصر وفقاً لقواعد البنك المركزي المصري الصادرة في 2023، وما هو الحد الأدنى لرأس المال المصدر والمدفوع المطلوب؟",
+      "key_facts_to_verify": ["2 مليار", "4 مليار", "يوليو 2023", "البنك المركزي", "30%"]
+    },
+    {
+      "id": "T5-EG-AR-02",
+      "market": "EG",
+      "language": "ar",
+      "sector": "Payments / InstaPay Limits & Fees",
+      "freshness": "year",
+      "query": "ما هي حدود التحويل اليومية والشهرية والحد الأقصى لرصيد حساب تطبيق إنستاباي InstaPay في مصر وهل توجد رسوم على التحويلات حالياً في 2025 أو 2026؟",
+      "key_facts_to_verify": ["70", "120", "400", "رسوم", "0.1%", "20 جنيه"]
+    },
+    {
+      "id": "T5-EG-AR-03",
+      "market": "EG",
+      "language": "ar",
+      "sector": "E-commerce Consumer Law",
+      "freshness": null,
+      "query": "ما هي مدة الاستبدال والاسترجاع القانونية للمستهلك عند الشراء عن بُعد في مصر وفقاً لقانون حماية المستهلك رقم 181 لسنة 2018 وما هي الاستثناءات؟",
+      "key_facts_to_verify": ["181", "14 يوم", "30 يوم", "عن بعد", "استثناء"]
+    },
+    {
+      "id": "T5-EG-EN-01",
+      "market": "EG",
+      "language": "en",
+      "sector": "Logistics / E-commerce Comparison",
+      "freshness": null,
+      "query": "How do Aramex Egypt, Bosta, and ShipBlu compare for e-commerce merchants in Egypt in terms of governorate coverage, COD settlement timelines, and Shopify or WooCommerce integrations?",
+      "key_facts_to_verify": ["Bosta", "ShipBlu", "Aramex", "COD", "Shopify"]
+    },
+    {
+      "id": "T5-EG-EN-02",
+      "market": "EG",
+      "language": "en",
+      "sector": "Fintech / Capital Markets & BNPL",
+      "freshness": "year",
+      "query": "What were the structure, valuation, and key milestones of Valu's EGX listing and Amazon stake in Egypt, or Fawry's digital lending and BNPL expansion?",
+      "key_facts_to_verify": ["Valu", "EGX", "Amazon", "EFG", "Fawry"]
+    },
+    {
+      "id": "T5-SA-AR-01",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Open Banking / SAMA",
+      "freshness": null,
+      "query": "ما هي مراحل تطبيق المصرفية المفتوحة Open Banking في السعودية الصادرة عن البنك المركزي السعودي ساما، وما الفرق بين خدمات معلومات الحساب AIS وخدمات إنشاء المدفوعات PIS؟",
+      "key_facts_to_verify": ["ساما", "AIS", "PIS", "معلومات الحساب", "إنشاء المدفوعات"]
+    },
+    {
+      "id": "T5-SA-AR-02",
+      "market": "SA",
+      "language": "ar",
+      "sector": "E-commerce Compliance / Saudi Law",
+      "freshness": null,
+      "query": "ما هي المتطلبات الإلزامية لنظام التجارة الإلكترونية السعودي ولائحته التنفيذية لتوثيق المتاجر الإلكترونية عبر المركز السعودي للأعمال وسياسة الاسترجاع؟",
+      "key_facts_to_verify": ["المركز السعودي للأعمال", "7 أيام", "سجل تجاري", "وثيقة العمل الحر", "توثيق"]
+    },
+    {
+      "id": "T5-SA-AR-03",
+      "market": "SA",
+      "language": "ar",
+      "sector": "Logistics / Saudi Shipping & SLA",
+      "freshness": null,
+      "query": "ما هي خدمات وأسعار الشحن المحلي للمتاجر الإلكترونية عبر سمسا SMSA Express أو أرامكس السعودية أو سبل SPL داخل المملكة ومدد التوصيل القياسية؟",
+      "key_facts_to_verify": ["SMSA", "سمسا", "سبل", "ريال", "يوم"]
+    },
+    {
+      "id": "T5-SA-EN-01",
+      "market": "SA",
+      "language": "en",
+      "sector": "VC & Startup Funding",
+      "freshness": "year",
+      "query": "What were the key Saudi Arabia venture capital figures, deal counts, and top mega-deals such as Ninja, Tamara, Tabby, or Lean Technologies in 2025 or 2026?",
+      "key_facts_to_verify": ["Saudi", "million", "billion", "deals", "MAGNiTT"]
+    },
+    {
+      "id": "T5-SA-EN-02",
+      "market": "SA",
+      "language": "en",
+      "sector": "Cloud & AI Data Residency",
+      "freshness": null,
+      "query": "What are the Saudi CST Cloud Computing Regulatory Framework CCRF data classification levels and in-Kingdom data residency rules for SaaS and AI providers?",
+      "key_facts_to_verify": ["CST", "CCRF", "Class", "residency", "Saudi"]
+    }
+  ]
+}
