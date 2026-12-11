@@ -17,6 +17,7 @@ For frontend localization, public-page rendering, navigation and metadata, also 
 6. **Keep Client Component boundaries narrow in App Router.** Use `'use client'` for the actual interactive subtree, not a whole page/layout merely to support one interactive child. Follow the repository's routing mode if it is not App Router.
 7. **Do not introduce another UI system.** Avoid new component libraries, icon packs, CSS frameworks, or animation dependencies unless explicitly approved.
 8. **Install shadcn components via CLI only — Never copy-paste.** Whenever a shadcn component is needed, the agent is strictly prohibited from manually writing, copying, or hallucinating component code into `shared/ui`. The agent MUST execute the official CLI command (e.g. `bunx --bun shadcn@latest add <component>` or `npx shadcn@latest add <component>`) to ensure it is installed deterministically according to `components.json`, with the correct Tailwind configuration, Radix primitives, and dependencies.
+   - **Always import `cn` from `@/shared/lib/utils`.** All UI components (including CLI-installed shadcn primitives in `shared/ui/` and feature components) must import `cn` from `@/shared/lib/utils` as configured in `components.json`, never directly from `"cn"`.
 
 ## Architecture: Feature-Based Architecture
 
