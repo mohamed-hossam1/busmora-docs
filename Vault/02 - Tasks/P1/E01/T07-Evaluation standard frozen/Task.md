@@ -1,6 +1,6 @@
 # KAN-14 — P1-E01-T07 — Evaluation standard frozen
 
-- Jira: [KAN-14](https://ammaralaa470.atlassian.net/browse/KAN-14) · Last verified status: **To Do**, 2026-12-11 (read from Jira; no transition was made in this session)
+- Jira: [KAN-14](https://ammaralaa470.atlassian.net/browse/KAN-14) · Last verified status: **In Review**, 2026-12-11 07:08 +0200 (Jira showed **Done** before delivery with no merged PR; corrected to **In Review** when the branch was delivered for review)
 - Epic: `P1-E01` ([KAN-1](https://ammaralaa470.atlassian.net/browse/KAN-1)) · Branch `feature/P1-E01-T07-evaluation-standard-frozen` → `epic/P1-E01-delivery-base-and-early-evidence` in `busmora-docs`
 - Business capability: None (evaluation standard and release control)
 
@@ -83,8 +83,16 @@ Documentation-only task: the Red → Green code cycle is **not applicable** per 
 - **Held-out scoring:** not run; the held-out partition is empty until T23 and no candidate build exists.
 - **Automated held-out CI check:** specified, not implemented; T23/T71/T93.
 - **Declared-load ceiling measurement:** not run; T58.
-- **Jira transition, commit and push:** not performed in this session.
+- **PR opened:** not yet. The branch is pushed; this environment has no GitHub CLI or API token, so the PR must be opened from the compare link below.
+- **Merge:** not performed; **Done** requires verified merge into `epic/P1-E01-delivery-base-and-early-evidence`.
 
 ## Delivery
 
-Uncommitted work on `feature/P1-E01-T07-evaluation-standard-frozen`; no commit, push or PR was created, and Jira remains **To Do**. The documents are ready for review. After review: commit and open a PR to `epic/P1-E01-delivery-base-and-early-evidence`, transition Jira to **In Review** when the PR opens, and record **Done** only after verified merge into the epic branch. The second-person calibration and human review remain pending and must not be reported as complete.
+- **Branch:** `feature/P1-E01-T07-evaluation-standard-frozen`, pushed to `origin`.
+- **Commit:** `c0b94bdb93fd96a062b26d089e809352e6c1c294` — `docs(KAN-14): freeze evaluation standard, severity scale and release ledger`.
+- **PR:** not opened in this environment (no `gh` and no GitHub API token). Open from the compare link:
+  `https://github.com/mohamed-hossam1/busmora-docs/compare/epic/P1-E01-delivery-base-and-early-evidence...feature/P1-E01-T07-evaluation-standard-frozen?expand=1`
+  Title: `docs(KAN-14): P1-E01-T07 — Evaluation standard frozen`.
+- **Jira:** **In Review**, verified 2026-12-11 07:08 +0200. Jira was **Done** before delivery without a merged PR; that status was corrected because no delivery PR has merged.
+- **Done:** pending verified merge of the delivery PR into the epic branch. The second-person calibration and human review remain pending and must not be reported as complete.
+
