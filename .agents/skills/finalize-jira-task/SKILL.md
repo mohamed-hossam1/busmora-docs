@@ -11,7 +11,7 @@ Read the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycl
 
 - Check implementation against acceptance criteria and the record's verification evidence. Resolve unfinished work within scope. Migration is conditional on findings; do not require a separate migration checkbox or rerun an already completed interview.
 - Inspect working trees and diffs. Preserve unrelated changes; stage only explicit task paths. Use the task branch recorded in `Task.md`, or create one per the protocol's **Branch model**. Open the PR against the task's target branch (its epic branch, parent ticket branch, or `main`), never `main` for a ticket under an Epic. Do not rewrite shared history.
-- Consolidate `02 - Tasks/<JIRA-KEY>/Task.md`. Update only affected business overviews in `03 - Features/`; technical tasks create no feature folder. Across repositories, prepare linked code/docs PRs and document the merge dependency.
+- Consolidate `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md` (e.g., `02 - Tasks/P1/E01/T04-Research source and provider baseline/Task.md`). Update only affected business overviews in `03 - Features/`; technical tasks create no feature folder. Across repositories, prepare linked code/docs PRs and document the merge dependency.
 - Complete required checks and relevant acceptance verification. Reuse valid evidence for unchanged files; rerun checks when changes or failures invalidate it. Record skipped or unavailable checks with reasons, not invented success.
 
 ## Commit, push, and open review

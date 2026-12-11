@@ -28,11 +28,11 @@ Use `scratch/benchmarks/<JIRA-KEY>/` in the repository running the experiment, w
 
 Use representative workloads and real, non-sensitive Arabic samples when language or layout matters, including relevant dialects and mixed Arabic/Latin text. Record versions, environment, data provenance, commands, repetitions, warm-up conditions, metrics, failures, and limitations. Compare candidates under the same conditions. Label estimates, vendor claims, and measurements separately.
 
-Save useful conclusions in `02 - Tasks/<JIRA-KEY>/benchmark.md`. Preserve the minimal sanitized harness, fixture or data retrieval recipe, and raw results needed to reproduce the decision in optional `evidence/`; disposable dependencies and full experiment output stay ignored. If measurement cannot run, record the blocker and uncertainty and agree the next step; do not claim benchmark verification.
+Save useful conclusions in `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/benchmark.md`. Preserve the minimal sanitized harness, fixture or data retrieval recipe, and raw results needed to reproduce the decision in optional `evidence/`; disposable dependencies and full experiment output stay ignored. If measurement cannot run, record the blocker and uncertainty and agree the next step; do not claim benchmark verification.
 
 ## 4. Agree a compact plan and implement test-first
 
-Keep acceptance criteria, decisions, rejected alternatives, and the agreed implementation plan in `02 - Tasks/<JIRA-KEY>/Task.md`. One record is sufficient. Load additional domain vocabulary and targeted code context as needed; do not reread entire specifications.
+Keep acceptance criteria, decisions, rejected alternatives, and the agreed implementation plan in `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md`. One record is sufficient. Load additional domain vocabulary and targeted code context as needed; do not reread entire specifications.
 
 Immediately before the first implementation code, **including the first acceptance test**, transition Jira to **In Progress**. Isolated exploratory benchmark code belongs to discovery and does not start implementation. Use the available Jira transition and verify its result; if unavailable, report the transition as pending rather than claiming success.
 

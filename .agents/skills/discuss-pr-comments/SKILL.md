@@ -5,7 +5,7 @@ description: "Discuss PR review comments with the engineer, clarify the underlyi
 
 # Discuss PR Comments
 
-Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the PR, Jira ticket, and `02 - Tasks/<JIRA-KEY>/Task.md`. Inspect the current branch, diff, existing changes, review threads and resolution state. Keep an open PR's Jira ticket **In Review**; verify any needed transition and report unavailable updates as pending.
+Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the PR, Jira ticket, and `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md`. Inspect the current branch, diff, existing changes, review threads and resolution state. Keep an open PR's Jira ticket **In Review**; verify any needed transition and report unavailable updates as pending.
 
 Read commented code and relevant rules. Group unresolved comments by the decisions they raise, and check the PR's changed files for other occurrences of each substantiated issue. Treat already agreed, resolved threads as settled unless new evidence changes them.
 

@@ -5,7 +5,7 @@ description: "Audit and fix concrete outdated patterns in a task's touched and d
 
 # Migrate Outdated Practices
 
-Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the project's Vault and `02 - Tasks/<JIRA-KEY>/Task.md`; read the implemented behavior, touched files, verification baseline, and relevant architecture rules. Missing stage checkboxes are not evidence that implementation is incomplete: establish the actual state from the record and code.
+Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the project's Vault and `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md`; read the implemented behavior, touched files, verification baseline, and relevant architecture rules. Missing stage checkboxes are not evidence that implementation is incomplete: establish the actual state from the record and code.
 
 Inspect touched files and directly connected callers/callees for concrete violations of documented rules. Cite the rule and location for each finding. Do not impose generic architectural tastes, expand into an unrelated repository-wide refactor, or create a business feature folder for technical cleanup.
 

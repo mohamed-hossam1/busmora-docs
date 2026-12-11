@@ -5,7 +5,7 @@ description: "Verify and publish agreed PR review fixes, then reply to addressed
 
 # Finalize PR Comments
 
-Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the PR and the project's `02 - Tasks/<JIRA-KEY>/Task.md`. Inspect current threads, agreed decisions, branch, and changes. Establish that the fixes implement the agreed review outcomes; a missing stage checkbox alone does not require repeating discussion. Discuss genuinely unresolved decisions before publishing their resolution.
+Follow the [Task Lifecycle Protocol](../../../Vault/01%20-%20Rules/Task%20Lifecycle%20Protocol.md). Locate the PR and the project's `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md`. Inspect current threads, agreed decisions, branch, and changes. Establish that the fixes implement the agreed review outcomes; a missing stage checkbox alone does not require repeating discussion. Discuss genuinely unresolved decisions before publishing their resolution.
 
 Explicit invocation of this skill authorizes publishing the agreed review fixes and their targeted replies. If this skill was selected implicitly, obtain authorization for external replies unless the user's request already includes them. Do all preparation and verification first. Do not merge the PR as part of this workflow.
 

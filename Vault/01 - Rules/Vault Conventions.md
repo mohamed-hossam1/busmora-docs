@@ -4,8 +4,8 @@
 
 - `00 - Home.md`: entry point and navigation.
 - `01 - Rules/`: agreed team conventions and the [[Task Lifecycle Protocol]].
-- `02 - Tasks/<JIRA-KEY>/Task.md`: chronological execution record; the only required task document.
-- `02 - Tasks/<JIRA-KEY>/research.md`, `benchmark.md`, and `evidence/`: optional findings, measurements, and sanitized reproducibility material.
+- `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/Task.md` (e.g., `02 - Tasks/P1/E01/T04-Research source and provider baseline/Task.md`): chronological execution record; the only required task document.
+- `02 - Tasks/<Phase>/<Epic>/T<NN>-<Task Title>/research.md`, `benchmark.md`, and `evidence/`: optional findings, measurements, and sanitized reproducibility material.
 - `03 - Features/<feature-name>/Overview.md`: current living business capability, linked to its contributing tasks.
 - `Templates/`: four minimal starting templates; remove unused sections.
 - `core/` and `domain/` outside the Vault: durable architecture, requirements, and domain definitions.
