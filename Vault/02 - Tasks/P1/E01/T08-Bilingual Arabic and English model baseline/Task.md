@@ -1,6 +1,6 @@
 # KAN-15 — P1-E01-T08 — Bilingual Arabic and English model baseline
 
-- Jira: [KAN-15](https://ammaralaa470.atlassian.net/browse/KAN-15) · Epic: `P1-E01` ([KAN-1](https://ammaralaa470.atlassian.net/browse/KAN-1)) · Last verified status: **To Do**, 2026-12-13 (no comments, no links)
+- Jira: [KAN-15](https://ammaralaa470.atlassian.net/browse/KAN-15) · Epic: `P1-E01` ([KAN-1](https://ammaralaa470.atlassian.net/browse/KAN-1)) · Last verified status: **In Review**, 2026-12-13 (see Delivery)
 - Business capability: None (technical Week-2 model baseline; no feature folder per [[01 - Rules/Vault Conventions]])
 - Branch & Target: `feature/P1-E01-T08-bilingual-arabic-and-english-model-baseline` → `epic/P1-E01-delivery-base-and-early-evidence` in `busmora-docs` (created 2026-12-13)
 - Research: [[research|research.md]] (unified synthesis of four desk-research reports, fact-checked 2026-12-13). No `benchmark.md`: no measured runs were made (see Decisions).
@@ -66,4 +66,6 @@
 
 ## Delivery
 
-- Not started. Next: create the task branch, commit the scoped files, open the PR to the epic branch (`finalize-jira-task`).
+- Branch: `feature/P1-E01-T08-bilingual-arabic-and-english-model-baseline` (targets `epic/P1-E01-delivery-base-and-early-evidence`); delivery commit `a0ed827`.
+- Pull Request: [PR #24](https://github.com/mohamed-hossam1/busmora-docs/pull/24) (state: **Open**).
+- Jira status: verified **In Review** on 2026-12-13 (transition from To Do at PR opening). **Done** requires verified merge of PR #24 into `epic/P1-E01-delivery-base-and-early-evidence`.
