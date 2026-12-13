@@ -94,7 +94,7 @@ Canvas relationship is **Conversation → related Tasks → selected Task `Agent
 | K-08 | Publishing in Phase 2: **Facebook Pages only via Composio Managed OAuth (`FACEBOOK_*` tools)**. Supported formats: text/link and single owner-supplied image with caption (verified in Week-1 spike). Temporal `PostReleaseWorkflow` holds scheduled Posts until the exact dispatch minute. Release gate AC-30 requires verifying ordinary-owner production connection and publishing through Composio (no Meta App Review / Tester Mode gate and no Playwright browser publishing). Instagram Business and X are Phase 3. | PRD §3.2, FR-33, AC-30, D-54 |
 | K-09 | Brand assets extracted from website crawl or guided intake; text-first assets and owner-supplied media in Phase 2; native AI image generation in Phase 4+ | PRD FR-30, FR-31, P4-01 |
 | K-10 | Languages: **Arabic and English only** (UI, conversation, and generated content; no 4-dialect split) | PRD FR-32, FR-44; D-07 |
-| K-11 | Region: a single region in Frankfurt (**provisional**, not yet a gate). Cloud provider deferred. | 01 HR-1, HR-2 |
+| K-11 | Region: **no residency or region-pinning requirement**; worldwide processing accepted (ADR-016). Hosting region chosen at deployment for latency; cloud provider deferred. | 01 HR-1, HR-2; ADR-016 |
 
 ### 2.2 Quality attributes and targets
 
@@ -725,7 +725,7 @@ API creates a short-lived one-time server flow with state/PKCE verifier/nonce/al
 - **Public ingress:** `web` and `api-http` only. Everything else sits on the private network.
 - **Managed services:** PostgreSQL, Redis, Qdrant, Temporal Cloud, KMS, object storage, Langfuse.
 - **Scaling:** `api-http`, `ai-http` and `ai-agent` scale horizontally. `ai-crawl` is capped by its browser pool. One workflow worker and one publish worker suffice for the pilot.
-- **Region:** a single region in Frankfurt (provisional; the cloud provider is deferred).
+- **Region:** no pinned region; worldwide processing is accepted (ADR-016). The hosting region is chosen at deployment for latency to Egyptian and Gulf users; the cloud provider is deferred.
 - **Local development:** Docker Compose runs the same roles. The frontend repository consumes the backend through its published contract (§6).
 - **Workflow versioning:** workflows live up to a month, so changes to running workflow code must stay compatible with in-flight runs (§7.7).
 
@@ -1108,13 +1108,19 @@ Format: the ADR format of the repository's `domain-modeling` skill (title, conte
 - **Rejected:** spec-first, i.e. a hand-authored OpenAPI file plus a drift check. It means duplication, and needs extra tooling.
 - **Consequences:** the frontend waits for the backend's signature pull request, but always has an exact, typed contract.
 
-### ADR-016 — Single region, Frankfurt (Provisional)
-- **Context:** earlier research assumed managed components and LLM processing outside MENA. Current provider/residency evidence must be established before deployment; this ADR is a provisional topology choice, not a verified current region catalogue.
-- **Decision (provisional):** a single region in Frankfurt, resting on the premise that no pilot customer needs in-country hosting. **Not yet a gate.** Under study.
+### ADR-016 — Worldwide processing, no pinned region
+- **Context:** earlier drafts provisionally chose a single Frankfurt region. P1-E01-T08 (bilingual Arabic and English model baseline) found that no shortlisted frontier LLM offers Frankfurt-pinned pay-as-you-go inference, and that EU-only routes add cost (+10% regional uplifts) and routing complexity without a customer requirement behind them. No pilot customer needs in-country, EU or Frankfurt residency.
+- **Decision (2026-12-13):** BusMora has **no data-residency or region-pinning requirement**. LLM inference and managed components (Temporal Cloud, Langfuse, model providers and hosts) may process data in **any provider region worldwide**, through each provider's standard global endpoints. The hosting region for BusMora's own services is chosen at deployment for latency to Egyptian and Gulf users and for provider availability; Frankfurt is one candidate, not a requirement.
+- **Still required, regardless of region:** a signed DPA with each processor; no training on customer data; zero or minimum data retention where the provider offers it; provider jurisdiction and terms accepted by privacy review before customer data is sent (for example, the DeepSeek first-party API needs an explicit decision).
 - **Rejected:**
-  - splitting data stores into MENA with services in Frankfurt: data still leaves MENA, and every step crosses regions;
+  - a single Frankfurt region (the previous provisional choice): it narrows the LLM shortlist to older or EU-routed models and adds cost, with no customer need;
+  - EU-only residency: same costs, no customer need;
+  - splitting data stores into MENA with services elsewhere: data still leaves MENA, and every step crosses regions;
   - hard in-region residency: it would require self-hosting Temporal and in-region LLMs.
-- **Consequences:** customer data leaves MENA in any case. Linked to OD-1.
+- **Consequences:**
+  - customer data leaves MENA and may be processed in the US, EU or elsewhere; linked to OD-1 and R-03;
+  - LiteLLM fallbacks are grouped by capability, not by residency;
+  - if a future customer requires EU or in-country residency, this ADR is revisited; the EU route reference in P1-E01-T08 `research.md` §5.11 is the starting point.
 
 ### ADR-017 — No in-product billing this release
 - **Decision:** billing is Phase 4+; no mandatory paid pilot or charging arrangement is selected. Internal usage limits and actual cost metering are required from day one.

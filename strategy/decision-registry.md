@@ -58,7 +58,7 @@
 |---|---|---|
 | D-26 | **Four deployables** (`busmora-web`, `busmora-api`, `busmora-workers`, `busmora-ai`) running several process roles from **three code repositories** (`busmora-web`, `busmora-api`, `busmora-ai`), with `busmora-docs` as the fourth repository; workers are built from `busmora-ai` | Clean separation of user-facing API, worker scheduling, and AI workloads with clear repository ownership. |
 | D-27 | **Temporal Cloud** for durable workflows | Managed reliability for long-running, human-in-the-loop tasks and month-long scheduled Posts. |
-| D-28 | **Single region, Frankfurt (provisional)** | Managed hosting (Temporal Cloud, Langfuse Cloud) lacks MENA regions; initial owners do not require in-country residency (ADR-016). |
+| D-28 | **Worldwide processing, no pinned region** (2026-12-13; replaces the provisional single Frankfurt region) | Managed hosting (Temporal Cloud, Langfuse Cloud) lacks MENA regions; initial owners do not require in-country, EU or Frankfurt residency; P1-E01-T08 found Frankfurt/EU pinning narrows the LLM shortlist and adds cost. DPA, no-training and retention controls still apply (ADR-016). |
 | D-29 | **Custom Argon2id auth** with JWT access tokens and Redis refresh rotation; **Google OIDC** added on the same session architecture | Full control over tenancy and session security (FR-50). |
 | D-30 | **Cloud KMS envelope encryption** for OAuth credentials | Protects credentials at rest and in use. |
 | D-31 | **LiteLLM** gateway centralized in platform with an **Arabic/English bake-off** and cost ceilings (**no BYO AI Keys**) | Provider flexibility with quality and cost control; client-supplied AI keys (`BYO AI Keys`) are explicitly forbidden in UI and API. |
