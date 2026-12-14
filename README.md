@@ -49,7 +49,7 @@ The 5 canonical documents defining the functional and architectural contract are
 * [**Product Requirements Document (`prd.md`)**](./core/prd.md) — PRD v2.0: Authoritative release contract covering FR-01–58, NFR-01–09, and AC-01–58 (with FR-47 and AC-26 retired) for the 16-week Phase 2 release.
 * [**Design System (`DESIGN-SYSTEM.md`)**](./core/DESIGN-SYSTEM.md) — Design tokens, component behaviors, typography scales, and strict RTL-first bidirectional layout rules.
 * [**System Architecture v2.0 (`SYSTEM-ARCHITECTURE.md`)**](./core/SYSTEM-ARCHITECTURE.md) — 4 deployables, 8 process roles, Platform-Centred backend style, Amendment A1 (internal HTTP for quick replies $\le 3\text{s}$ and Brain search), multi-tenant isolation, and KMS envelope encryption.
-* [**Backend Technical Design (`BACKEND-TECHNICAL-DESIGN.md`)**](./core/BACKEND-TECHNICAL-DESIGN.md) — NestJS modular monolith across 13 business modules, Drizzle ORM (sole writer), ambient Unit of Work, contract system, Temporal workflows, and read-only views with RLS for Python compute.
+* [**Backend Technical Design (`BACKEND-TECHNICAL-DESIGN.md`)**](./core/BACKEND-TECHNICAL-DESIGN.md) — NestJS modular monolith across 13 business modules, Drizzle ORM (sole writer), ambient Unit of Work, contract system, DBOS workflows, and read-only views with RLS for Python compute.
 * [**Frontend Technical Design (`FRONTEND-TECHNICAL-DESIGN.md`)**](./core/FRONTEND-TECHNICAL-DESIGN.md) — Next.js 14+ client-rendered application (CSR) prepared for Workspace Event Shell (FE-3), feature-by-context boundaries, React Query caching, central security gateways, and RTL-first styling.
 
 ---
@@ -107,7 +107,7 @@ The same commit contains the former `research/product/` and `research/technical/
 
 ## Key Architecture Highlights
 
-1. **Four Repositories:** `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Temporal Python workers), and `busmora-docs` (requirements, architecture, planning and evidence). Code repositories exchange versioned HTTP/activity contracts; the workers remain a separate deployable built from `busmora-ai`.
-2. **Platform-Centred with Sole Domain Writer:** `busmora-api` (NestJS) is the single owner and only writer of all PostgreSQL domain tables. Python services are stateless compute behind Temporal and never write domain tables.
+1. **Four Repositories:** `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI workflows and DBOS Python workers), and `busmora-docs` (requirements, architecture, planning and evidence). Code repositories exchange versioned HTTP and DBOS workflow contracts; the workers remain a separate deployable built from `busmora-ai`.
+2. **Platform-Centred with Sole Domain Writer:** `busmora-api` (NestJS) is the single owner and only writer of all PostgreSQL domain tables. Python services are stateless compute behind DBOS and never write domain tables.
 3. **Dual-Memory Business Brain:** Hybrid Brain retrieval (full structured PostgreSQL read by default; Qdrant semantic search + 1–2 hop expansion at scale) grounds factual knowledge; procedural memory grounds formatting and language style rules learned from human edits.
-4. **Governed Safe Publishing:** The Director/specialists act only before approval; Temporal `PostReleaseWorkflow` holds scheduled Posts until the exact dispatch minute, and `workers-publish` executes deterministic, idempotent dispatch via Composio Managed OAuth tools, verified by reading the post back from Facebook.
+4. **Governed Safe Publishing:** The Director/specialists act only before approval; DBOS `PostReleaseWorkflow` holds scheduled Posts until the exact dispatch minute, and `workers-publish` executes deterministic, idempotent dispatch via Composio Managed OAuth tools, verified by reading the post back from Facebook.

@@ -7,7 +7,7 @@
 > **Rule kept:** no technology beyond those named in the source documents. Where this design needs something the docs don't name, it's listed as a gap (Appendix A) and not chosen.
 > **Reference knowledge:** module, interface, seam, adapter, depth and "one adapter = hypothetical seam" come from the repository's `codebase-design` skill. The domain vocabulary and ADR format come from `domain-modeling`. "architecture-patterns" and "api-design-principles" are not installed, so general pattern knowledge stands in for them.
 
-> **Implementation baseline update (10 Dec 2026):** The Temporal-specific runtime design below is superseded on the active backend-bootstrap branch by the provisional DBOS Transact choice in the [workflow orchestrator benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS uses a shared PostgreSQL system database and portable JSON contracts across TypeScript/Python. API business-data ownership and the Python role boundaries remain in force. Production adoption remains **provisional** pending multi-process recovery, Conductor, workflow-upgrade, database-load and ambiguous-publish validation; older Temporal details remain historical context until this design is revised.
+> **Implementation baseline update (14 Dec 2026):** This document now describes **DBOS Transact** as the durable workflow orchestrator, the provisional choice recorded in the [workflow orchestrator benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS uses a shared PostgreSQL system database (`busmora_dbos`) and portable JSON contracts across TypeScript/Python. API business-data ownership and the Python role boundaries remain in force. Production adoption remains **provisional** pending multi-process recovery, workflow upgrades, database load and ambiguous-publish validation. Legacy Temporal references in older task records and research are historical only.
 
 ---
 
@@ -38,22 +38,22 @@ These are fixed by [SYSTEM-ARCHITECTURE.md](./SYSTEM-ARCHITECTURE.md). This docu
 | # | System decision | Consequence for the internal design |
 |---|---|---|
 | S-1 | **Platform-Centred backend** (SYS ADR-003). `busmora-api` is the **single owner and only writer** of all domain data, the Brain included. | All business rules and all state transitions live in NestJS modules. Python never writes domain tables. |
-| S-2 | **Python is stateless compute behind Temporal.** `busmora-workers` holds workflows (sequencing only) and the publish role. `busmora-ai` holds agents, crawling, retrieval, indexing, text/visual briefs and deterministic metrics. | Python code is organised around use cases and adapters, not around persistence. |
+| S-2 | **Python is stateless compute behind DBOS.** `busmora-workers` holds workflows (sequencing only) and the publish role. `busmora-ai` holds agents, crawling, retrieval, indexing, text/visual briefs and deterministic metrics. | Python code is organised around use cases and adapters, not around persistence. |
 | S-3 | **Amendment A1** (SYS ADR-004): internal HTTP from api to `ai-http` for **quick replies** and **read-only Brain retrieval** only. | Exactly one outbound HTTP adapter in api, with two operations. |
-| S-4 | **Persistence crosses languages through Temporal.** `api-activities` is a TypeScript activity worker hosting the "platform" activities. | NestJS modules expose activity adapters next to their HTTP adapters. |
-| S-5 | **Deterministic publishing** (SYS ADR-005): no LLM after Approval; Temporal `PostReleaseWorkflow` holds until exact dispatch minute; **Composio Managed OAuth (`FACEBOOK_*`)** in `workers-publish`; claim → attempt → publish → read-back. | The publishing module owns the claim and attempt records. The worker executes via Composio. |
-| S-6 | **Process roles:** `api-http`, `api-activities`, `workers-workflows`, `workers-publish`, `ai-http`, `ai-agent`, `ai-crawl` (+ `web`). | Each app has one entrypoint per role, over shared code. |
+| S-4 | **Persistence crosses languages through DBOS.** `api-workflows` is a TypeScript DBOS workflow app hosting the "platform" workflows and steps. | NestJS modules expose workflow/step adapters next to their HTTP adapters. |
+| S-5 | **Deterministic publishing** (SYS ADR-005): no LLM after Approval; DBOS `PostReleaseWorkflow` holds until exact dispatch minute; **Composio Managed OAuth (`FACEBOOK_*`)** in `workers-publish`; claim → attempt → publish → read-back. | The publishing module owns the claim and attempt records. The worker executes via Composio. |
+| S-6 | **Process roles:** `api-http`, `api-workflows`, `workers-workflows`, `workers-publish`, `ai-http`, `ai-agent`, `ai-crawl` (+ `web`). | Each app has one entrypoint per role, over shared code. |
 | S-7 | **Data:** PostgreSQL as source of truth, one schema per context. **Drizzle is the single migration toolchain.** Python reads eligibility/provenance views through read-only roles with row-level security. Qdrant and Redis are derived. | Migrations live only in api. Views are the contract with Python. |
 | S-8 | **No message bus.** Audit, usage and notification records are written **in the same transaction** as the change. | In-process domain events with same-transaction handlers. |
-| S-9 | **Auth:** Argon2id; 15-minute JWT; rotating refresh token in an HttpOnly cookie; stream cookie for SSE; 60-second asymmetric service JWT for api → ai; one Temporal API key per role. | Guards and signers live in a shared `platform/auth` area, not in business modules. |
-| S-10 | **Contracts:** code-first OpenAPI from `@nestjs/swagger`, with `oasdiff` in CI. Pydantic is canonical for Temporal payloads: JSON Schema → TypeScript types + Ajv. FastAPI's OpenAPI generates the api's `ai-http` client. | Versioned artifacts cross API/AI repository boundaries; consumers pin versions and never hand-edit generated code. |
+| S-9 | **Auth:** Argon2id; 15-minute JWT; rotating refresh token in an HttpOnly cookie; stream cookie for SSE; 60-second asymmetric service JWT for api → ai; least-privilege DBOS system-database credentials per role. | Guards and signers live in a shared `platform/auth` area, not in business modules. |
+| S-10 | **Contracts:** code-first OpenAPI from `@nestjs/swagger`, with `oasdiff` in CI. Pydantic is canonical for DBOS payloads: JSON Schema → TypeScript types + Ajv. FastAPI's OpenAPI generates the api's `ai-http` client. | Versioned artifacts cross API/AI repository boundaries; consumers pin versions and never hand-edit generated code. |
 | S-11 | **Four repositories**: `busmora-web`, `busmora-api`, `busmora-ai`, `busmora-docs`; this design covers API and AI/worker code. | Frontend concerns stop at the published contract. |
 
 **Stack used in this design:**
-- **TypeScript:** NestJS 10+, Passport.js + JWT, Argon2id, Drizzle ORM, Temporal TypeScript SDK, ioredis, class-validator, `@nestjs/swagger`, Ajv, `openapi-typescript`/`openapi-fetch` for the generated `ai-http` client.
-- **Python:** 3.11+, FastAPI + Uvicorn, LangGraph (`Orchestrator -> Director -> Specialists` + `SKILL.md` / `read_skill`), LiteLLM (centralized, no BYO AI Keys), Scrapling (`ai-crawl` only), Composio SDK/MCP (`workers-publish`), Temporal Python SDK, Qdrant client, SQLAlchemy/asyncpg, Pydantic v2.
-- **Infrastructure:** PostgreSQL 16+, Qdrant, Redis 7+, Temporal Cloud, Cloud KMS, S3-compatible object storage, Langfuse, Docker Compose.
-- **Built-ins only:** the Node.js runtime (e.g. `AsyncLocalStorage`, `crypto.randomUUID`), PostgreSQL features (schemas, views, row-level security, advisory locks), Temporal features (Schedules, signals, versioning/patching, test environments) and the Python standard library.
+- **TypeScript:** NestJS 10+, Passport.js + JWT, Argon2id, Drizzle ORM, DBOS TypeScript SDK, ioredis, class-validator, `@nestjs/swagger`, Ajv, `openapi-typescript`/`openapi-fetch` for the generated `ai-http` client.
+- **Python:** 3.11+, FastAPI + Uvicorn, LangGraph (`Orchestrator -> Director -> Specialists` + `SKILL.md` / `read_skill`), LiteLLM (centralized, no BYO AI Keys), Scrapling (`ai-crawl` only), Composio SDK/MCP (`workers-publish`), DBOS Python SDK, Qdrant client, SQLAlchemy/asyncpg, Pydantic v2.
+- **Infrastructure:** PostgreSQL 16+, Qdrant, Redis 7+, DBOS system database, Cloud KMS, S3-compatible object storage, Langfuse, Docker Compose.
+- **Built-ins only:** the Node.js runtime (e.g. `AsyncLocalStorage`, `crypto.randomUUID`), PostgreSQL features (schemas, views, row-level security, advisory locks), DBOS features (durable workflows, steps, queues, scheduled workflows, deterministic workflow IDs, messages, test environments) and the Python standard library.
 
 ---
 
@@ -67,7 +67,7 @@ The current product has Marketing Director, Roadmap, Business Brain, Deliverable
 1. **Single writer** (S-1): one NestJS codebase holds every business rule for 13 business areas. Without strong internal boundaries it becomes one tangled service.
 2. **Cross-context transactions are required.** For example, completing a Task writes document Deliverables, Posts, Candidates, usage, audit and notifications **in one transaction** (SYS §4.6).
 3. **Four engineers (`A, B, C, D`), 16 weeks, vertical-slice ownership** (K-01, PRD §13.1). A feature must be findable in one place, and members must not tread on each other across their designated workstreams.
-4. **Testability without the network.** LLMs, crawlers, Meta, X, KMS and Temporal must be replaceable in tests.
+4. **Testability without the network.** LLMs, crawlers, Meta, X, KMS and DBOS must be replaceable in tests.
 5. **A future Employee** (AG-8) should be addable as new configuration, capabilities and graph nodes, not a rewrite.
 6. **Long-lived workflows** (up to a month) need contracts and schemas that only grow (S-10).
 
@@ -76,7 +76,7 @@ The current product has Marketing Director, Roadmap, Business Brain, Deliverable
 | Alternative | What it is | Fit | Verdict |
 |---|---|---|---|
 | **A. Technical layering** | Global folders: `controllers/`, `services/`, `repositories/`, `entities/` | Simple to start, but every feature touches 4 global folders. Module ownership is invisible, and cross-context coupling grows silently. Fails forces 1 and 3. | Rejected |
-| **B. Modular monolith by bounded context, pragmatic layers inside each module** | One module per context. Inside each: `domain` (pure), `application` (use cases), `infrastructure` (persistence, adapters), `interface` (HTTP and activity adapters). Modules talk only through a small public interface. Ports exist only at real seams. | Matches the 11 contexts and the single writer. Makes cross-context transactions possible with one unit of work. Vertical slices land inside one module. Testable. | **Chosen** |
+| **B. Modular monolith by bounded context, pragmatic layers inside each module** | One module per context. Inside each: `domain` (pure), `application` (use cases), `infrastructure` (persistence, adapters), `interface` (HTTP and workflow/step adapters). Modules talk only through a small public interface. Ports exist only at real seams. | Matches the 11 contexts and the single writer. Makes cross-context transactions possible with one unit of work. Vertical slices land inside one module. Testable. | **Chosen** |
 | **C. Full Clean / Hexagonal everywhere** | Same modules as B, plus a port (interface) in front of **every** dependency: every repository, every module call, mappers at each ring | Maximal isolation, but most ports would have one adapter: hypothetical seams that cost a 4-person team time. The real DB is substitutable locally (Docker Compose), so repository ports buy little. | Rejected (B keeps its benefits where seams are real) |
 | **D. Vertical-slice per endpoint (feature folders, no shared domain)** | Each use case owns its handler, SQL and DTOs; little shared domain | Fast for CRUD, but the core rules (Post lifecycle, Knowledge lifecycle, Task capacity) would be duplicated across slices. Weak for invariant-heavy aggregates. | Rejected (but B's `application/` *is* organised per use case) |
 | **E. CQRS with separate read models / event sourcing** | Write model emits events; projections serve reads | Over-engineered for pilot scale. Conflicts with "no message bus". Adds projection drift. | Rejected |
@@ -86,12 +86,12 @@ The current product has Marketing Director, Roadmap, Business Brain, Deliverable
 ```mermaid
 flowchart TB
   subgraph Module["One business module (e.g. publishing)"]
-    IF["interface<br/>http controllers · activity adapters"]
+    IF["interface<br/>http controllers · workflow/step adapters"]
     APP["application<br/>use cases · contract implementation · event handlers · ports"]
     DOM["domain<br/>aggregates · value objects · domain events · policies"]
     INF["infrastructure<br/>Drizzle tables · repositories · mappers"]
   end
-  PLAT["platform/*<br/>db · events · auth · temporal · ai-gateway · crypto · storage · streams · errors · config · logging · clock"]
+  PLAT["platform/*<br/>db · events · auth · dbos · ai-gateway · crypto · storage · streams · errors · config · logging · clock"]
   CON["contract (this module's public face)<br/>interface + token · contract types · public events"]
   OTHER["another module's contract/<br/>(the ONLY thing other modules may import)"]
   IF --> APP
@@ -108,7 +108,7 @@ flowchart TB
 1. `domain` depends on **nothing** outside itself: no NestJS, no Drizzle, no other modules, no I/O. Time arrives as a parameter or through the `Clock` port.
 2. `application` may depend on its own `domain`, its own `infrastructure` (repositories), `platform` ports, its own `contract/` (which it implements), and **other modules' `contract/` only** (re-exported by their `index.ts`). It depends on the contract's **interface and token**, never on the class implementing it.
 3. `infrastructure` may depend on its own `domain` and on `platform/db`. It never depends on `application` or `interface`.
-4. `interface` (HTTP, activities) may depend only on its own `application`. Controllers and activities hold no business rules.
+4. `interface` (HTTP, workflow/step adapters) may depend only on its own `application`. Controllers and workflow/step adapters hold no business rules.
 5. **No module imports another module's `domain/`, `application/`, `infrastructure/` or `interface/`.** It imports only that module's `index.ts`, which exports **nothing but the `contract/` folder**. Domain classes, internal domain events, repositories and Drizzle tables are never exported. §3.5 explains why this keeps internal changes from reaching other modules.
 6. `platform/*` never imports from `modules/*`.
 7. Cycles between modules are forbidden. The allowed directions are fixed in §3.3.
@@ -116,14 +116,14 @@ flowchart TB
 **Why it fits:**
 - It turns the single-writer api into 13 deep modules with small interfaces. That gives locality for each owner and leverage for callers.
 - It keeps one unit of work across modules, as the same-transaction rule requires.
-- It puts ports exactly where two adapters genuinely exist: Temporal, `ai-http`, KMS, object storage, mail, clock, rate limiting. Production and test adapters both exist for each.
+- It puts ports exactly where two adapters genuinely exist: DBOS, `ai-http`, KMS, object storage, mail, clock, rate limiting. Production and test adapters both exist for each.
 
 ### 2.4 Internal patterns of the Python apps (same principles, smaller)
 
 | App | Pattern | Layers |
 |---|---|---|
-| `busmora-workers` | **Thin deterministic workflows + activity adapters** | `workflows/` (sequencing only; no business rules, no I/O; `PostReleaseWorkflow` holds until exact dispatch minute) → activity references by task queue. `publish/` is a small ports-and-adapters module: activities → **Composio Managed OAuth (`FACEBOOK_*`)** (with Phase 3 seam for IG/X). |
-| `busmora-ai` | **Ports and adapters around a pure domain** | `entrypoints/` (FastAPI routes, Temporal activities) → `application/` (use cases) → `domain/` (`Orchestrator -> Director -> Specialists`, modular `SKILL.md` / `read_skill`, `ROLE_TOOL_ALLOWLIST`, Hybrid Brain retrieval, intent qualification, AR/EN formatting, KPIs) ← `adapters/` (LiteLLM, Qdrant, read-only views, checkpoints, Scrapling for `ai-crawl` only, object storage, Redis Streams, Langfuse) |
+| `busmora-workers` | **Thin deterministic DBOS workflows + step adapters** | `workflows/` (sequencing only; no business rules, no I/O; `PostReleaseWorkflow` holds until exact dispatch minute) → workflow/step references by queue. `publish/` is a small ports-and-adapters module: steps → **Composio Managed OAuth (`FACEBOOK_*`)** (with Phase 3 seam for IG/X). |
+| `busmora-ai` | **Ports and adapters around a pure domain** | `entrypoints/` (FastAPI routes, DBOS workflows and steps) → `application/` (use cases) → `domain/` (`Orchestrator -> Director -> Specialists`, modular `SKILL.md` / `read_skill`, `ROLE_TOOL_ALLOWLIST`, Hybrid Brain retrieval, intent qualification, AR/EN formatting, KPIs) ← `adapters/` (LiteLLM, Qdrant, read-only views, checkpoints, Scrapling for `ai-crawl` only, object storage, Redis Streams, Langfuse) |
 
 The same dependency rule applies:
 - `domain` imports no adapters.
@@ -161,7 +161,7 @@ The same dependency rule applies:
 | `platform/events` | In-process **domain-event dispatcher**: same-transaction handlers + after-commit hooks | — | — |
 | `platform/auth` | Passport JWT strategy, access-token guard, stream-cookie guard, refresh-token rotation service, Argon2id hasher, service-JWT signer, `@CurrentTenant` | — | — |
 | `platform/tenancy` | `TenantContext` (workspace id, user id, trace id) and its propagation | — | — |
-| `platform/temporal` | Workflow starting and signalling; TS activity-worker bootstrap; Ajv validation of activity payloads | `WorkflowGateway` | Temporal client / in-memory recorder |
+| `platform/dbos` | Workflow enqueue and durable messaging; DBOS workflow-app bootstrap; Ajv validation of portable JSON payloads | `WorkflowGateway` | DBOS client / in-memory recorder |
 | `platform/ai-gateway` | Quick reply and Brain retrieval over `ai-http` | `AiGateway` (2 operations) | Generated `ai-http` client + service JWT / fake |
 | `platform/crypto` | KMS envelope encryption (encrypt only, in api) | `CredentialCipher` | Cloud KMS / fake |
 | `platform/storage` | Object storage for uploads; signed URL issuance where api needs it | `BlobStore` | S3-compatible / in-memory |
@@ -210,8 +210,8 @@ usage, audit, notifications ⇢ (subscribe) events of all modules; nobody depend
 2. Reading or writing another module's tables, including cross-module SQL joins. Cross-module references are **ID values**. Foreign keys are allowed only within a module and to `identity.workspaces`.
 3. Calling another module's contract from `domain/`.
 4. Cycles in the graph above. A new edge needs a design note.
-5. Business rules in controllers, activities, event handlers of `audit`/`usage`/`notifications`, or Python workflows.
-6. Any Python process writing domain tables. Python returns results through Temporal, and the owning module persists them.
+5. Business rules in controllers, workflow/step adapters, event handlers of `audit`/`usage`/`notifications`, or Python workflows.
+6. Any Python process writing domain tables. Python returns results through DBOS, and the owning module persists them.
 7. Any synchronous api → ai call other than the two `AiGateway` operations (S-3).
 8. Publishing tools or credential plaintext anywhere outside `workers-publish`.
 
@@ -219,11 +219,11 @@ usage, audit, notifications ⇢ (subscribe) events of all modules; nobody depend
 
 | App | Area | Owns | Exposed as |
 |---|---|---|---|
-| workers | `workflows/` | Sequencing of TaskExecution, Onboarding, PostRelease, Indexing, DataDeletion, DataExport, WorkspaceDeletion and the maintenance schedules | Temporal workflow types (task queue `workflows`) |
+| workers | `workflows/` | Sequencing of TaskExecution, Onboarding, PostRelease, Indexing, DataDeletion, DataExport, WorkspaceDeletion and the maintenance schedules | DBOS workflows (queue `workflows`) |
 | workers | `publish/` | **Composio Managed OAuth (`FACEBOOK_*`)** adapters, KMS decrypt, read-back | Activities on task queue `publish` |
 | ai | `employee` domain | LangGraph (`Orchestrator -> Director -> Specialists`: `research`, `content`, active `marketing-analyst`), modular `SKILL.md` (`read_skill`), `ROLE_TOOL_ALLOWLIST`, fixed ceiling guard | Activity `ai.run_agent_step`; HTTP `route-and-reply` & inline `ask-director` |
 | ai | `retrieval` domain | Hybrid Brain Retrieval (full PostgreSQL read by default; Qdrant + 1–2 hop expansion at scale), token ceiling, internal control route (`D-23`) | HTTP `brain-retrieval`; in-process to the graph |
-| ai | `intelligence` domain | Sanitization, quarantine, `JSON-LD` + content extraction, selective `>= 0.8` confidence scoring | In-process; crawl activities on task queue `ai-crawl` |
+| ai | `intelligence` domain | Sanitization, quarantine, `JSON-LD` + content extraction, selective `>= 0.8` confidence scoring | In-process; crawl workflows on queue `ai-crawl` |
 | ai | `content` domain | Text/platform formatting, Arabic/English language rules (`D-07`), visual-brief composition and claim support | In-process drafting; no native image execution in Phase 2 |
 | ai | `performance` domain | CSV/.xlsx normalization for explicit requested analysis via active `marketing-analyst` and deterministic KPIs | Activity `ai.compute_kpis` |
 
@@ -300,9 +300,9 @@ busmora-api/
 │   └── api/                                  # busmora-api — NestJS, TypeScript; sole domain writer
 │       ├── src/
 │       │   ├── main.http.ts                  # entrypoint for role api-http (REST + SSE + guarded /v1/admin/*)
-│       │   ├── main.activities.ts            # entrypoint for role api-activities (Temporal TS activity worker)
+│       │   ├── main.workflows.ts             # entrypoint for role api-workflows (DBOS TS workflow app)
 │       │   ├── http.module.ts                # root wiring for api-http: modules' http adapters + guarded Admin Web UI module + platform
-│       │   ├── activities.module.ts          # root wiring for api-activities: modules' activity adapters + platform
+│       │   ├── workflows.module.ts           # root wiring for api-workflows: modules' workflow/step adapters + platform
 │       │   ├── modules/                      # business modules, one per bounded context
 │       │   │   ├── identity/                 # Users, Workspaces, sessions, time zone
 │       │   │   │   ├── domain/               # aggregates, value objects, domain events, policies (pure TS)
@@ -316,7 +316,7 @@ busmora-api/
 │       │   │   │   │   └── mappers/          # row ↔ domain mapping
 │       │   │   │   ├── interface/            # adapters that call application use cases
 │       │   │   │   │   ├── http/             # controllers + request/response DTOs (class-validator, @nestjs/swagger)
-│       │   │   │   │   └── activities/       # Temporal activity implementations owned by this module (if any)
+│       │   │   │   │   └── workflows/        # DBOS workflow/step implementations owned by this module (if any)
 │       │   │   │   ├── contract/             # the ONLY public face of the module (§3.5)
 │       │   │   │   │   ├── identity.api.ts   # interface + injection token (e.g. IDENTITY_API)
 │       │   │   │   │   ├── identity.types.ts # contract types (plain, serialisable; not domain classes)
@@ -340,12 +340,12 @@ busmora-api/
 │       │   │   └── notifications/            # Notifications (handlers + queries)
 │       │   ├── platform/                     # technical capabilities shared by modules; no business rules
 │       │   │   ├── auth/                     # JWT strategy, guards (access, stream cookie), refresh rotation, Argon2id, service-JWT signer
-│       │   │   ├── tenancy/                  # TenantContext and its propagation (HTTP and activities)
+│       │   │   ├── tenancy/                  # TenantContext and its propagation (HTTP and workflows)
 │       │   │   ├── db/                       # Drizzle client, TransactionManager (ambient transaction)
 │       │   │   │   ├── migrations/           # the ONE migration history (generated SQL, reviewed in PR)
 │       │   │   │   └── roles/                # role, grant and row-level-security definitions for Python read roles
 │       │   │   ├── events/                   # in-process domain-event dispatcher; after-commit hooks
-│       │   │   ├── temporal/                 # WorkflowGateway port + adapter; worker bootstrap; Ajv payload validation
+│       │   │   ├── dbos/                     # WorkflowGateway port + adapter; worker bootstrap; Ajv payload validation
 │       │   │   ├── ai-gateway/               # AiGateway port + adapter over the generated ai-http client
 │       │   │   ├── crypto/                   # CredentialCipher port + KMS adapter
 │       │   │   ├── storage/                  # BlobStore port + object-storage adapter
@@ -359,19 +359,19 @@ busmora-api/
 │       │   │   ├── logging/                  # structured logger, redaction, trace propagation
 │       │   │   └── clock/                    # Clock port + system adapter
 │       │   └── generated/                    # machine-generated; never edited by hand
-│       │       ├── temporal-contracts/       # TS types generated from contracts/temporal JSON Schema
+│       │       ├── dbos-contracts/           # TS types generated from contracts/dbos JSON Schema
 │       │       └── ai-http-client/           # TS client generated from contracts/ai-http OpenAPI
 │       └── test/
-│           ├── fakes/                        # second adapters for every port (Temporal, AI, KMS, storage, mail, clock, rate limit)
+│           ├── fakes/                        # second adapters for every port (DBOS, AI, KMS, storage, mail, clock, rate limit)
 │           ├── builders/                     # aggregate and request builders; seeded-workspace helpers
 │           ├── domain/                       # pure unit tests per module (mirrors modules/*/domain)
 │           ├── integration/                  # use-case tests against real PostgreSQL (Docker Compose)
 │           ├── http/                         # end-to-end HTTP tests per module (app + test database)
-│           ├── activities/                   # activity tests in the Temporal TS test environment
+│           ├── workflows/                    # workflow/step tests against the DBOS test harness
 │           └── architecture/                 # import-boundary and dependency-direction checks
 ├── contracts/
 │   ├── api/                                  # public OpenAPI generated here; versioned artifact for busmora-web
-│   ├── temporal/                             # pinned JSON Schema artifact from busmora-ai
+│   ├── dbos/                                 # pinned JSON Schema artifact from busmora-ai
 │   └── ai-http/                              # pinned internal OpenAPI artifact from busmora-ai
 ├── deploy/
 │   └── compose/                              # local stores + API and pinned AI/worker images; documented dev overrides
@@ -393,26 +393,26 @@ busmora-ai/
 │   │   │   │   ├── data_export.py            # module-owned projections, package and expiry
 │   │   │   │   ├── workspace_deletion.py     # WorkspaceDeletionWorkflow
 │   │   │   │   └── maintenance.py            # scheduled workflows: retention sweep, reconciliation
-│   │   │   ├── activity_refs/                # typed references to activities on other task queues (platform.*, ai.*, crawl.*)
+│   │   │   ├── workflow_refs/                # typed references to workflows/steps on other queues (platform.*, ai.*, crawl.*)
 │   │   │   ├── publish/                      # role workers-publish (ports and adapters)
-│   │   │   │   ├── activities/               # publish_post_version, read_back, refresh_credential
+│   │   │   │   ├── steps/                    # publish_post_version, read_back, refresh_credential
 │   │   │   │   ├── mcp_server/               # Composio tool bridge (`FACEBOOK_*` in Phase 2; IG/X prepared for Phase 3)
 │   │   │   │   ├── platforms/                # anti-corruption adapters for Composio Facebook Pages (Phase 2; IG/X in Phase 3)
 │   │   │   │   └── secrets/                  # KMS decryption, in memory only
 │   │   │   ├── config/                       # settings validated with Pydantic models
 │   │   │   └── observability/                # logging setup, trace-id propagation
 │   │   └── tests/
-│   │       ├── workflows/                    # time-skipping workflow tests with stubbed activities
-│   │       ├── publish/                      # publish activities against fake platform adapters
+│   │       ├── workflows/                    # workflow tests with stubbed steps
+│   │       ├── publish/                      # publish steps against fake platform adapters
 │   │       └── fakes/                        # fake platforms, fake KMS
 │   └── ai/                                   # busmora-ai — Python; agents, crawling, retrieval
 │       ├── src/busmora_ai/
 │       │   ├── main_http.py                  # entrypoint for role ai-http (FastAPI, internal only)
-│       │   ├── main_agent.py                 # entrypoint for role ai-agent (Temporal activity worker)
-│       │   ├── main_crawl.py                 # entrypoint for role ai-crawl (Temporal activity worker)
+│       │   ├── main_agent.py                 # entrypoint for role ai-agent (DBOS workflow app)
+│       │   ├── main_crawl.py                 # entrypoint for role ai-crawl (DBOS workflow app)
 │       │   ├── entrypoints/                  # adapters that call use cases; no logic
 │       │   │   ├── http/                     # routes (route-and-reply, brain-retrieval), service-JWT verification, schemas
-│       │   │   └── activities/               # run_agent_step, extract_candidates, index_items, compute_kpis, crawl_*
+│       │   │   └── workflows/                # run_agent_step, extract_candidates, index_items, compute_kpis, crawl_*
 │       │   ├── application/                  # use cases + the ports they need
 │       │   ├── domain/                       # pure logic; no adapters
 │       │   │   ├── employee/                 # `Orchestrator -> Director -> Specialists`, modular `SKILL.md` (`read_skill`), `ROLE_TOOL_ALLOWLIST`, fixed ceilings
@@ -434,12 +434,12 @@ busmora-ai/
 │       └── tests/
 │           ├── domain/                       # pure tests: retrieval assembly, qualification, KPIs, formatting
 │           ├── application/                  # use cases with fake adapters
-│           ├── entrypoints/                  # FastAPI routes and activities with fakes
+│           ├── entrypoints/                  # FastAPI routes and DBOS workflows with fakes
 │           └── fakes/                        # fake LLM, fake vector store, fake crawler, fake views
 ├── packages/
-│   └── contracts-py/                         # CANONICAL Pydantic models: Temporal payloads, Canvas signal envelope
+│   └── contracts-py/                         # CANONICAL Pydantic models: DBOS payloads, Canvas signal envelope
 ├── contracts/                                # generated, verified and published as versioned artifacts
-│   ├── temporal/                             # JSON Schema exported from contracts-py for busmora-api
+│   ├── dbos/                                 # JSON Schema exported from contracts-py for busmora-api
 │   └── ai-http/                              # OpenAPI exported from ai-http for busmora-api
 ├── evaluation/                               # executable fixtures/runners; specs and evidence in busmora-docs
 ├── scripts/                                  # contract export, compatibility checks, local Python setup
@@ -470,8 +470,8 @@ busmora-ai/
 | **Ports and adapters (selective)** | `WorkflowGateway`, `AiGateway`, `CredentialCipher`, `BlobStore`, `Mailer`, `RateLimiter`, `Clock`, `Logger`; in ai: `Llm`, `VectorIndex`, `BrainViews`, `Crawler`, `Blob`, `CanvasSink`, `Tracer`; in workers: `PlatformPublisher` | Replace the network in tests. Every port has **two real adapters** (production + test). |
 | **Anti-corruption layer** | `workers/publish/platforms/*`; `platform/ai-gateway` | Meta and X API shapes and the `ai-http` client types never leak into domain types |
 | **Process manager** | Python workflows | Durable sequencing with timers and signals, while rules stay in api |
-| **Claim check** | Temporal payloads carry ids and object-storage keys | Avoids Temporal payload-size limits; content travels by reference |
-| **Idempotency key / idempotent consumer** | `platform/idempotency` (HTTP); activity idempotency by (workflow id, step); publish key = Post Version id | Local duplicate writes are suppressed; external publishing uses reconciliation and uncertainty holds (FR-36), not a local-key exactly-once guarantee |
+| **Claim check** | DBOS payloads carry ids and object-storage keys | Avoids large workflow payloads in the system database; content travels by reference |
+| **Idempotency key / idempotent consumer** | `platform/idempotency` (HTTP); step idempotency by (workflow id, step); publish key = Post Version id | Local duplicate writes are suppressed; external publishing uses reconciliation and uncertainty holds (FR-36), not a local-key exactly-once guarantee |
 | **Optimistic concurrency** | `version` columns on Post, Knowledge Item, intake/discovery drafts and Roadmaps; commands carry the version they act on | Stale edits and approvals are rejected (Approval binds to a version) |
 | **Pessimistic per-workspace lock** | PostgreSQL advisory transaction lock in `TaskCapacityPolicy` and the Post claim | Exact enforcement of "≤ 2 running Tasks" and of a single claim, under concurrency |
 | **Snapshot (frozen configuration)** | `employee.freezeConfiguration` → workflow input | In-flight runs are unaffected by later edits (SYS §7.7); the seam for a future Employee |
@@ -514,7 +514,7 @@ Everything in this section is **internal** to its module. Aggregates, value obje
 
 `OnboardingDraft` belongs to identity as initial workspace setup, with `id, workspaceId, version, status: editing|extracting|ready_for_confirmation|confirmed, source: website|manual, crawlId?, fields, fieldProvenance, extractionRevision?, confirmedAt?, confirmationId?`. Extraction may fail/partially complete without losing editable fields; crawl outcome remains separate. `fields: BusinessInformation` requires name, description, one or more offerings, country/serviceArea and conversionRoute `{state: ready|not_ready, routes: [{kind, value}]}`. Ready requires at least one valid route; not_ready is an explicit valid answer. Offering: `{id, name, description, category?, details?, pricing: {model: fixed|starting_from|quote_required|unknown, amount?: decimal-string, currency?: ISO-code}}`. Amount is optional even for fixed/starting_from until known, nonnegative when explicit, and requires currency; quote_required/unknown carry no numeric amount. No zero defaults. Optional website/social/contact/logo/colors/tone/languages/zone are progressive.
 
-Raw crawl observations belong to crawls; structured extraction is untrusted proposed data referenced by the draft. OnboardingWorkflow calls identity-owned platform activities to merge extraction into the draft with expected version and per-field origin; late extraction cannot overwrite owner-touched fields. Conflicts require inspection. Only explicit confirm of the displayed version emits `OnboardingConfirmed.v1` with immutable approved values/provenance and confirmationId. Brain consumes it in the **same transaction**, activates initial records once, and schedules indexing after commit. Failure rolls back confirmation and activation together. No initial Candidate queue or eligible draft embeddings. Identity never imports Brain internals or calls back into Brain; this event preserves the dependency direction `brain → identity`.
+Raw crawl observations belong to crawls; structured extraction is untrusted proposed data referenced by the draft. OnboardingWorkflow calls identity-owned platform workflows to merge extraction into the draft with expected version and per-field origin; late extraction cannot overwrite owner-touched fields. Conflicts require inspection. Only explicit confirm of the displayed version emits `OnboardingConfirmed.v1` with immutable approved values/provenance and confirmationId. Brain consumes it in the **same transaction**, activates initial records once, and schedules indexing after commit. Failure rolls back confirmation and activation together. No initial Candidate queue or eligible draft embeddings. Identity never imports Brain internals or calls back into Brain; this event preserves the dependency direction `brain → identity`.
 
 Events: `UserRegistered`, `EmailVerified`, `AuthIdentityLinked`, `SessionRevoked`, `WorkspaceCreated`, `OnboardingDraftUpdated`, `OnboardingConfirmed`, `BusinessTimeZoneChanged`, `WorkspaceDeletionRequested/Deleted`. Export/delete covers provider links, drafts and source dependencies; credential secrets never appear in export.
 
@@ -578,7 +578,7 @@ Generation uses current eligible context and saved answers; the first significan
 
 ### 6.4.2 Runtime resources and state
 
-`TaskStatus` remains requested/running/awaiting_clarification/completed/partially_completed/failed/cancelled (`awaiting_budget_approval` retired per D-55). Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or clarification pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and after commit signals that Task's `TaskExecutionWorkflow` (`admit` signal, deterministic id `admit:{taskId}:{admissionSeq}`); the workflow then calls `platform.start_task`, which re-checks the slot atomically. A reconciliation activity (BTD-ADR-05 pattern) re-signals admitted-but-not-running Tasks, and a waiting workflow re-checks on a timer rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
+`TaskStatus` remains requested/running/awaiting_clarification/completed/partially_completed/failed/cancelled (`awaiting_budget_approval` retired per D-55). Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or clarification pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and after commit signals that Task's `TaskExecutionWorkflow` (`admit` signal, deterministic id `admit:{taskId}:{admissionSeq}`); the workflow then calls `platform.start_task`, which re-checks the slot atomically. A reconciliation workflow (BTD-ADR-05 pattern) re-signals admitted-but-not-running Tasks, and a waiting workflow re-checks on a timer rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
 
 `ResourceReservation` records fixed per-task LLM/tool/time ceilings and settled usage per call, including children, concurrency and retries. When a fixed ceiling is reached, execution stops gracefully and returns a clear `partially_completed` result (no owner budget-extension pause). Router/quick replies use a rolling workspace quick-reply quota checked by `api-http` before calling read-only `ai-http`; when the optional Closed Beta feature flag is enabled (`D-73`), heavy tasks also decrement configurable `heavy_task_runs` quota. No tool/task splitting can evade limits.
 
@@ -690,7 +690,7 @@ Batch Review `ReviewSession` remains publishing-owned and measures only Post dec
 
 The storage names `brain_nodes` and `brain_edges` are kept from the product docs for traceability. Code uses the glossary terms `KnowledgeItem` and `Relationship`, and the mappers are the only place both names meet.
 
-**Cross-module references** are ID columns without foreign keys. The exception is `workspace_id`, which every table carries, with a foreign key to `identity.workspaces`. **Workspace deletion** is orchestrated module by module by `WorkspaceDeletionWorkflow` through each module's deletion activity, so no cascading foreign key crosses modules.
+**Cross-module references** are ID columns without foreign keys. The exception is `workspace_id`, which every table carries, with a foreign key to `identity.workspaces`. **Workspace deletion** is orchestrated module by module by `WorkspaceDeletionWorkflow` through each module's deletion workflow/step, so no cascading foreign key crosses modules.
 
 ### 7.3 Transactions
 - **One command = one transaction**, opened by the use case through `TransactionManager.run()`. Repositories, contract implementations and same-transaction event handlers all join it automatically through the ambient context.
@@ -706,7 +706,7 @@ The storage names `brain_nodes` and `brain_edges` are kept from the product docs
 
   If a hook fails after commit, a scheduled **reconciliation** workflow finds rows whose workflow should exist (e.g. a Task `requested` with no running workflow, or an item whose index version lags) and starts it.
 - **Isolation:** the default is read committed. **Advisory transaction locks** keyed by workspace serialise capacity checks and Post claims.
-- **Activities are idempotent.** Each "platform" activity carries the workflow id plus a step sequence number, and the owning module records processed step keys. A Temporal retry therefore re-applies nothing.
+- **Workflows and steps are idempotent.** Each "platform" step carries the workflow id plus a step sequence number, and the owning module records processed step keys. A DBOS recovery retry therefore re-applies nothing.
 
 ### 7.4 Migrations
 - **Drizzle is the single toolchain** (SYS ADR-008).
@@ -724,13 +724,13 @@ The storage names `brain_nodes` and `brain_edges` are kept from the product docs
 - `brain_read.eligible_items_v1`, `eligible_relationships_v1` and `adopted_rules_v1` expose version, lifecycle, epistemic kind, approval, verification, provenance/freshness and deletion generation. Source metadata belongs to `crawls`; copy only the needed public projection via its contract/events, not cross-module base-table joins. Domain editors use separate authorized queries to inspect pending/history states.
 - Historical work retrieval reads module-owned `conversation_read`, `tasks_read` and `deliverables_read` views (only each owner’s own tables, with identical tenant/eligibility grants), marked historical with dates/limitations and source dependencies. Exclude/redact rejected proposals and deleted content, including inferred preferences in old chats. Superseded observations cannot be current authority. If a source cannot be safely redacted at claim/span level, exclude that whole historical record/chunk until rebuilt safely. The document-only evaluation route must apply identical suppressions; raw snapshots/chunks cannot bypass governance.
 - Indexing runs after import, owner input, approval, edits, retirement, supersession and deletion. Jobs carry version + deletion generation, check current eligibility before and after writing, and remove stale points. Retrieval revalidation protects the asynchronous gap. Checkpoints revalidate context on resume; deleted/stale context cannot be replayed into new artifacts or action approval.
-- `busmora-workers` has **no database access**. Everything it needs arrives in activity results.
+- `busmora-workers` has **no database access**. Everything it needs arrives in workflow/step results.
 
 ---
 
 ### 7.6 Redesign schema and compatibility treatment
 
-These documents specify a prospective target; they do not establish production data exists. For a fresh implementation create only the current schema. If deployed v1.1 data/consumers exist, first inventory schema, consumer versions, pending approvals, running Temporal histories and retention duties. Expand with auth identities/optional local credentials, intake drafts, discovery/step/version/link tables and nullable Post schedule/origin/campaign fields. Backfill only evidenced relationships; unmappable origins remain explicit historical metadata, not invented ownership.
+These documents specify a prospective target; they do not establish production data exists. For a fresh implementation create only the current schema. If deployed v1.1 data/consumers exist, first inventory schema, consumer versions, pending approvals, running DBOS workflow records and retention duties. Expand with auth identities/optional local credentials, intake drafts, discovery/step/version/link tables and nullable Post schedule/origin/campaign fields. Backfill only evidenced relationships; unmappable origins remain explicit historical metadata, not invented ownership.
 
 Retire exclusive daily-aggregation and recurring-performance-review endpoints/jobs/tables and fixed planning-column fields. Historical review decisions/observations may be retained as access-controlled audit/history under deletion policy, not served as a current feature or recurring schedule. Cancel only retired periodic triggers after recording their disposition. Preserve Post Batch Review `review_sessions`, publishing attempts, approvals, provenance and safe in-flight workflows. Migrate legacy document-backed social content to one authoritative Post lineage with original approval hashes/evidence; never duplicate/send it or reinterpret old approval as approval of changed details. Legacy imported Brain values with no owner confirmation become ineligible intake proposals until confirmed; suppress derived indexes before exposing the new retrieval policy.
 
@@ -864,7 +864,7 @@ Google uses authorization-code OIDC with PKCE S256 and state/nonce. Validate dis
 | `GET /v1/deliverables`, `GET /v1/deliverables/{id}` | search/type/date/cursor → library; detail with immutable version/source/context/origin refs; no Post types |
 | `PATCH /v1/deliverables/{id}` | `{version,content,title?}` → new immutable version, same identity; stale 409; DeliverableVersionCreated. Chat revision uses same contract, not copy creation |
 | `POST /v1/analysis-uploads` | `{conversationId,analysisTaskId}` + multipart CSV/.xlsx → 202 upload/mapping status; task authorization, bounded parsing/size/sheet/row/cell validation; AnalysisUploadCreated/Rejected; no recurring workflow |
-| `GET /v1/analysis-uploads/{id}`, `POST /v1/analysis-uploads/{id}/confirm-mapping` | preview or `{version,mapping,period,units,currency?,identifiers}` → validated mapping/status; deterministic math via existing Task activities; duplicate/incompatible data 422; AnalysisMappingConfirmed |
+| `GET /v1/analysis-uploads/{id}`, `POST /v1/analysis-uploads/{id}/confirm-mapping` | preview or `{version,mapping,period,units,currency?,identifiers}` → validated mapping/status; deterministic math via existing Task workflows; duplicate/incompatible data 422; AnalysisMappingConfirmed |
 | `POST /v1/media` | multipart owner image → validation record `{id,version,hash,status,limits}`; type/size/dimensions/malware checks; immutable approved media reference, 422 invalid |
 | `POST /v1/data-exports`, `GET /v1/data-exports/{id}` | `{selection}` → 202 job/status/expiring URL; module-owned export projections and current deletion checks; requested/processing/completed/retry_needed; DataExportRequested/Completed |
 | `DELETE /v1/deliverables/{id}` | `{version}` → 202 deletion request; immediate deny marker, asynchronous purge/redact under §9.9; DeliverableDeletionRequested |
@@ -913,7 +913,7 @@ Public events use `.v1` envelopes `{eventId,workspaceId,actor,subjectId,subjectV
 - **Authorization model:** one role (the User owns their workspace). Authorization means **every resource belongs to the caller's workspace**. Repositories enforce it by requiring `workspaceId`; a cross-workspace id returns 404.
 - **Streams:** a separate guard reads the path-scoped stream cookie.
 - **Operators (`Admin Web UI`):** guarded `/v1/admin/*` endpoints behind strict Admin RBAC + Feature Flags (`D-74`), replacing `main.cli.ts`. Supports managing Closed Beta promo codes (`BUSM-XXXX-XXXX`), QR cards, CSV export, `heavy_task_runs` quota overrides, and operator/support actions. AI traces remain exclusively in Langfuse (`D-33`; no `admin_traces` in PostgreSQL). Every admin action is audited.
-- **api-activities:** the workspace comes from the workflow input and is checked against the target aggregate's workspace.
+- **api-workflows:** the workspace comes from the workflow input and is checked against the target aggregate's workspace.
 - **ai-http:** verifies the service JWT (`aud=busmora-ai`, 60 s) with the public key, and takes the workspace only from the claim.
 - **workers-publish:** has no inbound surface. It decrypts credentials in memory and never logs them.
 
@@ -921,24 +921,24 @@ Public events use `.v1` envelopes `{eventId,workspaceId,actor,subjectId,subjectV
 
 ### 9.2 Configuration
 - Each app has one typed configuration object, validated at startup: class-validator in api, Pydantic models in Python. Invalid configuration stops the process.
-- Secrets (Temporal API key per role, service-JWT private key in api / public key in ai, database credentials, provider keys) arrive from the secrets store, which is still open (OD-5). They are never committed.
+- Secrets (DBOS system-database credentials per role, service-JWT private key in api / public key in ai, database credentials, provider keys) arrive from the secrets store, which is still open (OD-5). They are never committed.
 - Per-role settings select the entrypoint's behaviour: task queue names, concurrency limits, and the `ai-crawl` browser-pool size (website crawling only).
 
 ### 9.3 Logging and tracing
 - **Structured logs** with `trace_id`, `workspace_id`, `task_id`/`post_id` where relevant, plus event name and outcome. The sink is open (OD-13).
 - **Redaction** of tokens, credential envelopes, passwords and cookie values happens in the logger, not at call sites.
-- The **trace id** starts at api-http, travels in the service JWT (HTTP path) and in workflow inputs (Temporal path; OD-9 covers full propagation), and is tagged on Langfuse traces.
+- The **trace id** starts at api-http, travels in the service JWT (HTTP path) and in workflow inputs (DBOS path; OD-9 covers full propagation), and is tagged on Langfuse traces.
 - Every agent action, tool call and error is logged in `busmora-ai` and traced exclusively in **Langfuse** with workspace, Task, model, prompt version and cost (NFR-08, D-33; storing `admin_traces` in Postgres is explicitly forbidden).
 
 ### 9.4 Error handling
 
 | Layer | Behaviour |
 |---|---|
-| Domain | Throws typed domain errors (`InvalidTransition`, `StaleVersion`, `CapacityExceeded`, `PolicyViolation`). Never HTTP or Temporal types. |
+| Domain | Throws typed domain errors (`InvalidTransition`, `StaleVersion`, `CapacityExceeded`, `PolicyViolation`). Never HTTP or DBOS types. |
 | Application | Lets domain errors pass; wraps adapter failures as `DependencyUnavailable` with context |
 | HTTP interface | The exception filter maps errors to the envelope and status (§8). Unknown errors become 500 with a correlation id and no internals. |
-| Activities (TS and Python) | Domain errors → **non-retryable** Temporal failures carrying the error code. Infrastructure failures → **retryable**, with the documented retry policies (agent tool/sub-agent retries up to 3 then authorized alternatives; site unreachable up to 2 retries; publishing only for reconciled retry-safe failures within authorization/window; uncertain acceptance is never automatically replayed). |
-| Workflows | Translate final failures into domain outcomes through platform activities: `partially_completed`, `failed` with a user-facing explanation, Post `failed` with reason. Never silent. |
+| Workflows and steps (TS and Python) | Domain errors → **non-retryable** DBOS failures carrying the error code. Infrastructure failures → **retryable**, with the documented retry policies (agent tool/sub-agent retries up to 3 then authorized alternatives; site unreachable up to 2 retries; publishing only for reconciled retry-safe failures within authorization/window; uncertain acceptance is never automatically replayed). |
+| Workflows | Translate final failures into domain outcomes through platform workflows: `partially_completed`, `failed` with a user-facing explanation, Post `failed` with reason. Never silent. |
 | LLM output | Parsed against Pydantic schemas; bounded self-correction within allowance; malformed commands/proposals fail closed. A clearly labelled narrative partial result may be saved but never converted to executable authority |
 
 ### 9.5 Caching (only where the docs require it)
@@ -952,26 +952,26 @@ Public events use `.v1` envelopes `{eventId,workspaceId,actor,subjectId,subjectV
 No HTTP response caching or query caching in api: not required, and it would complicate the single-writer consistency.
 
 ### 9.6 Background jobs
-**Temporal is the only background-job mechanism.** There are no in-process cron jobs or queues.
+**DBOS is the only background-job mechanism.** There are no in-process cron jobs or ad-hoc queues; DBOS queues and scheduled workflows carry all durable background work.
 
 | Job | Mechanism |
 |---|---|
 | Tasks, onboarding, publishing, indexing, data export/deletion and workspace deletion | Workflows (S-2) |
-| Retention sweep (unreferenced raw research data after 7 days; expired idempotency keys) | Temporal Schedule → maintenance workflow → platform activities |
-| Closing abandoned Batch Review Sessions (§8.1.2) | Same maintenance schedule → `publishing` activity |
-| Reconciliation (workflows that should exist after a failed after-commit hook; lagging index versions) | Temporal Schedule → maintenance workflow |
+| Retention sweep (unreferenced raw research data after 7 days; expired idempotency keys) | DBOS scheduled workflow → maintenance workflow → platform workflows/steps |
+| Closing abandoned Batch Review Sessions (§8.1.2) | Same maintenance schedule → `publishing` workflow |
+| Reconciliation (workflows that should exist after a failed after-commit hook; lagging index versions) | DBOS scheduled workflow → maintenance workflow |
 | Capacity queue | When a running Task ends, `tasks` signals the oldest queued Task's workflow. Each waiting workflow also re-checks on a durable timer as a fallback. |
 
 ### 9.7 Real-time
 - `busmora-ai` writes Canvas signals (`agent_started`, `agent_tool_used`, `agent_completed`, `agent_error`, `flow_connection`, plus `execution_event` for actual tool/service/workflow/input/hold records) to a **per-Task Redis Stream**, using the envelope from `contracts-py`.
-- Platform activities persist safe action summaries and publish `execution_event` after commit for actual workflow/service/input/hold transitions, using the same stream/state-hash transaction contract; workflow code itself performs no I/O. Missing live emissions recover from durable status, not invented animation.
+- Platform workflows persist safe action summaries and publish `execution_event` after commit for actual workflow/service/input/hold transitions, using the same stream/state-hash transaction contract; workflow code itself performs no I/O. Missing live emissions recover from durable status, not invented animation.
 - `platform/streams` in api-http reads them, replays from `Last-Event-ID` (or `after`), sends heartbeats, and sends **reset** when replay is impossible.
 - After a reset, the client redraws from `GET /v1/tasks/{id}/canvas`, which reads the per-Task Canvas state hash written atomically with the stream, then resumes the stream from the snapshot's position (§8.1.3).
 - Task-status chat messages are persisted by the `conversation` module (event handlers) and fetched by the frontend through queries.
 - **Ready for the Workspace Event Shell later:** UI events would be emitted by api event handlers into a per-workspace stream. The handler slot already exists (same-transaction handlers + after-commit hook).
 
 ### 9.8 Tenancy and security rules repeated in code
-- `workspaceId` is mandatory in every repository method, every activity input, every Qdrant filter, every object key prefix and every Redis key.
+- `workspaceId` is mandatory in every repository method, every workflow/step input, every Qdrant filter, every object key prefix and every Redis key.
 - Crawled text is sanitized and quarantined in `ai/domain/intelligence` **before** it reaches any prompt.
 - The SSRF guard lives in the crawler adapter.
 - Sub-agent tool scoping lives in the tool registry.
@@ -981,7 +981,7 @@ No HTTP response caching or query caching in api: not required, and it would com
 
 ### 9.9 Data lifecycle, deletion and recovery
 
-Follow SYS §4.5 for active deletion, minimal audit, backup limitations and restore suppression (FR-13, FR-42; NFR-09). `DataDeletionWorkflow` states are requested → processing → completed or retry_needed, with per-store evidence. In the initiating transaction increment deletion generation, deny reads/retrieval and record affected dependency IDs; disable relevant pending sends. Module activities purge/redact primary content, derived summaries/versions/citations, Qdrant/control chunks, Redis caches, object versions/exports/media, checkpoints and provider traces as applicable. Audit keeps only justified subject/action/actor/time/outcome metadata, never a deleted payload copy.
+Follow SYS §4.5 for active deletion, minimal audit, backup limitations and restore suppression (FR-13, FR-42; NFR-09). `DataDeletionWorkflow` states are requested → processing → completed or retry_needed, with per-store evidence. In the initiating transaction increment deletion generation, deny reads/retrieval and record affected dependency IDs; disable relevant pending sends. Module workflows purge/redact primary content, derived summaries/versions/citations, Qdrant/control chunks, Redis caches, object versions/exports/media, checkpoints and provider traces as applicable. Audit keeps only justified subject/action/actor/time/outcome metadata, never a deleted payload copy.
 
 Late jobs/index writes and export downloads revalidate deletion generation and current eligibility. Retention sweeps cannot resurrect deleted content because a reference remains. Backups are subject to documented expiry, not instant-erasure claims. A restore first applies protected deletion/disconnection suppressions, revokes stale jobs/tokens, reconciles external attempts and rebuilds eligible projections in isolation. Numeric retention, processor handling and backup coverage remain blockers G-18/SYS OD-21 until documented and tested.
 
@@ -1000,19 +1000,19 @@ Test frameworks are still open (OD-12). This strategy is framework-neutral. Foll
 | Layer / target | What is tested | How | Dependencies |
 |---|---|---|---|
 | **api · domain** | Aggregates, value objects, policies: Post state machine, claim rules, Knowledge lifecycle, capacity, expiry, rotation policy | Pure in-process unit tests, table-driven over every allowed and forbidden transition | none (in-process) |
-| **api · application** | Use cases and contract implementations through their public interfaces: transactions, cross-module writes, same-transaction handlers, after-commit hooks, idempotency, workspace scoping | Integration tests against **real PostgreSQL** (Docker Compose), with **fake adapters** for ports: Temporal recorder, fake AI gateway, fake KMS, in-memory blob, fixed clock | local-substitutable (PostgreSQL); fakes for remote ones |
+| **api · application** | Use cases and contract implementations through their public interfaces: transactions, cross-module writes, same-transaction handlers, after-commit hooks, idempotency, workspace scoping | Integration tests against **real PostgreSQL** (Docker Compose), with **fake adapters** for ports: DBOS recorder, fake AI gateway, fake KMS, in-memory blob, fixed clock | local-substitutable (PostgreSQL); fakes for remote ones |
 | **api · HTTP interface** | Routing, validation, error envelope, status codes, pagination, idempotency header, version conflicts, auth guards, cookie rules, SSE replay and reset (including `after`). Bulk approve/reject with mixed outcomes (one stale, one invalid, one already decided) and a retry under the same key. Review sessions: start closes an open one, end is idempotent, the sweep closes idle ones at last activity. Canvas snapshot from the live hash and from the durable fallback. | End-to-end tests booting the api-http app on a test database, with fake ports | as above + Redis |
-| **api · activities** | Each platform activity's contract (input validated by Ajv), idempotent re-execution, mapping of domain errors to non-retryable failures | Temporal TS SDK test environment invoking activities | as above |
+| **api · workflows** | Each platform workflow/step contract (input validated by Ajv), idempotent re-execution, mapping of domain errors to non-retryable failures | DBOS TS SDK test harness invoking workflows and steps | as above |
 | **api · architecture** | Dependency rule (§2.3), module import boundaries (only `contract/` is importable across modules), no `domain` → framework imports | Static import-graph check in CI (tooling open; Appendix A) | none |
 | **api · module contracts** | Each module's `contract/` interface and public events behave as documented: inputs, outputs, error codes, event payloads per version. Changes under `contract/` are additive, or add a new version. | A contract suite per module running against the real implementation and PostgreSQL, triggered on any change in that module; a CI diff check on `contract/` folders | PostgreSQL |
 | **Contracts** | Pydantic → JSON Schema → TS types up to date; schema evolution additive; `ai-http` client regenerated; `openapi.json` unchanged or additive (`oasdiff`) | CI checks on `contracts/` | none |
 | **Migrations** | Every migration applies on a copy of the previous schema; views and row-level security behave (a read-only role can't see another workspace, pending AI proposals or ineligible/deleted versions, while confirmed-intake and owner context remains usable) | Migration test job against PostgreSQL | PostgreSQL |
-| **workers · workflows** | Sequencing, Clarification wait and 7-day expiry, capacity wait, Post release at the Scheduled Time, expiry, cancellation, retries, reconciliation | Temporal Python **time-skipping** test environment with stubbed activities | none (in-process) |
+| **workers · workflows** | Sequencing, Clarification wait and 7-day expiry, capacity wait, Post release at the Scheduled Time, expiry, cancellation, retries, reconciliation | DBOS Python test harness with stubbed steps | none (in-process) |
 | **workers · workflow versioning** | Replaying recorded histories of in-flight workflows against new code | Replay tests on stored histories | none |
 | **workers · publish** | MCP tools and platform adapters: idempotency key use, attempt-before-call, read-back before retry, rate-limit cooldown, refresh → reconnect needed, Facebook text/link and single owner-image validation, uncertain-result hold; IG/X tests are Phase 3 | Fake platform adapters (the second adapter of `PlatformPublisher`) | true external → fakes |
 | **ai · domain** | Retrieval assembly (seed + hops, token ceiling, control route), intent qualification, sanitization/quarantine, formatting limits, KPI math | Pure tests | none |
 | **ai · application** | Agent step (graph runs to interrupt/finish with fake LLM responses), tool scoping per Sub-agent, extraction, indexing filters, crawl bounds | Fake LLM, fake vector index, fake crawler, fake views | fakes |
-| **ai · entrypoints** | `ai-http` routes: service-JWT verification (wrong audience, expired, bad signature), workspace taken only from claims, timeout budget; activity payload validation | FastAPI's test client + fakes; activity invocation | fakes |
+| **ai · entrypoints** | `ai-http` routes: service-JWT verification (wrong audience, expired, bad signature), workspace taken only from claims, timeout budget; workflow payload validation | FastAPI's test client + fakes; workflow invocation | fakes |
 | **Security** | Tenant isolation across api, views, Qdrant and object keys; prompt-injection quarantine; SSRF guard; no credential in logs | Dedicated suites using two seeded workspaces | mixed |
 | **System** | Walking-skeleton spikes (SYS §9.4); kill tests (stop a worker or api mid-task and mid-publish → resume, no duplicate); 100-workspace load test with stubbed LLM and crawler | Docker Compose environment (load tool open) | all |
 | **Evaluation** | Scenario set run in Treatment and Control (`D-23` internal control route) with frozen configuration; outputs exported for blind human scoring | `evaluation/` + Admin Web UI / test harness | real models |
@@ -1035,13 +1035,13 @@ Evaluation follows PRD §10: held-out contrast cases across **Arabic and English
 |---|---|---|
 | Domain terms in code | **Glossary terms only** (domain/GLOSSARY.md). Never the "Avoid" synonyms. | `KnowledgeItem` (not Node), `Post` (not Publication), `Review` vs `Approval` |
 | Storage names | snake_case, plural tables, schema per module; product-doc names kept where they exist | `brain.brain_nodes`, `publishing.post_versions` |
-| TS files | kebab-case, suffixed by role | `approve-post.command.ts`, `post.aggregate.ts`, `scheduled-time.value.ts`, `post.repository.ts`, `posts.controller.ts`, `approve-post.request.dto.ts`, `claim-post.activity.ts`, `post-published.event.ts` |
+| TS files | kebab-case, suffixed by role | `approve-post.command.ts`, `post.aggregate.ts`, `scheduled-time.value.ts`, `post.repository.ts`, `posts.controller.ts`, `approve-post.request.dto.ts`, `claim-post.step.ts`, `post-published.event.ts` |
 | TS types | PascalCase; use cases named `<Verb><Noun>` | `ApprovePost`, `ProposeCandidates`, `CompleteTask` |
 | Domain events | Past tense, PascalCase, from domain/events.md | `PostApproved`, `KnowledgeItemRetired` |
 | Error codes | UPPER_SNAKE, stable | `STALE_VERSION` |
 | Python modules | snake_case; packages by layer then area | `busmora_ai/domain/retrieval/assembly.py` |
-| Temporal workflows | PascalCase + `Workflow` | `PostReleaseWorkflow` |
-| Temporal activities | `<owner>.<verb_noun>` snake_case, owner = task queue family | `platform.claim_post`, `ai.run_agent_step`, `crawl.crawl_site`, `publish.publish_post_version` |
+| DBOS workflow classes | PascalCase + `Workflow` | `PostReleaseWorkflow` |
+| DBOS workflow/step contract names | `<owner>.<verb_noun>` snake_case; TypeScript workflow classes stay PascalCase | `platform.claim_post`, `ai.run_agent_step`, `workers.stub_run` |
 | Task queues | role-aligned | `platform`, `ai-agent`, `ai-crawl`, `publish`, `workflows` |
 | Workflow ids | deterministic, prefixed by kind | `task-{taskId}`, `post-{postId}-{scheduleRevision}`, `index-{itemId}-{version}`, `deletion-{workspaceId}` |
 | HTTP | plural nouns, kebab-case paths, verbs only for action sub-resources | `/v1/analysis-uploads`, `/v1/posts/{id}/approve` |
@@ -1051,19 +1051,19 @@ Evaluation follows PRD §10: held-out contrast cases across **Arabic and English
 ### 11.2 Coding rules
 1. **The dependency rule (§2.3) and module boundaries (§3.3) are enforced in CI.** A violation fails the build.
 2. **Domain code is pure.** No framework imports, no I/O, no current-time calls (use `Clock`), no randomness except via injected id generation.
-3. **Every repository method, activity input and external query is workspace-scoped.**
-4. **One command = one transaction = one use case file.** No business logic in controllers, activities, handlers of generic modules, or Python workflows.
+3. **Every repository method, workflow/step input and external query is workspace-scoped.**
+4. **One command = one transaction = one use case file.** No business logic in controllers, workflow/step adapters, handlers of generic modules, or Python workflows.
 5. **External side effects run after commit** with deduplication, fresh authority checks and provider reconciliation; local ids/keys cannot promise exactly-once remote execution.
 6. **No new port without two real adapters** (production + test).
 7. **Generated code is never edited.** Change the source (Pydantic model, DTO, FastAPI route) and regenerate.
-8. **Contracts evolve additively:** API, Temporal payloads and `brain_read` views.
-9. **Workflow code changes keep in-flight runs replayable** (Temporal versioning/patching); a replay test is required for changed workflows.
+8. **Contracts evolve additively:** API, DBOS payloads and `brain_read` views.
+9. **Workflow code changes keep in-flight runs recoverable** (DBOS checkpoint replay); a recovery test from a recorded workflow is required for changed workflows.
 10. **Prompts change by new version files**, never by editing a released version. The version used is recorded per run.
 11. **No plaintext secrets/tokens, unnecessary personal data or private reasoning in logs, traces, exceptions or workflow histories.** Credential envelopes travel only through the authorized api → publish boundary as ciphertext; prefer short-lived references. Metadata retention and external payload exposure are governed by §9.9 and SYS OD-1.
 12. **No LLM call in any publish path.** No crawler tool in non-research Sub-agents.
 13. **Strict typing:** no implicit `any` in TS; fully typed Pydantic models in Python. Value objects for time, money, ids and statuses; no raw strings for enums.
 14. **Errors are typed domain errors** with catalogued codes; no string-matching on messages.
-15. **Tests sit at the module interface:** contracts, use cases, routes, activities. Internal helpers are tested through them.
+15. **Tests sit at the module interface:** contracts, use cases, routes, workflows and steps. Internal helpers are tested through them.
 16. **Modules speak only through interfaces.**
     - Inject other modules by contract token; use contract types; subscribe to public `…vN` events.
     - Never export domain classes, internal events, repositories or tables.
@@ -1085,10 +1085,10 @@ Evaluation follows PRD §10: held-out contrast cases across **Arabic and English
 | 6 | **Expose and consume through the contract** | `publishing/contract/publishing.events.ts`; consuming modules' `application/handlers` | Map the internal `PostRescheduled` event to a new public `PostRescheduled.v1` contract. Adding an event is additive, so no existing consumer changes. `audit` subscribes to `PostRescheduled.v1` and appends an Audit Event; `notifications` needs nothing. No other module imports anything new from `publishing` except this public event. |
 | 7 | **Persistence** | `publishing/infrastructure` | If new columns are needed (e.g. `schedule_revision`), add them to the module's Drizzle schema, generate the migration into `platform/db/migrations`, and review the SQL. Expand-only. |
 | 8 | **Contract first (API)** | `publishing/interface/http` | Add the `RescheduleRequest` DTO (`{version,postVersionId,scheduledTime:{instant,zone,latenessAllowanceMinutes}}`, validated) and the response DTO. Add `POST /v1/posts/{id}/reschedule` with the `Idempotency-Key` requirement and error codes (`INVALID_TRANSITION`, `STALE_VERSION`). **Merge this signature PR first.** CI regenerates `openapi.json` and `oasdiff` confirms it is additive. |
-| 9 | **Temporal contract (if a workflow or activity changes)** | `busmora-ai/packages/contracts-py` → versioned `busmora-ai/contracts/temporal` artifact → `busmora-api/apps/api/src/generated` | Change the Pydantic model (additive), export JSON Schema, regenerate TS types. CI checks for drift and additivity. |
-| 10 | **Workflow change (if any)** | `workers/workflows/post_release.py` | Reuse the existing workflow with the new Scheduled Time. If its logic changes, guard the change with Temporal versioning and add a replay test with a recorded history. |
-| 11 | **Activity change (if any)** | `publishing/interface/activities` | `platform.claim_post` already checks state and version, so nothing changes. Any new activity must be idempotent per (workflow id, step). |
-| 12 | **AI involvement (if the feature needs it)** | `ai/domain` + `ai/application` + `ai/entrypoints/activities` | Add the use case behind a port, register the activity on the right task queue, emit Canvas signals only through `CanvasSink`, version any prompt. (Not needed for this example.) |
+| 9 | **DBOS contract (if a workflow or step changes)** | `busmora-ai/packages/contracts-py` → versioned `busmora-ai/contracts/dbos` artifact → `busmora-api/contracts/busmora-ai` | Change the Pydantic model (additive), export JSON Schema, regenerate TS types. CI checks for drift and additivity. |
+| 10 | **Workflow change (if any)** | `workers/workflows/post_release.py` | Reuse the existing workflow with the new Scheduled Time. If its logic changes, guard the change with a DBOS application version and add a recovery test from a recorded workflow. |
+| 11 | **Workflow/step change (if any)** | `publishing/interface/workflows` | `platform.claim_post` already checks state and version, so nothing changes. Any new step must be idempotent per (workflow id, step). |
+| 12 | **AI involvement (if the feature needs it)** | `ai/domain` + `ai/application` + `ai/entrypoints/workflows` | Add the use case behind a port, register the workflow on the right queue, emit Canvas signals only through `CanvasSink`, version any prompt. (Not needed for this example.) |
 | 13 | **Tests at each interface** | `test/integration`, `test/http`, `workers/tests/workflows` | Use case against PostgreSQL with a fake `WorkflowGateway` (assert the start was requested after commit). HTTP test for 200/409/422 + idempotent replay. Workflow time-skipping test for release at the new time. |
 | 14 | **Frontend handoff** | published `openapi.json` | Tag the contract version. The frontend regenerates types and adds the Batch Review action. |
 | 15 | **Docs** | `docs/adr` only if an internal decision changed | Most features need no ADR. Update domain/events.md and the glossary when the language changes. |
@@ -1111,7 +1111,7 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
 
 ### BTD-ADR-02 — Ports only at real seams; concrete repositories
 - **Context:** `codebase-design`: one adapter means a hypothetical seam. PostgreSQL is locally substitutable through Docker Compose.
-- **Decision:** ports for Temporal, `ai-http`, KMS, object storage, mail, rate limiting, clock and logging, each with a production and a test adapter. Repositories are concrete classes, and tests run against real PostgreSQL.
+- **Decision:** ports for DBOS, `ai-http`, KMS, object storage, mail, rate limiting, clock and logging, each with a production and a test adapter. Repositories are concrete classes, and tests run against real PostgreSQL.
 - **Considered:** a repository interface for every aggregate, with in-memory fakes. Rejected: double maintenance, and the fakes would diverge from real SQL behaviour (locks, constraints, row-level security).
 - **Consequences:** application tests need a database; they are faster to trust and slower to run.
 
@@ -1173,16 +1173,16 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
   - Checkpoints are not authoritative domain records, but may contain copies of private context; minimize payloads and govern them with deletion generations, retention and resume revalidation.
 - **Considered:**
   - Drizzle defining the checkpointer's tables: couples us to the library's internal schema;
-  - checkpoints in Temporal payloads: size limits, and it bloats history.
+  - checkpoints in DBOS payloads: size limits, and they bloat the workflow records.
 - **Consequences:** a documented exception to "Drizzle defines every table", limited to technical state. Deletion removes/redacts affected checkpoints, including item-level dependencies, and restore cannot resume with excluded context (§9.9).
 
 ### BTD-ADR-10 — Thin deterministic workflows; rules stay in api
 - **Context:** Python workflows sequence long work, but S-1 puts every rule in api.
 - **Decision:**
-  - Workflows only sequence activities, wait on signals and timers, and translate outcomes.
-  - Every decision (capacity, claim, transition validity, expiry) is a platform activity in the owning module.
+  - Workflows only sequence steps, wait on timers and durable messages, and translate outcomes.
+  - Every decision (capacity, claim, transition validity, expiry) is a platform workflow/step in the owning module.
 - **Considered:** rules inside workflows (the rejected B2 style). Rejected because it splits rules across languages.
-- **Consequences:** more activity round trips, accepted per SYS ADR-003. Workflows stay small and replay-safe.
+- **Consequences:** more workflow/step round trips, accepted per SYS ADR-003. Workflows stay small and recovery-safe.
 
 ### BTD-ADR-11 — Idempotency stored in PostgreSQL
 - **Context:** duplicate submissions must not create duplicate Tasks or approvals, even across restarts (FR-34; durable local command records, NFR-05).
@@ -1213,7 +1213,7 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
 - **Context:** MCP is the retained engineering tool boundary (SYS ADR-005), supporting FR-33–36; the PRD does not mandate a protocol. SYS ADR-002 forbids a fifth deployable.
 - **Decision:**
   - The MCP server module runs inside the `workers-publish` process.
-  - The publish activity invokes its tools; the transport between them is an internal detail.
+  - The publish workflow invokes its tools; the transport between them is an internal detail.
   - Platform specifics sit behind anti-corruption adapters.
 - **Considered:**
   - an MCP server as its own process role: an extra network hop and plaintext crossing a boundary;
@@ -1221,10 +1221,10 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
 - **Consequences:** the MCP tool interface stays the seam for adding platforms later (Instagram Business/X in Phase 3; other platforms need a separate product decision).
 
 ### BTD-ADR-15 — Canonical Pydantic contracts in a shared Python package
-- **Context:** workers, ai and api exchange Temporal payloads. Pydantic is canonical (SYS ADR-014).
+- **Context:** workers, ai and api exchange DBOS payloads. Pydantic is canonical (SYS ADR-014).
 - **Decision:**
   - `packages/contracts-py` holds every cross-language payload and the Canvas envelope.
-  - Workers and ai import it within `busmora-ai`. JSON Schema is exported into `busmora-ai/contracts/temporal` and published as a versioned artifact; `busmora-api` pins it and generates TS types into its API app.
+  - Workers and ai import it within `busmora-ai`. JSON Schema is exported into `busmora-ai/contracts/dbos` and published as a versioned artifact; `busmora-api` pins it and generates TS types into its API app.
 - **Considered:** models duplicated in each Python app. Rejected: drift between workers and ai.
 - **Consequences:** a payload change touches one package, regenerates artefacts, and must pass the additivity check.
 
@@ -1316,12 +1316,12 @@ These are not decided here. They are needed to build, and the docs don't name a 
 | G-6 | Python Redis client (Canvas signals, crawl cache) | `ai/adapters/canvas`, `ai/adapters/crawler` | new |
 | G-7 | Python JWT verification library for the service JWT | `ai/entrypoints/http` | new |
 | G-8 | Composio Python SDK/client for Facebook Pages (Phase 2; X API in Phase 3) | `workers/publish/platforms` | new |
-| G-9 | JSON Schema → TypeScript type generator | `contracts/temporal` → `generated/` | OD-8 |
+| G-9 | JSON Schema → TypeScript type generator | `contracts/dbos` → `generated/` | OD-8 |
 | G-10 | Logging sink, metrics and error tracking | §9.3 | OD-13 |
 | G-11 | Rate-limiting mechanism | `platform/rate-limit` | OD-14 |
 | G-12 | Email provider | `platform/mail` | OD-10 |
 | G-13 | Phase 4+ only: image generation/composition library, shaping and rights | Future native image design, not Phase 2 build/test scope | OD-11 |
-| G-14 | Local Temporal for Docker Compose | `deploy/compose`, workflow tests | OD-15 |
+| G-14 | Local DBOS system database for Docker Compose | `deploy/compose`, workflow tests | OD-15 |
 | G-15 | CI/CD runner and operator access model | `ci/`, BTD-ADR-16 | OD-16 |
 | G-16 | Values: pagination defaults and maxima, upload size limit, Canvas grace window, Redis Streams and Canvas-state retention, idempotency-key expiry, maximum items per bulk decision, Batch Review Session idle timeout | §8, §9 | OD-18, §9.3 of SYS |
 | G-17 | CSV/.xlsx parser and published templates, supported sheets/fields/limits; owner-media type/size/dimension limits and Facebook validation | FR-31, FR-38; resolve before release | SYS OD-18 |

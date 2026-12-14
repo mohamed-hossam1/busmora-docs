@@ -82,7 +82,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 **Problem and outcome.** The Facebook adapter needs a verified Composio transport and evidence contract without Meta App Review or browser automation. This task validates Composio Managed OAuth (`FACEBOOK_*` tools), Page selection, single-image publishing feasibility, and read-back verification.
 
 **Scope.** Owner-controlled Composio Managed OAuth authorization and Page selection (`FACEBOOK_GET_USER_PAGES`); a permitted real text/link and single-image spike using Composio `FACEBOOK_*` tools; KMS-encrypted connection-reference inventory; token/permission expiry and reconnect contract; compatible SDK/package manifest; operational ownership for progressive infrastructure, weekly dogfooding and client validation.
-**Excludes.** Product connection code (T19), scheduled Temporal dispatch (T35), production hardening (T38).
+**Excludes.** Product connection code (T19), scheduled DBOS dispatch (T35), production hardening (T38).
 
 **Acceptance criteria.**
 1. The spike record specifies the owner-authorized Composio Managed OAuth flow for text/link and single-image publishing, without Meta App Review / Tester Mode or browser-session automation.
@@ -170,7 +170,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 
 **Problem and outcome.** The polyglot design is the largest technical risk (SYS R-11, §9.4 spike 1). After this task a stub piece of work runs through every hop, survives a worker restart, and its events reach a client that reconnects.
 
-**Scope.** A request that starts durable work; a workflow in one runtime calling an activity in the other; a stub AI step that emits progress events; delivery of those events to a client with resume after disconnection; validated payloads between `busmora-api` and `busmora-ai` with a drift check; versioned JSON Schema and internal OpenAPI artifacts published from `busmora-ai` and pinned by `busmora-api`; deployment to the existing bootstrap staging environment for the Week-2 dogfooding cycle.
+**Scope.** A request that starts durable work; a workflow in one runtime calling a workflow or step in the other; a stub AI step that emits progress events; delivery of those events to a client with resume after disconnection; validated payloads between `busmora-api` and `busmora-ai` with a drift check; versioned JSON Schema and internal OpenAPI artifacts published from `busmora-ai` and pinned by `busmora-api`; deployment to the existing bootstrap staging environment for the Week-2 dogfooding cycle.
 **Excludes.** Real model calls, Tasks as a domain concept (T22), the Canvas interface (T33), authentication.
 
 **Acceptance criteria.**
@@ -180,7 +180,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 4. A payload that does not match the agreed shape is rejected at the boundary, and a mismatch between the two runtimes' definitions fails an automated check.
 5. The record states measured acknowledgement and event-delivery times.
 6. A process killed after committing a command but before starting/signalling its workflow is recovered by the existing reconciliation mechanism using the same deterministic identity. Repeated delivery creates no duplicate domain work.
-7. Cross-language payloads are versioned and validated; status/error envelopes distinguish retryable internal failures from unknown external outcomes. No browser state or plaintext secrets enter Temporal history or SSE payloads.
+7. Cross-language payloads are versioned and validated; status/error envelopes distinguish retryable internal failures from unknown external outcomes. No browser state or plaintext secrets enter DBOS workflow records or SSE payloads.
 
 **Requirement references.** FR-23; NFR-05; SYS §4.6, §6.4, §9.4 (spike 1), R-04, R-11; ADR-003, ADR-014; D-27, D-34.
 **Prerequisites.** P1-E01-T01.

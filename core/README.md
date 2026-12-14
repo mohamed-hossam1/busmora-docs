@@ -11,7 +11,7 @@ flowchart TD
     PRD["1. Product Requirements (prd.md)<br/><i>v2.0: AI Marketing Director, FR-01–58, AC-01–58</i>"]
     DS["2. Design System (DESIGN-SYSTEM.md)<br/><i>Tokens, Components, RTL-First Layouts</i>"]
     SYS["3. System Architecture (SYSTEM-ARCHITECTURE.md)<br/><i>Topology: 4 Deployables, 8 Process Roles, Security & A1</i>"]
-    BE["4. Backend Design (BACKEND-TECHNICAL-DESIGN.md)<br/><i>Server: NestJS Modular Monolith, Sole Writer, RLS & Temporal</i>"]
+    BE["4. Backend Design (BACKEND-TECHNICAL-DESIGN.md)<br/><i>Server: NestJS Modular Monolith, Sole Writer, RLS & DBOS</i>"]
     FE["5. Frontend Design (FRONTEND-TECHNICAL-DESIGN.md)<br/><i>Client: Next.js CSR, Workspace Event Shell, RTL-First</i>"]
 
     PRD --> DS
@@ -24,7 +24,7 @@ flowchart TD
 
 ### 1. [Product Requirements Document (`prd.md`)](./prd.md)
 * **Scope:** Authoritative functional requirements (FR-01 through FR-58), non-functional requirements (NFR-01 through NFR-09), and release acceptance scenarios (AC-01 through AC-58, with FR-47 and AC-26 retired) for the autonomous **AI Marketing Director** across its 16-week Phase 2 release contract.
-* **Key Sections:** email-link and Google sign-in (FR-50) + optional feature-flagged Beta promo/quota layer, confirmed intake with `JSON-LD` + selective auto-approval (`>= 0.8`), independent Director Chat (`/employee`) with `ClarificationCard` and structured `AgentCanvas` side panel, `Orchestrator -> Director -> Specialists` (`SKILL.md`/`read_skill`, active `marketing-analyst`), five diagnostic lenses as guidance (FR-14), saved Roadmap Discovery with `AI Prefill` & inline `Ask Director` and a complete step plan (FR-16, FR-51–54), dynamic multi-source research with fixed per-task LLM/tool/time ceilings returning `partial` (FR-27, `awaiting_budget_approval` retired), text-first content in Arabic and English only (D-07), Posts in Scheduling with Temporal dispatch hold & governed Facebook Page publishing via Composio Managed OAuth (FR-33–36, FR-55, D-54), CSV & Excel `.xlsx` for explicitly requested one-off analysis only (FR-38–40, FR-47 retired), context staleness holds (FR-48), honest unsupported execution handoffs (FR-49), guarded Admin Web UI (`/admin/*`, D-74), and explicit absence of daily/performance dashboards (FR-58).
+* **Key Sections:** email-link and Google sign-in (FR-50) + optional feature-flagged Beta promo/quota layer, confirmed intake with `JSON-LD` + selective auto-approval (`>= 0.8`), independent Director Chat (`/employee`) with `ClarificationCard` and structured `AgentCanvas` side panel, `Orchestrator -> Director -> Specialists` (`SKILL.md`/`read_skill`, active `marketing-analyst`), five diagnostic lenses as guidance (FR-14), saved Roadmap Discovery with `AI Prefill` & inline `Ask Director` and a complete step plan (FR-16, FR-51–54), dynamic multi-source research with fixed per-task LLM/tool/time ceilings returning `partial` (FR-27, `awaiting_budget_approval` retired), text-first content in Arabic and English only (D-07), Posts in Scheduling with DBOS dispatch hold & governed Facebook Page publishing via Composio Managed OAuth (FR-33–36, FR-55, D-54), CSV & Excel `.xlsx` for explicitly requested one-off analysis only (FR-38–40, FR-47 retired), context staleness holds (FR-48), honest unsupported execution handoffs (FR-49), guarded Admin Web UI (`/admin/*`, D-74), and explicit absence of daily/performance dashboards (FR-58).
 
 ### 2. [Design System (`DESIGN-SYSTEM.md`)](./DESIGN-SYSTEM.md)
 * **Scope:** Design tokens, UI component specifications, typography scales, color palettes, and strict RTL/LTR bidirectional layout rules for `busmora-web`.
@@ -32,7 +32,7 @@ flowchart TD
 ### 3. [System Architecture v2.0 (`SYSTEM-ARCHITECTURE.md`)](./SYSTEM-ARCHITECTURE.md)
 * **Scope:** Canonical system-level topology, deployable units, inter-process communication, and security posture for the 16-week Phase 2 release built by 4 engineers (`A, B, C, D`) under 3×–5× AI-assisted execution.
 * **Key Decisions:**
-  * **4 Deployables / 8 Process Roles:** `busmora-web`, `busmora-api` (HTTP + Activities), `busmora-workers` (Temporal Workflows + Composio Publisher), `busmora-ai` (Temporal Agents/Crawl + Internal HTTP).
+  * **4 Deployables / 8 Process Roles:** `busmora-web`, `busmora-api` (HTTP + DBOS workflows), `busmora-workers` (DBOS Workflows + Composio Publisher), `busmora-ai` (DBOS Agents/Crawl + Internal HTTP).
   * **Platform-Centred Backend (Option B1):** `busmora-api` is the single owner and sole writer of all PostgreSQL domain tables.
   * **Amendment A1 (Internal HTTP):** Direct synchronous HTTP on private loopback for fast interactive chat replies ($\le 3\text{s}$) and Hybrid Brain retrieval.
   * **Dual-Memory Brain:** Hybrid Brain retrieval (full structured approved PostgreSQL read by default; Qdrant semantic search + 1–2 hop expansion at scale) + procedural rules.
@@ -45,7 +45,7 @@ flowchart TD
   * **Encapsulated Contracts:** Modules communicate exclusively through public `contract/` interfaces; direct cross-module table access is strictly prohibited.
   * **Ambient Unit of Work:** Atomic transactional persistence via Drizzle ORM.
   * **Read-Only Python Views:** Python workers execute complex vector/graph queries using dedicated read-only credentials enforced by RLS.
-  * **Durable Orchestration:** Temporal workflows for background tasks, `JSON-LD` + `ai-crawl` onboarding, and `PostReleaseWorkflow` holding scheduled posts until dispatch via Composio.
+  * **Durable Orchestration:** DBOS workflows for background tasks, `JSON-LD` + `ai-crawl` onboarding, and `PostReleaseWorkflow` holding scheduled posts until dispatch via Composio.
 
 ### 5. [Frontend Technical Design (`FRONTEND-TECHNICAL-DESIGN.md`)](./FRONTEND-TECHNICAL-DESIGN.md)
 * **Scope:** Internal client architecture and state management of `busmora-web`.
