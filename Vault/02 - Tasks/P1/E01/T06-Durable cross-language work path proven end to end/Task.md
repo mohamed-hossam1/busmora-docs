@@ -2,7 +2,7 @@
 
 > **Current decision, 15 December 2026.** Use the application PostgreSQL database with a separate `dbos` schema. Enqueue and send through DBOS using the same open transaction as domain writes. Earlier outbox, cron, and after-commit approaches are superseded.
 
-- Jira: [KAN-13](https://ammaralaa470.atlassian.net/browse/KAN-13) (`P1-E01-T06`) · Status: **In Progress**
+- Jira: [KAN-13](https://ammaralaa470.atlassian.net/browse/KAN-13) (`P1-E01-T06`) · Status: **In Progress** (PRs opened; Jira transition pending)
 - Business capability: None (technical cross-language walking skeleton)
 - Governing spec: `planning/04-tasks-phase-1.md` (`P1-E01-T06`), `core/SYSTEM-ARCHITECTURE.md` (§3.5, §4.6, §4.7, §6.4, §6.5, §9.4), `core/BACKEND-TECHNICAL-DESIGN.md` (§2.3, §3, §3.4, §5.1, §8.1.3), `busmora-ai/docs/adr/0002`, `0003` & `0008`
 
@@ -143,6 +143,10 @@
 ## Open questions, limitations and delivery
 
 1. **Staging remains pending** under the agreed Q7/Q12 deferral until staging infrastructure is provisioned. The original Jira completion evidence asks for Week-2 staging; no cloud deployment is claimed.
-2. **Hosted CI has not run on these uncommitted changes.** Cross-repository CI requires pushing the matching `feature/P1-E01-T06-durable-cross-language-work-path-proven-end-to-end` branch to both `busmora-api` and `busmora-ai` (`BUSMORA_REPO_READ_TOKEN` if private).
+2. **Delivery PRs (target `epic/P1-E01-delivery-base-and-early-evidence`):**
+   - `busmora-api`: https://github.com/mohamed-hossam1/busmora-api/pull/4 (`4be5005`)
+   - `busmora-ai`: https://github.com/engakhattab/busmora-ai/pull/9 (`4f85483`)
+   - `busmora-docs`: https://github.com/mohamed-hossam1/busmora-docs/pull/25 (`031721b`)
+   - Merge order: merge `busmora-ai` contracts/workers before or alongside `busmora-api`.
 3. **Jira `KAN-13` AC6 text** still describes the earlier reconciliation mechanism and legacy Temporal wording pending engineer review/update; no remote Jira mutation was executed.
 4. **Operational constraints:** first boot on an empty DBOS system database initializes SDK migrations through `api-workflows` before concurrent Python worker startup. End-user auth, real LLM calls, business Tasks, and Canvas UI remain out of scope and stub routes/workflows are disabled in `production`.
