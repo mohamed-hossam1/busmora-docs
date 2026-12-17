@@ -77,7 +77,7 @@
 
 **Problem and outcome.** Each publishing task demonstrated its own cases. After this task all of the PRD's publication fault scenarios have been run together against a real **Composio-authorized Facebook Page**, with results stored as release evidence.
 
-**Scope.** Induced scenarios: retry after a proven pre-submit failure, two workers on one Post, delayed worker after timeout, `workers-publish` crash before/after Composio dispatch call, cancellation during Temporal `PostReleaseWorkflow` hold vs at dispatch minute, revoked Composio OAuth authorization (`reconnect_needed`), concurrent/stale OAuth callbacks, Composio error/malformed response handling, media replacement/expired access, a version changed after approval, a late job, an unknown result with delayed history or identical manual content, and a business-context change after approval (T68); both committed formats (text/link and single-image); checking the Page itself for duplicates; repair of defects found.
+**Scope.** Induced scenarios: retry after a proven pre-submit failure, two workers on one Post, delayed worker after timeout, `workers-publish` crash before/after Composio dispatch call, cancellation during DBOS `PostReleaseWorkflow` hold vs at dispatch minute, revoked Composio OAuth authorization (`reconnect_needed`), concurrent/stale OAuth callbacks, Composio error/malformed response handling, media replacement/expired access, a version changed after approval, a late job, an unknown result with delayed history or identical manual content, and a business-context change after approval (T68); both committed formats (text/link and single-image); checking the Page itself for duplicates; repair of defects found.
 **Excludes.** Bulk approval (`ReviewSession`, T82). Ordinary-owner production validation (T63).
 
 **Acceptance criteria.**
@@ -306,14 +306,14 @@
 
 **User story.** As an ordinary business owner, I want to authorize my Facebook Page via Composio Managed OAuth and publish an approved Post at its exact scheduled minute through production, so that the full product works seamlessly with my own account.
 
-**Problem and outcome.** Earlier weekly checks exercise the publishing path. This task provides final ordinary-owner Composio OAuth & Temporal `PostReleaseWorkflow` evidence under the production configuration for AC-30 and FR-33 (requiring zero Meta App Review / Tester Mode and zero browser-session automation).
+**Problem and outcome.** Earlier weekly checks exercise the publishing path. This task provides final ordinary-owner Composio OAuth & DBOS `PostReleaseWorkflow` evidence under the production configuration for AC-30 and FR-33 (requiring zero Meta App Review / Tester Mode and zero browser-session automation).
 
-**Scope.** Owner-controlled Composio Managed OAuth authorization, `FACEBOOK_GET_USER_PAGES` selection, exact-version (`postVersionId`) approval, Temporal `PostReleaseWorkflow` holding inside BusMora until dispatch minute (`D-49`), scheduled text/link and single-image (`media_assets`) publication via `workers-publish` + `FACEBOOK_*` tools, durable permalink/read-back, automatic dashboard lazy `Reconnect` (`reconnect_needed`), and disconnect checks, with evidence tied to the final build.
+**Scope.** Owner-controlled Composio Managed OAuth authorization, `FACEBOOK_GET_USER_PAGES` selection, exact-version (`postVersionId`) approval, DBOS `PostReleaseWorkflow` holding inside BusMora until dispatch minute (`D-49`), scheduled text/link and single-image (`media_assets`) publication via `workers-publish` + `FACEBOOK_*` tools, durable permalink/read-back, automatic dashboard lazy `Reconnect` (`reconnect_needed`), and disconnect checks, with evidence tied to the final build.
 **Excludes.** Other platforms and unapproved client actions.
 
 **Acceptance criteria.**
 1. An ordinary owner connects their own Facebook account and Page via Composio Managed OAuth; zero Meta App Review / Tester Mode or browser-session automation is required.
-2. An approved text/link Post and an approved single-image Post publish at their scheduled minute via Temporal + Composio and have matching durable permalink/read-back evidence.
+2. An approved text/link Post and an approved single-image Post publish at their scheduled minute via DBOS + Composio and have matching durable permalink/read-back evidence.
 3. Token expiry or permission revocation automatically exposes the dashboard lazy `Reconnect` action (`reconnect_needed`); the scoped OAuth callback verifies the intended Page and generation without releasing held Posts. Disconnect prevents new dispatch authorization under the old generation; in-flight outcomes remain subject to reconciliation.
 4. Evidence records build/configuration, Composio authorization generation, destination Page, approved `postVersionId`, and verified outcome, with secrets redacted.
 5. Failures route to T62/T99 for repair and rerun within Week 16; a relevant later build change invalidates and repeats the evidence.

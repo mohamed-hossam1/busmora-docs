@@ -20,7 +20,7 @@
 | Non-functional requirements (NFR-01–09) | 9 | 9 | 0 | 0 | 0 |
 | Acceptance scenarios (AC-01–25, AC-27–58; AC-26 retired) | 57 | 57 | 0 | 0 | 0 |
 
-All 57 active scenarios are fully committed, including AC-30 through ordinary-owner **Composio Managed OAuth (`FACEBOOK_*`)** and **Temporal `PostReleaseWorkflow` exact-minute hold**. Neither Meta App Review / Tester Mode nor browser-session automation is required. Weekly suites validate implemented behavior and T98 certifies the final repaired build. Composio lazy reconnect (`reconnect_needed`), durable no-resend controls and immutable media (`media_assets`) are testable refinements of existing requirements under [file 11](./11-execution-contract.md#runtime-boundaries-and-durable-handoffs), not new scope or new task IDs.
+All 57 active scenarios are fully committed, including AC-30 through ordinary-owner **Composio Managed OAuth (`FACEBOOK_*`)** and **DBOS `PostReleaseWorkflow` exact-minute hold**. Neither Meta App Review / Tester Mode nor browser-session automation is required. Weekly suites validate implemented behavior and T98 certifies the final repaired build. Composio lazy reconnect (`reconnect_needed`), durable no-resend controls and immutable media (`media_assets`) are testable refinements of existing requirements under [file 11](./11-execution-contract.md#runtime-boundaries-and-durable-handoffs), not new scope or new task IDs.
 
 All T65–T99 work remains scheduled. The 1,950-hour traditional baseline is compressed by the approved 3×–5× AI model with explicit allowances in [file 01](./01-assumptions-and-feasibility.md).
 
@@ -134,7 +134,7 @@ All T65–T99 work remains scheduled. The 1,950-hour traditional baseline is com
 | AC-27 | Contradictory or malicious source | Full | T28, T32, T44, T53 | Hostile source set; internal-fetch refusal | — |
 | AC-28 | Timeout, revocation, cancel race, overdue | Full | T39, T43, T55 | Induced faults on a real Page | — |
 | AC-29 | Mobile mixed-script review and approval | Full | T31, T54, T73 | Approval preview on a phone in both languages | — (was OV-20) |
-| AC-30 | Intended ordinary owner connects and publishes via Composio | Full | T03, T19, T35, T38, T43, T47, T55, T60, T63, T98 | Both formats via Composio Managed OAuth (`FACEBOOK_*`) & Temporal hold; lazy `Reconnect` and attributable read-back on final build | — |
+| AC-30 | Intended ordinary owner connects and publishes via Composio | Full | T03, T19, T35, T38, T43, T47, T55, T60, T63, T98 | Both formats via Composio Managed OAuth (`FACEBOOK_*`) & DBOS hold; lazy `Reconnect` and attributable read-back on final build | — |
 | AC-31 | Email verification link | Full | T09 | Replayed and expired link | — |
 | AC-32 | Google identity | Full | T70 | Demonstrated by the named tasks; evidence run in T96 and T98 | — (was OV-01) |
 | AC-33 | Optional offering pricing | Full | T26 | Four pricing models; missing is not zero | — |

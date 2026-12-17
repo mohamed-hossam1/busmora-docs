@@ -303,7 +303,7 @@
 **Completion evidence.** Two objectives compared for one business; AC-36 repeated with adaptive branching.
 **Risks and assumptions.** The question policy is an open item (OD-26); the first version is recorded as provisional.
 
-### P2-E04-T35 — Approved Post held by Temporal and published via Composio
+### P2-E04-T35 — Approved Post held by DBOS and published via Composio
 
 | Epic | Week | Assignee | Estimate | Range | Confidence |
 |---|---|---|---|---|---|
@@ -311,9 +311,9 @@
 
 **User story.** As a business owner, I want a post I approved to stay under BusMora's control until its exact scheduled minute and then appear on my Facebook Page with proof that it did, so that I can rely on the schedule and still edit or cancel before dispatch.
 
-**Problem and outcome.** Approved Posts go nowhere. After this task **Temporal `PostReleaseWorkflow` holds each scheduled Post inside BusMora until the exact dispatch minute** (never pre-submitting to Facebook with `published=false`), then atomically claims and dispatches unchanged approved text/link Posts via **Composio Managed OAuth (`FACEBOOK_*`)**, marking `published` only on platform read-back evidence.
+**Problem and outcome.** Approved Posts go nowhere. After this task **DBOS `PostReleaseWorkflow` holds each scheduled Post inside BusMora until the exact dispatch minute** (never pre-submitting to Facebook with `published=false`), then atomically claims and dispatches unchanged approved text/link Posts via **Composio Managed OAuth (`FACEBOOK_*`)**, marking `published` only on platform read-back evidence.
 
-**Scope.** Temporal `PostReleaseWorkflow` sleep/timer holding inside BusMora until exact dispatch minute (`D-49`, no `published=false` pre-submission); atomic claim rechecking version, destination, authorization generation, cancellation, and window before dispatch; durable idempotency key and attempt recorded before Composio call; `workers-publish` deterministic dispatch via Composio `FACEBOOK_*` tools with zero AI involvement after approval; durable post identity/permalink and matching read-back; states `submitted` and `published`; actual publication time; cancellation before dispatch. The [duplicate-prevention contract](./11-execution-contract.md#duplicate-prevention-and-cancellation-boundary) applies from the first live send.
+**Scope.** DBOS `PostReleaseWorkflow` sleep/timer holding inside BusMora until exact dispatch minute (`D-49`, no `published=false` pre-submission); atomic claim rechecking version, destination, authorization generation, cancellation, and window before dispatch; durable idempotency key and attempt recorded before Composio call; `workers-publish` deterministic dispatch via Composio `FACEBOOK_*` tools with zero AI involvement after approval; durable post identity/permalink and matching read-back; states `submitted` and `published`; actual publication time; cancellation before dispatch. The [duplicate-prevention contract](./11-execution-contract.md#duplicate-prevention-and-cancellation-boundary) applies from the first live send.
 **Excludes.** Image posts (T47), automated uncertain-outcome reconciliation (T39), expanded overdue and hold actions (T43). A minimal safe uncertainty hold is included now.
 
 **Acceptance criteria.**
@@ -436,7 +436,7 @@
 
 **Problem and outcome.** T35 provides working scheduled Composio publication. T38 hardens the `workers-publish` Composio adapter, KMS-encrypted connection-reference lifecycle, rate-limit/timeout boundaries, and redacted operational diagnostics for production.
 
-**Scope.** Pinned Composio SDK & `workers-publish` runtime; isolated workspace/account KMS decryption; OAuth token/permission health checks and lazy `reconnect_needed` transitions; safe handling of transient Composio gateway errors vs permanent auth failures; bounded Temporal activity heartbeats/deadlines; redacted diagnostics and Langfuse-free secret isolation; production configuration template for T60.
+**Scope.** Pinned Composio SDK & `workers-publish` runtime; isolated workspace/account KMS decryption; OAuth token/permission health checks and lazy `reconnect_needed` transitions; safe handling of transient Composio gateway errors vs permanent auth failures; bounded DBOS step heartbeats/deadlines; redacted diagnostics and Langfuse-free secret isolation; production configuration template for T60.
 **Excludes.** Unknown-publication reconciliation (T39), advanced held/cancelled states (T43), final ordinary-owner Composio validation (T63).
 
 **Acceptance criteria.**
@@ -448,7 +448,7 @@
 6. Production configuration documents SDK versions, KMS isolation, and safe diagnostics consistently with T16.
 7. The test evidence contains no OAuth tokens, API keys, or reusable secrets.
 8. Composio credentials and temporary media files are strictly workspace-isolated and cleaned; no Composio OAuth credential ever reaches `busmora-ai` or `ai-crawl`.
-9. Temporal activity deadlines, cancellation draining, and connection generation checks are documented and tested; timeout alone cannot authorize a replacement dispatch.
+9. DBOS step deadlines, cancellation draining, and connection generation checks are documented and tested; timeout alone cannot authorize a replacement dispatch.
 
 **Requirement references.** FR-33, FR-56; AC-30, AC-54; NFR-03, NFR-05; [Composio publishing contract](./11-execution-contract.md#publishing-through-composio-managed-oauth).
 **Prerequisites.** P1-E01-T03; P1-E02-T12, T16; P1-E03-T19; P2-E04-T35.
@@ -586,7 +586,7 @@
 
 **Problem and outcome.** Decision `D-55` retires `awaiting_budget_approval` and owner budget-extension approvals. After this task deterministic fixed per-task LLM/tool/time ceilings enforced outside the model account across orchestrator, director, specialists, concurrent calls, failed calls, and retries — stopping cleanly at any ceiling to emit a clear **`partial`** result (`FR-27`, `AC-09`) with no mid-run approval pause.
 
-**Scope.** Deterministic fixed per-task LLM/tool/time ceilings enforced in NestJS / Temporal outside the model (`D-55`); reservation and settlement across orchestrator, director, specialist calls, concurrent tool calls, and retries; graceful `partial` termination saving supported findings/drafts and explicitly stating what remained undone; clean retirement of `awaiting_budget_approval` and owner budget-extension UI/API; Langfuse trace attribution for ceiling stops (`D-33`).
+**Scope.** Deterministic fixed per-task LLM/tool/time ceilings enforced in NestJS / DBOS outside the model (`D-55`); reservation and settlement across orchestrator, director, specialist calls, concurrent tool calls, and retries; graceful `partial` termination saving supported findings/drafts and explicitly stating what remained undone; clean retirement of `awaiting_budget_approval` and owner budget-extension UI/API; Langfuse trace attribution for ceiling stops (`D-33`).
 **Excludes.** Customer charging or billing (Phase 4+). Closed Beta `heavy_task_runs` workspace quota gating (T83). Business marketing budget, which is a separate Brain fact.
 
 **Acceptance criteria.**
@@ -620,7 +620,7 @@
 **Acceptance criteria.**
 1. An approved Post not dispatched within its allowance becomes held and is not sent late.
 2. Revoking the Page's authorization before dispatch results in a held Post and a reconnect-needed status, with no send.
-3. Cancellation/disconnect before atomic dispatch authorization prevents a send. After authorization, the UI shows a stop request until reconciliation establishes cancelled with no submission, verified publication with manual-removal guidance, or uncertainty. It never reports cancelled solely because a Temporal activity timed out.
+3. Cancellation/disconnect before atomic dispatch authorization prevents a send. After authorization, the UI shows a stop request until reconciliation establishes cancelled with no submission, verified publication with manual-removal guidance, or uncertainty. It never reports cancelled solely because a DBOS step timed out.
 4. After disconnecting and reconnecting, a previously overdue or uncertain Post is still held.
 5. A pending Post whose proposed time passes shows expired and can be given a new time as a new version.
 6. Resolving a hold keeps approval only when details and bound authorization generation remain valid. Changed details or revoked authority require fresh approval; reconnecting alone releases nothing.

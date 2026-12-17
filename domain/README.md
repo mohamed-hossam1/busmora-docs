@@ -10,7 +10,7 @@ This directory documents the **Domain-Driven Design (DDD)** model for the BusMor
 flowchart LR
     G["1. Glossary (GLOSSARY.md)<br/><i>Ubiquitous Language</i>"] --> C["2. Bounded Contexts (contexts.md)<br/><i>Core, Supporting, Generic</i>"]
     C --> M["3. Domain Model (model.md)<br/><i>Aggregates, Entities, Invariants</i>"]
-    M --> E["4. Domain Events (events.md)<br/><i>Transactional Outbox & Messaging</i>"]
+    M --> E["4. Domain Events (events.md)<br/><i>Domain Events & Handlers</i>"]
 ```
 
 ### 1. [Glossary & Ubiquitous Language (`GLOSSARY.md`)](./GLOSSARY.md)
@@ -34,5 +34,5 @@ flowchart LR
 ### 4. [Domain Events Catalog (`events.md`)](./events.md)
 * Authoritative catalog of immutable domain facts:
   * Naming conventions: Past tense, PascalCase (e.g. `OnboardingConfirmed`, `PostApproved`, `PostHeldOnStaleness`, `ContextVersionChanged`, `TaskCeilingReached`, `StepSkipped`).
-  * Event envelope schemas and transactional outbox persistence rules.
-  * In-process dispatching for same-transaction consistency and Redis Streams transport for cross-process choreography.
+  * Event envelopes and ownership rules.
+  * In-process handlers run in the domain transaction. DBOS carries durable workflow commands across processes.

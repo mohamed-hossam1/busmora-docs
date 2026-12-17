@@ -119,7 +119,7 @@
 
 **Entry criteria.** Gate G1 passed.
 
-**Scope.** Manual setup and website import (`JSON-LD` + `ai-crawl` with selective `>= 0.8` additive auto-approval) into one confirmed draft; Brain activation; `Orchestrator -> Director -> Specialists` (`SKILL.md` / `read_skill`) work from Chat; typed results as documents and Posts; manual Post drafts; exact-version approval; Temporal `PostReleaseWorkflow` holding until exact dispatch minute and publishing via Composio (`FACEBOOK_*`); research report with citations; the structured `AgentCanvas` side panel; Discovery draft and adaptive questions. Added by the plan owner's decision on DR-2: clean-up of removed data from every derived copy (T65).
+**Scope.** Manual setup and website import (`JSON-LD` + `ai-crawl` with selective `>= 0.8` additive auto-approval) into one confirmed draft; Brain activation; `Orchestrator -> Director -> Specialists` (`SKILL.md` / `read_skill`) work from Chat; typed results as documents and Posts; manual Post drafts; exact-version approval; DBOS `PostReleaseWorkflow` holding until exact dispatch minute and publishing via Composio (`FACEBOOK_*`); research report with citations; the structured `AgentCanvas` side panel; Discovery draft and adaptive questions. Added by the plan owner's decision on DR-2: clean-up of removed data from every derived copy (T65).
 
 **Boundaries.** Composio Page connection; production hardening follows in T38. No image posts, no recovery from uncertain outcomes, no Roadmap generation yet. Calendar Month and Week views come in the next Epic (T78, T81). Added on 2026-11-14 from the former overflow register: Google sign-in (T70), completion of the evaluation library (T71), spreadsheet intake and requested analysis via active `marketing-analyst` (T72, T75), Settings (T73) and campaign packages (T74).
 
@@ -127,7 +127,7 @@
 1. On staging, an owner confirms a draft from manual entry and another from a website (`JSON-LD` + `ai-crawl` with `>= 0.8` additive auto-approve and lower-confidence candidate review).
 2. A substantive Chat request runs as a Task (`Orchestrator -> Director -> Specialists`) that uses confirmed Brain context and saves a document; a one-post request creates a Post in Scheduling and no duplicate document.
 3. The structured `AgentCanvas` side panel shows only events recorded for the selected conversation's Task.
-4. An approved text post is held by Temporal until the exact dispatch minute and published via Composio within its allowed window, with the platform's post identity and read-back stored; editing an approved detail blocks dispatch until re-approval.
+4. An approved text post is held by DBOS until the exact dispatch minute and published via Composio within its allowed window, with the platform's post identity and read-back stored; editing an approved detail blocks dispatch until re-approval.
 5. A research request returns a report whose material claims each link to an inspectable source.
 6. A Discovery draft with adaptive questions survives closing and reopening the browser.
 7. Every screen in the slice works in Arabic right-to-left and English left-to-right.
@@ -162,7 +162,7 @@
 **Exit criteria.**
 1. A publish attempt whose acceptance is unknown is reconciled against the platform or held; it is never sent twice.
 2. An approved post past its lateness allowance is held for a new time and approval; disconnecting blocks sends and reconnecting releases nothing by itself.
-3. Composio publishing worker runtime, token-expiry/reconnect flow, KMS decryption isolation, and Temporal `PostReleaseWorkflow` rollout checks pass T38's recorded verification.
+3. Composio publishing worker runtime, token-expiry/reconnect flow, KMS decryption isolation, and DBOS `PostReleaseWorkflow` rollout checks pass T38's recorded verification.
 4. A Task that needs an answer shows the `ClarificationCard` in Chat, releases its running slot and resumes FIFO when answered.
 5. Research stays inside fixed per-task LLM/tool/time ceilings across child, concurrent and retried work; exhaustion stops gracefully and returns a clear `partial` result (no `awaiting_budget_approval`).
 6. A source that contains instructions cannot trigger a tool, bypass a ceiling or cause an internal fetch.

@@ -4,6 +4,8 @@ This repository is the canonical source of truth for architectural standards, te
 
 Any agent working on frontend (`busmora-web`), backend (`busmora-api`), or AI services (`busmora-ai`) must inspect and follow the specifications documented here before making design or implementation decisions.
 
+> **Orchestrator note for AI agents:** The durable workflow orchestrator is **DBOS Transact**, using the `dbos` schema in the application PostgreSQL database across `busmora-api` and `busmora-ai`. If future tasks mention temporal ignore it and work with DBOS. Enqueue and send within the same PostgreSQL transaction as domain writes. Use DBOS workflows, steps, queues, deterministic `workflowID`s, portable JSON contracts, and the DBOS system database. See [`core/SYSTEM-ARCHITECTURE.md` §4.6](./core/SYSTEM-ARCHITECTURE.md) and [`core/BACKEND-TECHNICAL-DESIGN.md` §3.2](./core/BACKEND-TECHNICAL-DESIGN.md).
+
 ---
 
 ## 1. Global & Engineering Rules (`Vault/01 - Rules/`)
@@ -30,7 +32,7 @@ Before naming models, defining database entities, or creating UI components, con
 - [`domain/GLOSSARY.md`](./domain/GLOSSARY.md): Canonical terminology for all actors, marketing entities, and platform concepts (never invent alternate names).
 - [`domain/contexts.md`](./domain/contexts.md): Bounded contexts, ownership, and subdomain boundaries mapping directly to system modules.
 - [`domain/model.md`](./domain/model.md): Tactical aggregate definitions, invariants, and lifecycle state transitions.
-- [`domain/events.md`](./domain/events.md): Domain events catalog and transactional outbox schemas.
+- [`domain/events.md`](./domain/events.md): Domain events catalog and same-transaction handlers.
 
 ---
 
@@ -40,6 +42,6 @@ The 5 canonical documents governing system design and product requirements in [`
 
 - [`core/prd.md`](./core/prd.md): Authoritative product requirements document (PRD v2.0), user journeys, and release gates.
 - [`core/SYSTEM-ARCHITECTURE.md`](./core/SYSTEM-ARCHITECTURE.md): High-level system architecture, 4-repo layout, 8 process roles, auth cookies, and multi-tenant KMS envelope encryption.
-- [`core/BACKEND-TECHNICAL-DESIGN.md`](./core/BACKEND-TECHNICAL-DESIGN.md): Modular monolith architecture across 13 business modules, Drizzle ORM, Unit of Work, and Temporal workflows.
+- [`core/BACKEND-TECHNICAL-DESIGN.md`](./core/BACKEND-TECHNICAL-DESIGN.md): Modular monolith architecture across 13 business modules, Drizzle ORM, Unit of Work, and DBOS Transact workflows.
 - [`core/FRONTEND-TECHNICAL-DESIGN.md`](./core/FRONTEND-TECHNICAL-DESIGN.md): Next.js 14+ client-rendered architecture, feature boundaries, React Query caching, and SSE streams gateway.
 - [`core/DESIGN-SYSTEM.md`](./core/DESIGN-SYSTEM.md): Visual tokens, typography scale, component standards, and strict RTL-first bidirectional layout rules.

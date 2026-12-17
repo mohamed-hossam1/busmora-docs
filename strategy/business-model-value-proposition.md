@@ -121,7 +121,7 @@ These are reasons BusMora may be hard to copy, to be tested rather than assumed:
 | **LLM inference** | Heavier models for planning/synthesis, lighter for routing and extraction; early provisional sizing was ≤ $0.40 per task |
 | **Search, crawling and proxies** | Cache-first with freshness labels; early provisional sizing was ≤ $0.05 per search |
 | **Platform calls** | Facebook Graph API has no per-post charge but has rate limits; Phase 3 platforms (e.g. X) may charge per post |
-| **Infrastructure and support** | Temporal, databases, storage, observability, operator time |
+| **Infrastructure and support** | DBOS, databases, storage, observability, operator time |
 
 The provisional figures are sizing inputs only (SYSTEM-ARCHITECTURE §2.2), not measured results.
 

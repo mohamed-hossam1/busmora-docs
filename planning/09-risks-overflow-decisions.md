@@ -46,7 +46,7 @@ Performance, Composio publishing, and bilingual tuning occur weekly, with expand
 | DR-4 — Architecture | Use `busmora-web`, `busmora-api`, `busmora-ai` and `busmora-docs`; keep four deployables/eight roles; Python workers live in `busmora-ai` | Adopt/configure/build ownership in each task; alternatives in file 11 |
 | DR-5 — Parallel delivery | Domain/module separation and schema ownership settled | Four humans supervise AI work; automated PR linting and owned schema changes prevent merge contention |
 | DR-6 — Phase 2 order | Existing Epic sequence retained | Weekly staging validates each increment, including incomplete journeys |
-| DR-7 — Publishing access | Exclusively Composio Managed OAuth (`FACEBOOK_*`) + Temporal exact-minute hold (`D-49`, `D-54`) | T03/T19/T35/T38/T43/T47/T63; dashboard lazy `Reconnect`, no Meta App Review or browser automation |
+| DR-7 — Publishing access | Exclusively Composio Managed OAuth (`FACEBOOK_*`) + DBOS exact-minute hold (`D-49`, `D-54`) | T03/T19/T35/T38/T43/T47/T63; dashboard lazy `Reconnect`, no Meta App Review or browser automation |
 | DR-8 — Calendar | No extra buffer weeks | Repair/integration effort reserved inside the existing weeks |
 | DR-9 — Gates | Technical criteria continuously checked | Immediate owned repair; no dependent activation against a failing prerequisite |
 | DR-10 — Dependencies | Earlier-week startup prerequisites with explicit completion handoffs | Weekly integration and final repairs → T98; changes → T64 |

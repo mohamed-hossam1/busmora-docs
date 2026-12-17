@@ -7,7 +7,7 @@
 
 1. Phase 1 and Phase 2 are fully feasible and committed within 16 weeks under the owner-confirmed, benchmarked 3×–5× AI-assisted execution model: 99 tasks, seven Epics, four people, zero scope reduction.
 2. The 1,950-hour traditional manual-effort baseline becomes 390–650 human developer hours. Additional DoD and human-review allowances bring the planning envelope to 577.4–877 hours, leaving capacity for repair and integration.
-3. Publishing uses **Composio Managed OAuth (`FACEBOOK_*` tools) exclusively**, with Temporal `PostReleaseWorkflow` holding scheduled Posts until the exact dispatch minute and single owner-supplied image support. Direct Meta App Review / Tester Mode and Scrapling/Playwright browser publishing are eliminated. All 57 active scenarios, including AC-30, are fully scheduled.
+3. Publishing uses **Composio Managed OAuth (`FACEBOOK_*` tools) exclusively**, with DBOS `PostReleaseWorkflow` holding scheduled Posts until the exact dispatch minute and single owner-supplied image support. Direct Meta App Review / Tester Mode and Scrapling/Playwright browser publishing are eliminated. All 57 active scenarios, including AC-30, are fully scheduled.
 4. Staging deployment, dogfooding, quality tuning and cumulative regression happen every week. Week 16 completes stabilization, polish and certification of the final repaired build.
 
 ## Problem, goals and phase outcomes
@@ -38,7 +38,7 @@ Later-phase products already excluded by the PRD remain outside this plan. No Ph
 
 ## Architecture and alternatives
 
-The approved topology uses four repositories: `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Python workflow/publishing workers), and `busmora-docs` (documentation). The three code repositories produce four deployables (web, API, workers, AI) and eight process roles: web, api-http, api-activities, workers-workflows, workers-publish, ai-http, ai-agent and ai-crawl. Next.js calls the public NestJS API; Python Temporal workflows coordinate activities, and FastAPI remains internal AI/retrieval compute. NestJS is the sole domain writer. Only `workers-publish` decrypts Composio/OAuth credential envelopes and executes exact-version approved Posts via Composio (`FACEBOOK_*`) at the dispatch minute held by Temporal `PostReleaseWorkflow`; `ai-crawl` uses Scrapling exclusively for website crawling (`JSON-LD` + page content) and has no publishing credentials.
+The approved topology uses four repositories: `busmora-web` (Next.js), `busmora-api` (NestJS), `busmora-ai` (FastAPI, AI activities and Python workflow/publishing workers), and `busmora-docs` (documentation). The three code repositories produce four deployables (web, API, workers, AI) and eight process roles: web, api-http, api-workflows, workers-workflows, workers-publish, ai-http, ai-agent and ai-crawl. Next.js calls the public NestJS API; Python DBOS workflows coordinate steps, and FastAPI remains internal AI/retrieval compute. NestJS is the sole domain writer. Only `workers-publish` decrypts Composio/OAuth credential envelopes and executes exact-version approved Posts via Composio (`FACEBOOK_*`) at the dispatch minute held by DBOS `PostReleaseWorkflow`; `ai-crawl` uses Scrapling exclusively for website crawling (`JSON-LD` + page content) and has no publishing credentials.
 
 Authority links: [System Architecture](../core/SYSTEM-ARCHITECTURE.md), [Backend Design](../core/BACKEND-TECHNICAL-DESIGN.md), [Frontend Design](../core/FRONTEND-TECHNICAL-DESIGN.md), [Design System](../core/DESIGN-SYSTEM.md). The [execution contract](./11-execution-contract.md#architecture-and-resolution-status) records the alternatives and current decision provenance, including Composio Managed OAuth publishing.
 
@@ -90,7 +90,7 @@ FR/NFR/AC identifiers refer to the PRD. ADR/OD identifiers refer to the linked a
 | 64 primary plus 35 additional tasks | PASS — same task identifiers, owners and scheduled weeks |
 | AI-assisted capacity | PASS — owner-confirmed benchmarked 3×–5× throughput; full schedule validated |
 | Parallel delivery | PASS — domain/module isolation, schema ownership and automated PR linting are settled |
-| Publishing delivery | PASS — Composio Managed OAuth (`FACEBOOK_*`), Temporal `PostReleaseWorkflow` dispatch hold, fail-closed deduplication and verified read-back; no Meta App Review or browser-automation dependency |
+| Publishing delivery | PASS — Composio Managed OAuth (`FACEBOOK_*`), DBOS `PostReleaseWorkflow` dispatch hold, fail-closed deduplication and verified read-back; no Meta App Review or browser-automation dependency |
 | Epic sequencing and dependencies | PASS — earlier-week startup dependencies plus explicit same-week integration/certification handoffs |
 | Staging and value validation | PASS — every week from Week 1, with growing functionality and recorded feedback |
 | Quality and regression | PASS — per-change checks, weekly cumulative suites and final post-repair T98 certification |

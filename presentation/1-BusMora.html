@@ -628,18 +628,18 @@ slides.push({
 
 /* 9 — Architecture */
 slides.push({
-  notes: 'أربع خدمات: الويب Next.js، الـ API على NestJS، الـ Workers على Temporal بـ Python، وخدمة الـ AI على FastAPI وLangGraph. الأصفر هو طريق الطلب، والأزرق هو طريق الأحداث الراجعة: الـ AI بيكتب في Redis Stream والـ API بيبعتها للمتصفح بـ SSE. وتحت كله طبقة البيانات. لو المتصفح فصل الشغل مبيقفش.',
+  notes: 'أربع خدمات: الويب Next.js، الـ API على NestJS، الـ Workers على DBOS بـ Python، وخدمة الـ AI على FastAPI وLangGraph. الأصفر هو طريق الطلب، والأزرق هو طريق الأحداث الراجعة: الـ AI بيكتب في Redis Stream والـ API بيبعتها للمتصفح بـ SSE. وتحت كله طبقة البيانات. لو المتصفح فصل الشغل مبيقفش.',
   html() {
     const B = [
       { x: 150, l: 'busmora-web', st: 'Next.js 15', n: 'Admin + Workspace' }, { x: 616, l: 'busmora-api', st: 'NestJS', n: 'Auth · Tenancy · SSE' },
-      { x: 1082, l: 'busmora-workers', st: 'Python · Temporal', n: 'Workflows · Timers · MCP' }, { x: 1548, l: 'busmora-ai', st: 'FastAPI · LangGraph', n: 'Agents · GraphRAG' }
+      { x: 1082, l: 'busmora-workers', st: 'Python · DBOS', n: 'Workflows · Timers · MCP' }, { x: 1548, l: 'busmora-ai', st: 'FastAPI · LangGraph', n: 'Agents · GraphRAG' }
     ];
     let s = '', bx = '';
     B.forEach((b, i) => {
       bx += grp(.2 + i * .25, `<rect x="${b.x - 150}" y="50" width="300" height="170" rx="22" fill="var(--panel)" stroke="${i === 1 || i === 2 ? 'var(--bus)' : 'var(--line)'}" stroke-width="2.5"/>` +
         txt(b.x, 108, b.l, { cls: 'mono', size: 27, w: 500 }) + txt(b.x, 156, b.st, { cls: 'dsp', size: 27, fill: 'var(--bus)' }) + txt(b.x, 196, b.n, { size: 22, fill: 'var(--muted)', w: 400 }));
     });
-    const lab = ['REST + SSE', 'Temporal', 'REST'];
+    const lab = ['REST + SSE', 'DBOS', 'REST'];
     for (let i = 0; i < 3; i++) {
       const x1 = B[i].x + 154, x2 = B[i + 1].x - 154;
       s += arrow(x1, 135, x2, 135, { c: 'var(--bus)', d: .8 + i * .25, t: .4, w: 4 }) + txt((x1 + x2) / 2, 110, lab[i], { cls: 'mono', size: 20, fill: 'var(--muted)', d: 1 + i * .25 });
@@ -750,12 +750,12 @@ slides.push({
 
 /* 11 — Tech stack */
 slides.push({
-  notes: 'ده التك ستاك كامل حسب الطبقات. اختيار الأدوات كان على حسب الشغل: Next.js وNestJS للمنتج، وبايثون للـ AI والـ workers لأنها بيئة LangGraph، وكل قاعدة بيانات ليها دور واضح. مفيش Kafka ولا RabbitMQ لأن Temporal بيغطي التوزيع والتايمرات.',
+  notes: 'ده التك ستاك كامل حسب الطبقات. اختيار الأدوات كان على حسب الشغل: Next.js وNestJS للمنتج، وبايثون للـ AI والـ workers لأنها بيئة LangGraph، وكل قاعدة بيانات ليها دور واضح. مفيش Kafka ولا RabbitMQ لأن DBOS بيغطي التوزيع والتايمرات.',
   html() {
     const R = [
       ['Frontend', [['Next.js 15', 'N'], ['Tailwind CSS', 'T'], ['Radix UI', 'R']], 'var(--sky)'],
       ['API', [['NestJS', 'N'], ['Drizzle ORM', 'D'], ['Argon2id + JWT', 'A']], 'var(--sky)'],
-      ['Orchestration', [['Temporal Cloud', 'T'], ['Python Workers', 'P'], ['MCP', 'M']], 'var(--bus)'],
+      ['Orchestration', [['DBOS Transact', 'D'], ['Python Workers', 'P'], ['MCP', 'M']], 'var(--bus)'],
       ['AI', [['FastAPI', 'F'], ['LangGraph', 'L'], ['ModelGateway', 'G'], ['LangSmith', 'S']], 'var(--vio)'],
       ['Data', [['PostgreSQL', 'P'], ['Neo4j', 'N'], ['Qdrant', 'Q'], ['Redis', 'R'], ['Amazon S3', 'S']], 'var(--ok)'],
       ['Security & hosting', [['AWS KMS', 'K'], ['eu-central-1', 'E'], ['Datadog APM', 'D']], 'var(--stop)']

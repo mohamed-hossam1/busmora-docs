@@ -27,7 +27,7 @@ Phase 2: First Production-Ready Release (the 16-week release contract)
    ├── Dynamic multi-source research with fixed per-task LLM/tool/time ceilings returning graceful partial results (FR-24–28, D-55)
    ├── Text-first campaigns, visual briefs and owner media in Arabic and English (FR-29–32, D-07)
    ├── Document Deliverables (FR-41) + Posts in Scheduling: Month/Week/List/Unscheduled (FR-55, FR-57)
-   ├── Governed Facebook Page publishing via Composio Managed OAuth with exact-version approval, Temporal hold until dispatch minute, and recovery (FR-33–36, D-54)
+   ├── Governed Facebook Page publishing via Composio Managed OAuth with exact-version approval, DBOS hold until dispatch minute, and recovery (FR-33–36, D-54)
    ├── Requested one-off CSV / .xlsx analysis via active marketing-analyst (FR-38–40)
    ├── Context freshness holds (FR-48) + honest handoffs (FR-49)
    └── Settings, notifications (deep links + markAllReadBefore), full Arabic (RTL) / English (LTR) UI, guarded Admin Web UI (/admin/*) (FR-43–44, FR-56, D-74)
@@ -74,11 +74,11 @@ Retired and not replaced: Today Dashboard, Outcomes & Reviews, the Now/Next/Late
 | **Business Brain** | Hybrid retrieval (full structured approved PostgreSQL read by default; Qdrant + 1–2 hop expansion at scale); React Flow `BrainGraph` plus accessible list (mobile default); Procedural Rules; export and async deep delete with suppression. | Ontology designer and unrestricted graph workspace excluded. |
 | **Director & Diagnosis** | `Orchestrator -> Director -> Specialists` (`research`, `content`, active `marketing-analyst`) with `SKILL.md`/`read_skill` and `ROLE_TOOL_ALLOWLIST`; five diagnostic lenses as guidance. | Health scores, multiplicative priority indexes and mandatory worksheets excluded. |
 | **Roadmap** | Saved adaptive Discovery with `AI Prefill` & inline `Ask Director`; complete step plan with real dependencies; one active plan with versions/drafts/history; Skip/Revisit, owner attestation, approved revisions. | No Now/Next/Later columns, planning-column limits or periodic review dates. |
-| **Chat & Orchestration** | Fast Router, `Orchestrator -> Director -> Specialists`, `ClarificationCard`, structured `AgentCanvas` side panel, durable Temporal Tasks with two-slot FIFO admission and fixed ceilings returning `partial`. | Tool invention, recursive spawning, `awaiting_budget_approval`, and simulated progress prohibited. |
+| **Chat & Orchestration** | Fast Router, `Orchestrator -> Director -> Specialists`, `ClarificationCard`, structured `AgentCanvas` side panel, durable DBOS Tasks with two-slot FIFO admission and fixed ceilings returning `partial`. | Tool invention, recursive spawning, `awaiting_budget_approval`, and simulated progress prohibited. |
 | **Research Engine** | Dynamic multi-source research across accessible websites, reviews and community material, inspectable grounding, fixed per-task LLM/tool/time ceilings (FR-27). | Private/authenticated harvesting and comprehensive ad-library coverage excluded. |
 | **Content** | Text in Arabic and English only (D-07), visual briefs, owner-supplied single media. | Native image generation is Phase 4+. No 4-dialect register split. |
 | **Deliverables** | Versioned non-Post documents with lineage, search/filter, text/Markdown/CSV export. | No PDF/Word design suite. |
-| **Scheduling & Publishing** | Posts in Month/Week/List/Unscheduled; manual New Post; drag-and-drop rescheduling; `ReviewSession` bound to `postVersionId`; Temporal holds until exact dispatch minute; real Facebook Page publishing via Composio Managed OAuth (AC-30). | Instagram Business and X are Phase 3. Video, reels, stories and carousels excluded. |
+| **Scheduling & Publishing** | Posts in Month/Week/List/Unscheduled; manual New Post; drag-and-drop rescheduling; `ReviewSession` bound to `postVersionId`; DBOS holds until exact dispatch minute; real Facebook Page publishing via Composio Managed OAuth (AC-30). | Instagram Business and X are Phase 3. Video, reels, stories and carousels excluded. |
 | **Requested Analysis** | CSV / `.xlsx` via active `marketing-analyst` with documented templates, mapping preview, deterministic metrics, one-off document. | No recurring capture, dashboard, connected analytics or attribution engine. |
 | **Settings, Notifications & Admin** | Providers, region (country, currency, IANA zone), Arabic/English language choices, connections; contextual notifications with deep links + `markAllReadBefore`; guarded Admin Web UI (`/admin/*`). | No transient retry notifications; no operational CLI (`main.cli.ts`); no BYO AI Keys. |
 | **Localization & UX** | Full Arabic RTL / English LTR, mixed-script layouts, keyboard and mobile critical journeys. | Desktop-only workflows prohibited. |
@@ -141,7 +141,7 @@ The launch cohort is a product hypothesis to evaluate, not a validated market (P
 ### Journey 5: Campaign, Scheduling & Composio Facebook Publishing
 * She requests a two-week campaign in Arabic. Planning goes to Deliverables; the Posts appear in Scheduling.
 * In Batch Review she approves the exact displayed versions (`postVersionId`). One is rescheduled by drag, which creates a new version and requires fresh approval.
-* Temporal `PostReleaseWorkflow` holds the scheduled Post until the exact dispatch minute, then `workers-publish` rechecks authority and publishes via Composio; a timeout becomes "uncertain" and is reconciled rather than resent.
+* DBOS `PostReleaseWorkflow` holds the scheduled Post until the exact dispatch minute, then `workers-publish` rechecks authority and publishes via Composio; a timeout becomes "uncertain" and is reconciled rather than resent.
 
 ### Journey 6: Context Change
 * Sarah raises a price from EGP 5,000 to EGP 8,000. Only dependent documents are flagged and only the affected scheduled Post is held until she resolves it (FR-48).
@@ -189,9 +189,9 @@ gantt
 ```
 
 ### Assignee Ownership (`A, B, C, D`)
-* **Assignee A (Backend / Platform Lead):** NestJS modular monolith, Drizzle ORM, isolation, audit/usage/notifications, Temporal platform activities, Admin Web UI & Beta Promo APIs.
+* **Assignee A (Backend / Platform Lead):** NestJS modular monolith, Drizzle ORM, isolation, audit/usage/notifications, DBOS platform workflows, Admin Web UI & Beta Promo APIs.
 * **Assignee B (Frontend / UX Lead):** `busmora-web` Next.js CSR shell, Design System 3.0 (RTL/LTR Arabic & English), `ClarificationCard`, `AgentCanvas`, `BrainGraph` (React Flow), Roadmap Discovery (`AI Prefill`, `Ask Director`), Scheduling UI, Admin Web UI.
-* **Assignee C (Integrations & Publishing Lead):** Composio Managed OAuth (`FACEBOOK_*`), Temporal `PostReleaseWorkflow` (holding until dispatch minute), single-image publishing, reconciliation, holds, AC-30 production evidence.
+* **Assignee C (Integrations & Publishing Lead):** Composio Managed OAuth (`FACEBOOK_*`), DBOS `PostReleaseWorkflow` (holding until dispatch minute), single-image publishing, reconciliation, holds, AC-30 production evidence.
 * **Assignee D (AI / Research & Evaluation Lead):** `busmora-ai` (`Orchestrator -> Director -> Specialists`), modular `SKILL.md` / `read_skill`, `ai-crawl` (`JSON-LD` + selective auto-approval), Hybrid Brain Retrieval, active `marketing-analyst`, Langfuse observability, ~24-case evaluation.
 
 Milestones follow PRD §13.2 and `planning/02-roadmap-and-schedule.md` (Weeks 1–2 contracts and Composio/research spikes; Weeks 3–6 Phase 1 foundation; Weeks 7–13 Phase 2 feature build; Weeks 14–16 verification, security/load hardening, AC-30 production validation, and release certification). If capacity falls short, apply PRD §13.3: simplify within the contract, never cut truthful state, authorization, data controls, recovery, languages or real native workflows.

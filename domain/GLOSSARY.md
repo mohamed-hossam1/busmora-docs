@@ -267,7 +267,7 @@ _Avoid_: Confirmation, check
 ## Channel Connections
 
 **Platform**:
-An external social network BusMora publishes to via **Composio Managed OAuth (`FACEBOOK_*`)**: **Facebook Pages** in Phase 2 (held in Temporal `PostReleaseWorkflow` until the exact dispatch minute); **Instagram Business** and **X** in Phase 3.
+An external social network BusMora publishes to via **Composio Managed OAuth (`FACEBOOK_*`)**: **Facebook Pages** in Phase 2 (held in DBOS `PostReleaseWorkflow` until the exact dispatch minute); **Instagram Business** and **X** in Phase 3.
 _Avoid_: Channel (reserved for Brain category), network, provider
 
 **Connected Account**:

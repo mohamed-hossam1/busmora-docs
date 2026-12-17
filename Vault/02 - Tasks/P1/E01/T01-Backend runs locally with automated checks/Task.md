@@ -1,5 +1,8 @@
 # KAN-8 — Backend runs locally with automated checks
 
+> **Setup decision updated, 15 December 2026.** The application database hosts the `dbos` schema. All DBOS roles connect to that database using scoped credentials. Transactional enqueue shares the domain transaction. The former `busmora_dbos` setup is superseded. Drain or migrate existing workflows before switching and retain old history as required. See [benchmark decision](benchmark.md).
+
+
 - Jira: [KAN-8](https://ammaralaa470.atlassian.net/browse/KAN-8) · Last verified status: **In Review**, 2026-12-07
 - Business capability: None (technical foundation)
 
