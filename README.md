@@ -19,7 +19,7 @@ busmora-docs/
 │   ├── GLOSSARY.md               # Ubiquitous Language & Terminology
 │   ├── contexts.md               # Bounded Contexts & Subdomain Boundaries
 │   ├── model.md                  # Tactical Domain Aggregates & Invariants
-│   ├── events.md                 # Domain Events Catalog & Outbox Schemas
+│   ├── events.md                 # Domain Events Catalog
 │   └── README.md
 ├── strategy/                     # Product, Business & Governance Strategy
 │   ├── business-model-value-proposition.md # Value Proposition & Commercial Hypotheses
@@ -61,7 +61,7 @@ The domain taxonomy and aggregate models are in [**`domain/`**](./domain/README.
 * [**Ubiquitous Language & Glossary (`GLOSSARY.md`)**](./domain/GLOSSARY.md) — Canonical terminology, forbidden synonyms, and lifecycle statuses (AI Marketing Director, Onboarding Draft, Roadmap Discovery, Diagnostic Lenses, Context Staleness Holds, Honest Handoffs, ScheduledTime).
 * [**Bounded Contexts (`contexts.md`)**](./domain/contexts.md) — Clear boundaries and ownership across Core (Business Brain, Marketing Employee, Governed Publishing), Supporting, and Generic contexts.
 * [**Domain Model (`model.md`)**](./domain/model.md) — Aggregates, entity lifecycles, and domain invariants including post `held` states and per-task research budgets.
-* [**Domain Events (`events.md`)**](./domain/events.md) — Immutable domain event catalog, payload schemas, and transactional outbox conventions.
+* [**Domain Events (`events.md`)**](./domain/events.md) — Immutable domain event catalog and payload conventions.
 
 ---
 

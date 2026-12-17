@@ -7,6 +7,9 @@ Research snapshot: 10 December 2026. This is a vendor and architecture compariso
 **Question:** Among DBOS, Windmill, Inngest, and Hatchet, which is the best fit for BusMora when comparing durable-execution free-tier capacity, cloud versus self-host operation, reuse of existing PostgreSQL/Redis/compute, and production limitations? Other previously listed vendors are context only and out of the focused comparison.
 
 > **Decision for this branch: DBOS Transact.** Migrate the Temporal bootstrap integration to DBOS and use BusMora's existing PostgreSQL infrastructure for its system database. This closes the current implementation choice; it does not mark the production decision as locked.
+
+> **Architecture update, 15 December 2026.** DBOS now shares the application PostgreSQL database in its own `dbos` schema. The earlier dedicated database recommendation is superseded. Pass the same open PostgreSQL transaction to DBOS enqueue/send and domain writes. This removes the custom outbox and relay for workflow commands. Keep role permissions separate. The earlier benchmark remains historical evidence. Existing separate-database workflows must be drained or migrated before switching roles, and old history retained as required.
+
 >
 > **Open question — decision remains unlocked:** Can the planned production deployment meet DBOS's recovery guarantees for multiple API/worker processes without adding DBOS Conductor, or should Conductor be part of the production cost/operations plan? Validate this with multi-process crash/restart and in-flight workflow upgrade tests before locking the production architecture. Also measure system-database load and prove safe reconciliation of ambiguous social-publish outcomes.
 

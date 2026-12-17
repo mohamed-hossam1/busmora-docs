@@ -71,7 +71,7 @@
 | T60 | 15 | T12, T16, T19, T43, T69; the built product as frozen in Week 13 | 13 | 2 |
 | T61 | 16 | Findings of T53, T54, T56, T57, T59 | 15 | 1 |
 | T62 | 16 | Findings of T53, T54, T55, T57, T59 | 15 | 1 |
-| T63 | 16 | T03, T38, T43, T47, T55, T60; ordinary-owner Composio OAuth & Temporal workflow | 15 | 1 |
+| T63 | 16 | T03, T38, T43, T47, T55, T60; ordinary-owner Composio OAuth & DBOS workflow | 15 | 1 |
 | T64 | 16 | T11, T16, T55, T57, T59, T60 | 15 | 1 |
 | **T65** (additional) | 9 | T14, T15, T16, T17, T20, T21, T24, T28, T29 | 8 | 1 |
 | **T66** (additional) | 10 | T17, T24, T25, T26, T29, T31 | 8 | 2 |

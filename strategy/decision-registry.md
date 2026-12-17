@@ -57,8 +57,8 @@
 | # | Decision | Rationale |
 |---|---|---|
 | D-26 | **Four deployables** (`busmora-web`, `busmora-api`, `busmora-workers`, `busmora-ai`) running several process roles from **three code repositories** (`busmora-web`, `busmora-api`, `busmora-ai`), with `busmora-docs` as the fourth repository; workers are built from `busmora-ai` | Clean separation of user-facing API, worker scheduling, and AI workloads with clear repository ownership. |
-| D-27 | **Temporal Cloud** for durable workflows | Managed reliability for long-running, human-in-the-loop tasks and month-long scheduled Posts. |
-| D-28 | **Single region, Frankfurt (provisional)** | Managed hosting (Temporal Cloud, Langfuse Cloud) lacks MENA regions; initial owners do not require in-country residency (ADR-016). |
+| D-27 | **DBOS Transact** for durable workflows | PostgreSQL-backed durability (in the application DB `dbos` schema) for long-running, human-in-the-loop tasks and month-long scheduled Posts. |
+| D-28 | **Single region, Frankfurt (provisional)** | Managed hosting (application hosting, Langfuse Cloud) lacks MENA regions; initial owners do not require in-country residency (ADR-016). |
 | D-29 | **Custom Argon2id auth** with JWT access tokens and Redis refresh rotation; **Google OIDC** added on the same session architecture | Full control over tenancy and session security (FR-50). |
 | D-30 | **Cloud KMS envelope encryption** for OAuth credentials | Protects credentials at rest and in use. |
 | D-31 | **LiteLLM** gateway centralized in platform with an **Arabic/English bake-off** and cost ceilings (**no BYO AI Keys**) | Provider flexibility with quality and cost control; client-supplied AI keys (`BYO AI Keys`) are explicitly forbidden in UI and API. |
@@ -88,14 +88,14 @@
 | D-44 | **Agent Hierarchy (`Orchestrator -> Director -> Specialists`) & Active `marketing-analyst`** | Formalizes `Orchestrator -> Director -> Specialists` (`research`, `content`, and active `marketing-analyst` for requested CSV/`.xlsx` analysis) with strict `ROLE_TOOL_ALLOWLIST` per role (FR-20–21, FR-38–40). |
 | D-45 | **Customer-language extraction from accessible public sources** | Preserves original wording, source and date for buyer vernacular; public comments are sampled observations, not survey results (FR-25). |
 | D-46 | **Anti-Goodhart Governance via explicit approvals** | Prevents optimizing misleading proxy metrics; completion, publication and commercial impact stay distinct. |
-| D-47 | **Platform-Centred Backend (NestJS as Sole Writer)** | `busmora-api` owns all domain state and migrations; Python services are stateless compute behind Temporal (ADR-003). |
-| D-48 | **Internal HTTP for Quick Replies and Brain Retrieval (Amendment A1)** | Two synchronous internal endpoints (quick reply ≤ 3s and Brain search) bypass Temporal latency while keeping data ownership in api (ADR-004). |
-| D-49 | **Deterministic Publishing Without LLM After Approval** | Agents only draft; publishing is deterministic execution via Composio tools in `workers-publish` held by Temporal `PostReleaseWorkflow` until the exact dispatch minute (ADR-005). |
+| D-47 | **Platform-Centred Backend (NestJS as Sole Writer)** | `busmora-api` owns all domain state and migrations; Python services are stateless compute behind DBOS (ADR-003). |
+| D-48 | **Internal HTTP for Quick Replies and Brain Retrieval (Amendment A1)** | Two synchronous internal endpoints (quick reply ≤ 3s and Brain search) bypass DBOS workflow latency while keeping data ownership in api (ADR-004). |
+| D-49 | **Deterministic Publishing Without LLM After Approval** | Agents only draft; publishing is deterministic execution via Composio tools in `workers-publish` held by DBOS `PostReleaseWorkflow` until the exact dispatch minute (ADR-005). |
 | D-50 | **Approval Lifecycle Bound to Post Versions & Execution Details** | Approval binds to an immutable `PostVersion`, destination, `ScheduledTime` and authorization generation; any critical change creates a new version and needs fresh approval (ADR-006, FR-34). |
 | D-51 | **Four Repositories (`busmora-web`, `busmora-api`, `busmora-ai`, `busmora-docs`), updated by the project owner on 2026-11-15** | Separates web, NestJS and Python ownership while retaining documentation independently. Workers live in `busmora-ai`; versioned OpenAPI and activity contracts cross repository boundaries (ADR-002). |
 | D-52 | **Single Migration Toolchain (Drizzle ORM)** | `busmora-api` manages all PostgreSQL tables; Python reads eligible context via read-only views with RLS (ADR-008). |
 | D-53 | **Client-Rendered Application (FE-1) Prepared for Workspace Event Shell (FE-3)** | Next.js App Router for routing/layout only; data via React Query and feature modules with public `index.ts` interfaces (ADR-009). |
-| D-54 | **Composio Managed OAuth (`FACEBOOK_*` tools) Exclusively for Facebook Publishing & AC-30 Production Gate** | All Facebook Page connection and publishing use Composio Managed OAuth (`FACEBOOK_GET_USER_PAGES`, `FACEBOOK_CREATE_POST`, single-image support verified in Week 1); Temporal `PostReleaseWorkflow` holds scheduled Posts inside BusMora until the exact dispatch minute. Eliminates direct Meta App Review / Tester Mode gates and eliminates Scrapling/Playwright browser-session publishing (ADR-018, AC-30). |
+| D-54 | **Composio Managed OAuth (`FACEBOOK_*` tools) Exclusively for Facebook Publishing & AC-30 Production Gate** | All Facebook Page connection and publishing use Composio Managed OAuth (`FACEBOOK_GET_USER_PAGES`, `FACEBOOK_CREATE_POST`, single-image support verified in Week 1); DBOS `PostReleaseWorkflow` holds scheduled Posts inside BusMora until the exact dispatch minute. Eliminates direct Meta App Review / Tester Mode gates and eliminates Scrapling/Playwright browser-session publishing (ADR-018, AC-30). |
 
 ## 9. Core Contracts (introduced in v1.1, retained in v2.0)
 
@@ -149,7 +149,7 @@
 | Paid pilot with 1–3 businesses as a goal | D-08 (paid pilots are commercial learning only) |
 | Facebook + Instagram + X publishing; brand-template image composites | D-13, D-14 |
 | 4 content registers (Egyptian, Gulf-oriented, MSA, English) | D-07 (Arabic and English only) |
-| Meta Graph API Tester Mode / App Review (AC-30) and Scrapling/Playwright browser-session publishing | D-54 (Composio Managed OAuth exclusively; Temporal holds scheduled Posts until dispatch minute) |
+| Meta Graph API Tester Mode / App Review (AC-30) and Scrapling/Playwright browser-session publishing | D-54 (Composio Managed OAuth exclusively; DBOS holds scheduled Posts until dispatch minute) |
 | React Flow graph inside Employee Chat Canvas | D-17 (React Flow for `BrainGraph` only; structured `AgentCanvas` side panel in Chat) |
 | 10-page onboarding crawl requiring full manual confirmation of every item without auto-approval | D-18, D-24, D-62 (`JSON-LD` + selective auto-approval `confidence >= 0.8` additive only) |
 | Pure Qdrant vector+hop retrieval for all Brain reads | D-22 (Hybrid Brain Retrieval: full PostgreSQL read by default + Qdrant at scale) |

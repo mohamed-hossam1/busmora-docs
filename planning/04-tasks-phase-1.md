@@ -179,7 +179,7 @@ All four tasks follow the [Week-1 completion contract](./11-execution-contract.m
 3. A client that disconnects and reconnects renders missed events in order without duplicate effects. Stable event IDs allow replay deduplication; an expired cursor returns an explicit reset and authoritative snapshot instead of silently losing state.
 4. A payload that does not match the agreed shape is rejected at the boundary, and a mismatch between the two runtimes' definitions fails an automated check.
 5. The record states measured acknowledgement and event-delivery times.
-6. A process killed after committing a command but before starting/signalling its workflow is recovered by the existing reconciliation mechanism using the same deterministic identity. Repeated delivery creates no duplicate domain work.
+6. Domain state and DBOS enqueue commit in one PostgreSQL transaction using the `dbos` schema in the application database. Rollback removes both. Worker restart recovers the committed workflow using its deterministic identity.
 7. Cross-language payloads are versioned and validated; status/error envelopes distinguish retryable internal failures from unknown external outcomes. No browser state or plaintext secrets enter DBOS workflow records or SSE payloads.
 
 **Requirement references.** FR-23; NFR-05; SYS §4.6, §6.4, §9.4 (spike 1), R-04, R-11; ADR-003, ADR-014; D-27, D-34.

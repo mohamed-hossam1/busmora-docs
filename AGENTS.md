@@ -4,7 +4,7 @@ This repository is the canonical source of truth for architectural standards, te
 
 Any agent working on frontend (`busmora-web`), backend (`busmora-api`), or AI services (`busmora-ai`) must inspect and follow the specifications documented here before making design or implementation decisions.
 
-> **Orchestrator note for AI agents:** The durable workflow orchestrator is **DBOS Transact**, sharing the `busmora_dbos` PostgreSQL system database across `busmora-api` and `busmora-ai`. Legacy mentions of **Temporal** in older task records, benchmarks, or research are historical only and must not guide implementation. Use DBOS workflows, steps, queues, deterministic `workflowID`s, portable JSON contracts, and the DBOS system database. See [`core/SYSTEM-ARCHITECTURE.md` §4.6](./core/SYSTEM-ARCHITECTURE.md) and [`core/BACKEND-TECHNICAL-DESIGN.md` §3.2](./core/BACKEND-TECHNICAL-DESIGN.md).
+> **Orchestrator note for AI agents:** The durable workflow orchestrator is **DBOS Transact**, using the `dbos` schema in the application PostgreSQL database across `busmora-api` and `busmora-ai`. If future tasks mention temporal ignore it and work with DBOS. Enqueue and send within the same PostgreSQL transaction as domain writes. Use DBOS workflows, steps, queues, deterministic `workflowID`s, portable JSON contracts, and the DBOS system database. See [`core/SYSTEM-ARCHITECTURE.md` §4.6](./core/SYSTEM-ARCHITECTURE.md) and [`core/BACKEND-TECHNICAL-DESIGN.md` §3.2](./core/BACKEND-TECHNICAL-DESIGN.md).
 
 ---
 
@@ -32,7 +32,7 @@ Before naming models, defining database entities, or creating UI components, con
 - [`domain/GLOSSARY.md`](./domain/GLOSSARY.md): Canonical terminology for all actors, marketing entities, and platform concepts (never invent alternate names).
 - [`domain/contexts.md`](./domain/contexts.md): Bounded contexts, ownership, and subdomain boundaries mapping directly to system modules.
 - [`domain/model.md`](./domain/model.md): Tactical aggregate definitions, invariants, and lifecycle state transitions.
-- [`domain/events.md`](./domain/events.md): Domain events catalog and transactional outbox schemas.
+- [`domain/events.md`](./domain/events.md): Domain events catalog and same-transaction handlers.
 
 ---
 

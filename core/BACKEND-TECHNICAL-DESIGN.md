@@ -7,7 +7,7 @@
 > **Rule kept:** no technology beyond those named in the source documents. Where this design needs something the docs don't name, it's listed as a gap (Appendix A) and not chosen.
 > **Reference knowledge:** module, interface, seam, adapter, depth and "one adapter = hypothetical seam" come from the repository's `codebase-design` skill. The domain vocabulary and ADR format come from `domain-modeling`. "architecture-patterns" and "api-design-principles" are not installed, so general pattern knowledge stands in for them.
 
-> **Implementation baseline update (14 Dec 2026):** This document now describes **DBOS Transact** as the durable workflow orchestrator, the provisional choice recorded in the [workflow orchestrator benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS uses a shared PostgreSQL system database (`busmora_dbos`) and portable JSON contracts across TypeScript/Python. API business-data ownership and the Python role boundaries remain in force. Production adoption remains **provisional** pending multi-process recovery, workflow upgrades, database load and ambiguous-publish validation. Legacy Temporal references in older task records and research are historical only.
+> **Implementation baseline update (14 Dec 2026):** This document now describes **DBOS Transact** as the durable workflow orchestrator, the provisional choice recorded in the [workflow orchestrator benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS uses the `dbos` schema in the application PostgreSQL database and portable JSON contracts across TypeScript/Python. API business-data ownership and the Python role boundaries remain in force. Production adoption remains **provisional** pending multi-process recovery, workflow upgrades, database load and ambiguous-publish validation. If future tasks mention temporal ignore it and work with DBOS.
 
 ---
 
@@ -44,7 +44,7 @@ These are fixed by [SYSTEM-ARCHITECTURE.md](./SYSTEM-ARCHITECTURE.md). This docu
 | S-5 | **Deterministic publishing** (SYS ADR-005): no LLM after Approval; DBOS `PostReleaseWorkflow` holds until exact dispatch minute; **Composio Managed OAuth (`FACEBOOK_*`)** in `workers-publish`; claim → attempt → publish → read-back. | The publishing module owns the claim and attempt records. The worker executes via Composio. |
 | S-6 | **Process roles:** `api-http`, `api-workflows`, `workers-workflows`, `workers-publish`, `ai-http`, `ai-agent`, `ai-crawl` (+ `web`). | Each app has one entrypoint per role, over shared code. |
 | S-7 | **Data:** PostgreSQL as source of truth, one schema per context. **Drizzle is the single migration toolchain.** Python reads eligibility/provenance views through read-only roles with row-level security. Qdrant and Redis are derived. | Migrations live only in api. Views are the contract with Python. |
-| S-8 | **No message bus.** Audit, usage and notification records are written **in the same transaction** as the change. | In-process domain events with same-transaction handlers. |
+| S-8 | **No message bus for internal domain events.** Audit, usage and notification records are written **in the same transaction** as the change. Workflow starts and signals use DBOS transactional enqueue/send in the same database transaction. | Same-transaction handlers remain in-process. DBOS stores workflow state in the `dbos` schema. |
 | S-9 | **Auth:** Argon2id; 15-minute JWT; rotating refresh token in an HttpOnly cookie; stream cookie for SSE; 60-second asymmetric service JWT for api → ai; least-privilege DBOS system-database credentials per role. | Guards and signers live in a shared `platform/auth` area, not in business modules. |
 | S-10 | **Contracts:** code-first OpenAPI from `@nestjs/swagger`, with `oasdiff` in CI. Pydantic is canonical for DBOS payloads: JSON Schema → TypeScript types + Ajv. FastAPI's OpenAPI generates the api's `ai-http` client. | Versioned artifacts cross API/AI repository boundaries; consumers pin versions and never hand-edit generated code. |
 | S-11 | **Four repositories**: `busmora-web`, `busmora-api`, `busmora-ai`, `busmora-docs`; this design covers API and AI/worker code. | Frontend concerns stop at the published contract. |
@@ -158,10 +158,10 @@ The same dependency rule applies:
 | Area | Provides | Seam (port) | Adapters |
 |---|---|---|---|
 | `platform/db` | Drizzle client, **TransactionManager** (ambient transaction through Node's `AsyncLocalStorage`), schema registry, the single migration history | — (real PostgreSQL in tests) | — |
-| `platform/events` | In-process **domain-event dispatcher**: same-transaction handlers + after-commit hooks | — | — |
+| `platform/events` | In-process **domain-event dispatcher**: same-transaction handlers | — | — |
 | `platform/auth` | Passport JWT strategy, access-token guard, stream-cookie guard, refresh-token rotation service, Argon2id hasher, service-JWT signer, `@CurrentTenant` | — | — |
 | `platform/tenancy` | `TenantContext` (workspace id, user id, trace id) and its propagation | — | — |
-| `platform/dbos` | Workflow enqueue and durable messaging; DBOS workflow-app bootstrap; Ajv validation of portable JSON payloads | `WorkflowGateway` | DBOS client / in-memory recorder |
+| `platform/dbos` | Transactional workflow enqueue and durable messaging; DBOS workflow-app bootstrap; Ajv validation of portable JSON payloads | `WorkflowGateway` | DBOS client / in-memory recorder |
 | `platform/ai-gateway` | Quick reply and Brain retrieval over `ai-http` | `AiGateway` (2 operations) | Generated `ai-http` client + service JWT / fake |
 | `platform/crypto` | KMS envelope encryption (encrypt only, in api) | `CredentialCipher` | Cloud KMS / fake |
 | `platform/storage` | Object storage for uploads; signed URL issuance where api needs it | `BlobStore` | S3-compatible / in-memory |
@@ -183,7 +183,7 @@ The same dependency rule applies:
 |---|---|---|
 | **Contract call** (synchronous, in-process) | A use case needs another context to *do* something inside the current transaction, e.g. `tasks.completeTask` → `deliverables.createDeliverables` + `brain.proposeCandidates` | Only through the target's **contract interface**, injected by its token (e.g. `BRAIN_API`). Interfaces are few and deep. Arguments and returns are **contract types** defined in `contract/`, never domain objects or ORM rows. |
 | **Public event subscription** (same transaction) | A context must *react* to a fact owned by another context: audit, usage, notifications; conversation messages on Task events; conversation appending typed Post references on `PostDrafted` | The handler lives in the **consuming** module and subscribes to the producer's **public event contract** (e.g. `DeliverableCreated.v1`), never its internal domain event. It runs before commit; if it throws, the whole command rolls back. |
-| **After-commit hook** | A side effect outside PostgreSQL: starting or signalling a workflow, re-indexing | Registered by the use case and run only after commit. It must be idempotent: deterministic workflow ids, safe repeated signals. |
+| **Transactional DBOS enqueue** | Starting or signalling a workflow, including indexing work | Use the same PostgreSQL transaction for domain writes and DBOS enqueue/send. Commit makes both visible. |
 | **Shared kernel** | Workspace id, user id, `BusinessTimeZone`, `Platform`, `Dialect`, money/cost units | Defined once in `modules/identity/index.ts` (workspace types) and `platform/tenancy`. Read-only types. |
 
 **Fixed dependency directions** (arrows = "may call the contract interface of / may subscribe to the public events of"):
@@ -344,7 +344,7 @@ busmora-api/
 │       │   │   ├── db/                       # Drizzle client, TransactionManager (ambient transaction)
 │       │   │   │   ├── migrations/           # the ONE migration history (generated SQL, reviewed in PR)
 │       │   │   │   └── roles/                # role, grant and row-level-security definitions for Python read roles
-│       │   │   ├── events/                   # in-process domain-event dispatcher; after-commit hooks
+│       │   │   ├── events/                   # in-process domain-event dispatcher; same-transaction handlers
 │       │   │   ├── dbos/                     # WorkflowGateway port + adapter; worker bootstrap; Ajv payload validation
 │       │   │   ├── ai-gateway/               # AiGateway port + adapter over the generated ai-http client
 │       │   │   ├── crypto/                   # CredentialCipher port + KMS adapter
@@ -466,7 +466,7 @@ busmora-ai/
 | **Repository** (concrete, per aggregate root) | `modules/*/infrastructure/repositories` | Keeps Drizzle out of the domain. One place per aggregate for loading, saving and the mandatory workspace scope. |
 | **Unit of Work (ambient transaction)** | `platform/db` TransactionManager, propagated by `AsyncLocalStorage` | Cross-module same-transaction writes (task completion, audit, usage, notifications) without passing transactions by hand |
 | **Domain events, in-process, same transaction** | `platform/events` + `application/handlers` | Decouples audit, usage, notifications, conversation messages and typed result messages from producers, without a message bus (S-8) |
-| **After-commit hook + deterministic workflow ids** | use cases that start or signal workflows | Workflows start only for committed state. Retries can't create duplicates, because the workflow id equals the Task, Post or index-version id. |
+| **Transactional DBOS enqueue + deterministic workflow IDs** | use cases that start or signal workflows | Domain writes and workflow commands commit together. Stable IDs prevent duplicate workflow starts. |
 | **Ports and adapters (selective)** | `WorkflowGateway`, `AiGateway`, `CredentialCipher`, `BlobStore`, `Mailer`, `RateLimiter`, `Clock`, `Logger`; in ai: `Llm`, `VectorIndex`, `BrainViews`, `Crawler`, `Blob`, `CanvasSink`, `Tracer`; in workers: `PlatformPublisher` | Replace the network in tests. Every port has **two real adapters** (production + test). |
 | **Anti-corruption layer** | `workers/publish/platforms/*`; `platform/ai-gateway` | Meta and X API shapes and the `ai-http` client types never leak into domain types |
 | **Process manager** | Python workflows | Durable sequencing with timers and signals, while rules stay in api |
@@ -487,7 +487,7 @@ busmora-ai/
 |---|---|
 | Event sourcing | Pilot scale; PostgreSQL rows with an audit trail meet the requirements; projections would add drift |
 | CQRS with separate read stores | One database is enough; read queries live in each module's `application/queries` |
-| Message bus or transactional outbox | Excluded at system level (S-8). After-commit hooks + deterministic ids + reconciliation cover external side effects. |
+| Message bus for internal domain events | Same-transaction handlers cover internal reactions (S-8). DBOS transactional enqueue handles workflow commands (BTD-ADR-05). |
 | Generic repository / base CRUD service | Hides aggregate invariants; makes it easy to skip the workspace scope |
 | Repository interfaces (ports) for every repository | One adapter = a hypothetical seam. Tests use real PostgreSQL. |
 | Active Record / ORM entities as domain objects | Couples rules to Drizzle; makes the domain impure |
@@ -514,7 +514,7 @@ Everything in this section is **internal** to its module. Aggregates, value obje
 
 `OnboardingDraft` belongs to identity as initial workspace setup, with `id, workspaceId, version, status: editing|extracting|ready_for_confirmation|confirmed, source: website|manual, crawlId?, fields, fieldProvenance, extractionRevision?, confirmedAt?, confirmationId?`. Extraction may fail/partially complete without losing editable fields; crawl outcome remains separate. `fields: BusinessInformation` requires name, description, one or more offerings, country/serviceArea and conversionRoute `{state: ready|not_ready, routes: [{kind, value}]}`. Ready requires at least one valid route; not_ready is an explicit valid answer. Offering: `{id, name, description, category?, details?, pricing: {model: fixed|starting_from|quote_required|unknown, amount?: decimal-string, currency?: ISO-code}}`. Amount is optional even for fixed/starting_from until known, nonnegative when explicit, and requires currency; quote_required/unknown carry no numeric amount. No zero defaults. Optional website/social/contact/logo/colors/tone/languages/zone are progressive.
 
-Raw crawl observations belong to crawls; structured extraction is untrusted proposed data referenced by the draft. OnboardingWorkflow calls identity-owned platform workflows to merge extraction into the draft with expected version and per-field origin; late extraction cannot overwrite owner-touched fields. Conflicts require inspection. Only explicit confirm of the displayed version emits `OnboardingConfirmed.v1` with immutable approved values/provenance and confirmationId. Brain consumes it in the **same transaction**, activates initial records once, and schedules indexing after commit. Failure rolls back confirmation and activation together. No initial Candidate queue or eligible draft embeddings. Identity never imports Brain internals or calls back into Brain; this event preserves the dependency direction `brain → identity`.
+Raw crawl observations belong to crawls; structured extraction is untrusted proposed data referenced by the draft. OnboardingWorkflow calls identity-owned platform workflows to merge extraction into the draft with expected version and per-field origin; late extraction cannot overwrite owner-touched fields. Conflicts require inspection. Only explicit confirm of the displayed version emits `OnboardingConfirmed.v1` with immutable approved values/provenance and confirmationId. Brain consumes it in the **same transaction**, activates initial records once, and enqueues the indexing workflow in the same transaction. Failure rolls back confirmation and activation together. No initial Candidate queue or eligible draft embeddings. Identity never imports Brain internals or calls back into Brain; this event preserves the dependency direction `brain → identity`.
 
 Events: `UserRegistered`, `EmailVerified`, `AuthIdentityLinked`, `SessionRevoked`, `WorkspaceCreated`, `OnboardingDraftUpdated`, `OnboardingConfirmed`, `BusinessTimeZoneChanged`, `WorkspaceDeletionRequested/Deleted`. Export/delete covers provider links, drafts and source dependencies; credential secrets never appear in export.
 
@@ -578,7 +578,7 @@ Generation uses current eligible context and saved answers; the first significan
 
 ### 6.4.2 Runtime resources and state
 
-`TaskStatus` remains requested/running/awaiting_clarification/completed/partially_completed/failed/cancelled (`awaiting_budget_approval` retired per D-55). Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or clarification pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and after commit signals that Task's `TaskExecutionWorkflow` (`admit` signal, deterministic id `admit:{taskId}:{admissionSeq}`); the workflow then calls `platform.start_task`, which re-checks the slot atomically. A reconciliation workflow (BTD-ADR-05 pattern) re-signals admitted-but-not-running Tasks, and a waiting workflow re-checks on a timer rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
+`TaskStatus` remains requested/running/awaiting_clarification/completed/partially_completed/failed/cancelled (`awaiting_budget_approval` retired per D-55). Requested includes capacity waiting with `waitingReason=capacity`; hard maximum **two running Tasks per Workspace**, independent of conversations, enforced by advisory transaction lock. Paused Tasks release their execution slot; valid clarification returns to requested and must reacquire a slot before running; no over-admission when answers arrive concurrently. **Wake-up on release:** the command that frees a slot (terminal transition or clarification pause) runs `tasks.admitNext(workspaceId)` in the same transaction under the workspace advisory lock: it selects the oldest `requested` Task with `waitingReason=capacity` (FIFO by `requestedAt`), sets `admittedAt`, and sends an `admit` signal to that Task's `TaskExecutionWorkflow` in the same transaction; the workflow then calls `platform.start_task`, which re-checks the slot atomically. DBOS persists admission signals in the transaction (BTD-ADR-05), and a waiting workflow re-checks on a timer rather than waiting forever. Clarification expiry remains seven days. Cancellation stops further internal work and preserves truthful partial results.
 
 `ResourceReservation` records fixed per-task LLM/tool/time ceilings and settled usage per call, including children, concurrency and retries. When a fixed ceiling is reached, execution stops gracefully and returns a clear `partially_completed` result (no owner budget-extension pause). Router/quick replies use a rolling workspace quick-reply quota checked by `api-http` before calling read-only `ai-http`; when the optional Closed Beta feature flag is enabled (`D-73`), heavy tasks also decrement configurable `heavy_task_runs` quota. No tool/task splitting can evade limits.
 
@@ -695,16 +695,16 @@ The storage names `brain_nodes` and `brain_edges` are kept from the product docs
 ### 7.3 Transactions
 - **One command = one transaction**, opened by the use case through `TransactionManager.run()`. Repositories, contract implementations and same-transaction event handlers all join it automatically through the ambient context.
 - **Cross-module writes** happen only by calling other modules' contract interfaces *inside* the same transaction. Example: `CompleteTask` → `DeliverablesApi.createDeliverables` / `PublishingApi.createPosts` / `BrainApi.proposeCandidates`; handlers then append usage, audit, notifications and conversation messages.
-- **After-commit hooks** start or signal workflows, and are idempotent:
+- **Transactional DBOS enqueue and send** start or signal workflows. The domain schemas and `dbos` schema share one PostgreSQL database. Pass the same checked-out `pg` client used by Drizzle to the DBOS transactional API before committing. Queue writes roll back with domain changes. Use deterministic workflow IDs and idempotent domain writes.
 
   | Workflow | Workflow id |
   |---|---|
   | `TaskExecutionWorkflow` | Task id |
-  | `PostReleaseWorkflow` | Post id + schedule revision, one active release per Post |
+  | `PostReleaseWorkflow` | Post id + schedule revision |
   | `DataDeletionWorkflow` / `DataExportWorkflow` | Workspace + request id |
   | `IndexingWorkflow` | item id + version |
 
-  If a hook fails after commit, a scheduled **reconciliation** workflow finds rows whose workflow should exist (e.g. a Task `requested` with no running workflow, or an item whose index version lags) and starts it.
+  T06 verifies the isolated stub path. Business module adoption remains future work. External provider effects still require reconciliation.
 - **Isolation:** the default is read committed. **Advisory transaction locks** keyed by workspace serialise capacity checks and Post claims.
 - **Workflows and steps are idempotent.** Each "platform" step carries the workflow id plus a step sequence number, and the owning module records processed step keys. A DBOS recovery retry therefore re-applies nothing.
 
@@ -761,7 +761,7 @@ The Batch Review and Canvas endpoints close the specified portions of FG-10 in [
 | **Headers** | `Idempotency-Key` required |
 | **Request** | `{ items: [ { postId, version, postVersionId } ] }`: 1 to N items (N = configured maximum, G-16). Duplicate `postId`s are a validation error. |
 | **What "remaining" means** | The client sends exactly the Posts that are still undecided **on the User's screen**, each with the version the User saw. The server never expands "all remaining" by itself, because an Approval must bind to a version the User actually saw. A Post that changed after the screen loaded comes back as `stale_version` instead of being approved unseen. |
-| **Processing** | Each item runs the **same use case as the single command** (`ApprovePost` / `RejectPost`), in **its own transaction**, in request order. One item's failure never rolls back another (the Post is the consistency boundary). Each successful item registers its own after-commit hook (signal to its `PostReleaseWorkflow`) and emits its usual events. Approvals record `channel = bulk`. Each item gets its own audit event, all carrying the request's correlation id. |
+| **Processing** | Each item runs the **same use case as the single command** (`ApprovePost` / `RejectPost`), in **its own transaction**, in request order. One item's failure never rolls back another (the Post is the consistency boundary). Each successful item sends its signal to `PostReleaseWorkflow` in that item’s transaction and emits its usual events. Approvals record `channel = bulk`. Each item gets its own audit event, all carrying the request's correlation id. |
 | **Per-item outcomes** | `approved` · `rejected` · `already_decided` (the same version was already approved or rejected: a safe no-op, so retries stay correct) · `stale_version` · `invalid_transition` · `not_found` (also for another workspace's ids) |
 | **Response** | `200` whenever the request itself is valid: `{ results: [ { postId, outcome, post? } ], counts: { succeeded, failed } }`. `post` is the updated Post summary when it changed. Whole-request failures use the normal envelope: `400` (empty, too many, duplicates), `401`, `429`. |
 | **Idempotency** | The whole result is stored under the key; a retry with the same key returns it. If the process stops before the result is stored, a retry re-runs the items, and those already done return `already_decided`. |
@@ -795,7 +795,7 @@ The Batch Review and Canvas endpoints close the specified portions of FG-10 in [
 
 #### 8.1.4 Domain mutation contracts
 
-The tables in §8.2 are the canonical redesigned command inventory. Generic command rules in §8 apply to **every** row; no endpoint under another context duplicates the operation. Onboarding confirmation, Roadmap activation and output result writes are atomic application commands with audit/events in the same transaction. Workflow start/signal is after commit with deterministic IDs and reconciliation.
+The tables in §8.2 are the canonical redesigned command inventory. Generic command rules in §8 apply to **every** row; no endpoint under another context duplicates the operation. Onboarding confirmation, Roadmap activation and output result writes are atomic application commands with audit/events in the same transaction. Workflow start/signal commands commit with domain state through DBOS transactional APIs and deterministic IDs.
 
 ### 8.2 API and DTO catalogue
 
@@ -819,10 +819,10 @@ Google uses authorization-code OIDC with PKCE S256 and state/nonce. Validate dis
 
 | Endpoint | Input DTO → output DTO; transitions / effects |
 |---|---|
-| `POST /v1/onboarding/drafts` | `{source,websiteUrl?}` → 201 `OnboardingDraft`; validate URL; website schedules bounded OnboardingWorkflow after commit, manual starts editing |
+| `POST /v1/onboarding/drafts` | `{source,websiteUrl?}` → 201 `OnboardingDraft`; validate URL; website enqueues the bounded OnboardingWorkflow in the same transaction, manual starts editing |
 | `GET /v1/onboarding/drafts/current`, `GET /v1/onboarding/drafts/{id}` | → draft fields, provenance, actual crawl outcome/progress and version; never active Brain projection |
 | `PATCH /v1/onboarding/drafts/{id}` | `{version,fields: BusinessInformation patch}` → updated draft/version; editing/extracting/ready_for_confirmation allowed, confirmed rejected; OnboardingDraftUpdated; merge detects owner-field/extraction conflict |
-| `POST /v1/onboarding/drafts/{id}/confirm` | `{version}` → `{draft,confirmationId,workspace,onboardingComplete:true}`; validate five essential groups, atomic confirm + Brain activation; 422 incomplete; stale 409; duplicate key returns original; OnboardingConfirmed/OnboardingKnowledgeActivated; indexing after commit |
+| `POST /v1/onboarding/drafts/{id}/confirm` | `{version}` → `{draft,confirmationId,workspace,onboardingComplete:true}`; validate five essential groups, atomic confirm + Brain activation; 422 incomplete; stale 409; duplicate key returns original; OnboardingConfirmed/OnboardingKnowledgeActivated; indexing workflow enqueued in the same transaction |
 | `GET/PATCH /v1/workspace` | read or `{version,country?,currency?,businessTimeZone?,uiLanguage?,conversationLanguage?,contentLanguage?,reduceMotion?}` (`ar\|en` only per D-07) → settings; explicit IANA validation, no moving approved Posts; WorkspaceSettingsChanged/BusinessTimeZoneChanged |
 
 #### Conversations, Tasks and Roadmap (`conversation` / `tasks`)
@@ -833,7 +833,7 @@ Google uses authorization-code OIDC with PKCE S256 and state/nonce. Validate dis
 | `GET /v1/conversations/{id}`, `GET/POST /v1/conversations/{id}/messages` / conversation | cursor history or `{message,attachmentRefs?,contentLanguage?,revisionTarget?}` → persisted message + quick reply or authorized Task reference; input/output message DTO discriminator synchronized; TaskRequested only for substantive work |
 | `GET /v1/conversations/{id}/tasks` / conversation adapter + tasks contract | conversation validates its parent and calls `TasksApi.listForConversation`; validated workspace/conversation relationship → cursor TaskSummary list with origin and status; no unrelated Tasks |
 | `GET /v1/tasks/{id}`, `/canvas` / tasks | status/usage/result refs and `AgentCanvas` side-panel snapshot; completed summary survives Redis expiry |
-| `POST /v1/tasks/{id}/clarifications/{clarificationId}/answer` / tasks | `{version,formVersion,answers}` → Task; only open unexpired `ClarificationCard`, resume returns to requested with capacity waiting reason until a slot is reacquired; ClarificationAnswered; signal after commit |
+| `POST /v1/tasks/{id}/clarifications/{clarificationId}/answer` / tasks | `{version,formVersion,answers}` → Task; only open unexpired `ClarificationCard`, resume returns to requested with capacity waiting reason until a slot is reacquired; ClarificationAnswered; DBOS signal sent in the same transaction |
 | `POST /v1/tasks/{id}/cancel` / tasks | `{version}` → truthful Task/partial refs; requested/running/paused allowed; terminal safe no-op or conflict; TaskCancelled; no reverse external effect |
 | `POST /v1/roadmap/drafts` / tasks | `{goal?}` → 201 RoadmapDraft with reusable context; no active-plan replacement |
 | `GET /v1/roadmap/drafts`, `GET /v1/roadmap/drafts/{id}` / tasks | saved drafts + adaptive questions/answers/currentQuestionId/version |
@@ -959,7 +959,7 @@ No HTTP response caching or query caching in api: not required, and it would com
 | Tasks, onboarding, publishing, indexing, data export/deletion and workspace deletion | Workflows (S-2) |
 | Retention sweep (unreferenced raw research data after 7 days; expired idempotency keys) | DBOS scheduled workflow → maintenance workflow → platform workflows/steps |
 | Closing abandoned Batch Review Sessions (§8.1.2) | Same maintenance schedule → `publishing` workflow |
-| Reconciliation (workflows that should exist after a failed after-commit hook; lagging index versions) | DBOS scheduled workflow → maintenance workflow |
+| Workflow command delivery and recovery | Transactional DBOS enqueue and send; maintenance workflows handle domain-specific repairs such as lagging index versions |
 | Capacity queue | When a running Task ends, `tasks` signals the oldest queued Task's workflow. Each waiting workflow also re-checks on a durable timer as a fallback. |
 
 ### 9.7 Real-time
@@ -968,7 +968,7 @@ No HTTP response caching or query caching in api: not required, and it would com
 - `platform/streams` in api-http reads them, replays from `Last-Event-ID` (or `after`), sends heartbeats, and sends **reset** when replay is impossible.
 - After a reset, the client redraws from `GET /v1/tasks/{id}/canvas`, which reads the per-Task Canvas state hash written atomically with the stream, then resumes the stream from the snapshot's position (§8.1.3).
 - Task-status chat messages are persisted by the `conversation` module (event handlers) and fetched by the frontend through queries.
-- **Ready for the Workspace Event Shell later:** UI events would be emitted by api event handlers into a per-workspace stream. The handler slot already exists (same-transaction handlers + after-commit hook).
+- **Ready for the Workspace Event Shell later:** UI events would be emitted by api event handlers into a per-workspace stream. The handler slot already exists (same-transaction handlers + transactional DBOS enqueue/send).
 
 ### 9.8 Tenancy and security rules repeated in code
 - `workspaceId` is mandatory in every repository method, every workflow/step input, every Qdrant filter, every object key prefix and every Redis key.
@@ -1000,7 +1000,7 @@ Test frameworks are still open (OD-12). This strategy is framework-neutral. Foll
 | Layer / target | What is tested | How | Dependencies |
 |---|---|---|---|
 | **api · domain** | Aggregates, value objects, policies: Post state machine, claim rules, Knowledge lifecycle, capacity, expiry, rotation policy | Pure in-process unit tests, table-driven over every allowed and forbidden transition | none (in-process) |
-| **api · application** | Use cases and contract implementations through their public interfaces: transactions, cross-module writes, same-transaction handlers, after-commit hooks, idempotency, workspace scoping | Integration tests against **real PostgreSQL** (Docker Compose), with **fake adapters** for ports: DBOS recorder, fake AI gateway, fake KMS, in-memory blob, fixed clock | local-substitutable (PostgreSQL); fakes for remote ones |
+| **api · application** | Use cases and contract implementations through their public interfaces: transactions, cross-module writes, same-transaction handlers, transactional DBOS enqueue, idempotency, workspace scoping | Integration tests against **real PostgreSQL** (Docker Compose), with **fake adapters** for ports: DBOS recorder, fake AI gateway, fake KMS, in-memory blob, fixed clock | local-substitutable (PostgreSQL); fakes for remote ones |
 | **api · HTTP interface** | Routing, validation, error envelope, status codes, pagination, idempotency header, version conflicts, auth guards, cookie rules, SSE replay and reset (including `after`). Bulk approve/reject with mixed outcomes (one stale, one invalid, one already decided) and a retry under the same key. Review sessions: start closes an open one, end is idempotent, the sweep closes idle ones at last activity. Canvas snapshot from the live hash and from the durable fallback. | End-to-end tests booting the api-http app on a test database, with fake ports | as above + Redis |
 | **api · workflows** | Each platform workflow/step contract (input validated by Ajv), idempotent re-execution, mapping of domain errors to non-retryable failures | DBOS TS SDK test harness invoking workflows and steps | as above |
 | **api · architecture** | Dependency rule (§2.3), module import boundaries (only `contract/` is importable across modules), no `domain` → framework imports | Static import-graph check in CI (tooling open; Appendix A) | none |
@@ -1081,7 +1081,7 @@ Evaluation follows PRD §10: held-out contrast cases across **Arabic and English
 | 2 | **Locate the owning module** | §3.1 | Publishing owns Posts → `modules/publishing`. If two modules seem to own it, stop and resolve ownership before coding. |
 | 3 | **Model the rule in the domain** | `publishing/domain` | Add `Post.reschedule(newTime, now)`: allowed from `expired` or an overdue-held state after any uncertain outcome is reconciled, `newTime` must be in the future. Effect: status → `pending_approval`, emits `PostRescheduled` (add it to domain/events.md). Extend `PostTransitionPolicy`. |
 | 4 | **Unit-test the domain** | `test/domain/publishing` | Table-driven: allowed from expired/eligible held states; reject unresolved uncertainty and forbidden states; past time rejected; event emitted. |
-| 5 | **Write the use case** | `publishing/application/commands/reschedule-post.command.ts` | Load the Post (workspace-scoped) → call `reschedule` → save with optimistic version → register an after-commit hook to start a new `PostReleaseWorkflow` (deterministic id per Post + schedule revision). |
+| 5 | **Write the use case** | `publishing/application/commands/reschedule-post.command.ts` | Load the Post (workspace-scoped) → call `reschedule` → save with optimistic version → enqueue a new `PostReleaseWorkflow` in the same transaction (deterministic id per Post + schedule revision). |
 | 6 | **Expose and consume through the contract** | `publishing/contract/publishing.events.ts`; consuming modules' `application/handlers` | Map the internal `PostRescheduled` event to a new public `PostRescheduled.v1` contract. Adding an event is additive, so no existing consumer changes. `audit` subscribes to `PostRescheduled.v1` and appends an Audit Event; `notifications` needs nothing. No other module imports anything new from `publishing` except this public event. |
 | 7 | **Persistence** | `publishing/infrastructure` | If new columns are needed (e.g. `schedule_revision`), add them to the module's Drizzle schema, generate the migration into `platform/db/migrations`, and review the SQL. Expand-only. |
 | 8 | **Contract first (API)** | `publishing/interface/http` | Add the `RescheduleRequest` DTO (`{version,postVersionId,scheduledTime:{instant,zone,latenessAllowanceMinutes}}`, validated) and the response DTO. Add `POST /v1/posts/{id}/reschedule` with the `Idempotency-Key` requirement and error codes (`INVALID_TRANSITION`, `STALE_VERSION`). **Merge this signature PR first.** CI regenerates `openapi.json` and `oasdiff` confirms it is additive. |
@@ -1089,7 +1089,7 @@ Evaluation follows PRD §10: held-out contrast cases across **Arabic and English
 | 10 | **Workflow change (if any)** | `workers/workflows/post_release.py` | Reuse the existing workflow with the new Scheduled Time. If its logic changes, guard the change with a DBOS application version and add a recovery test from a recorded workflow. |
 | 11 | **Workflow/step change (if any)** | `publishing/interface/workflows` | `platform.claim_post` already checks state and version, so nothing changes. Any new step must be idempotent per (workflow id, step). |
 | 12 | **AI involvement (if the feature needs it)** | `ai/domain` + `ai/application` + `ai/entrypoints/workflows` | Add the use case behind a port, register the workflow on the right queue, emit Canvas signals only through `CanvasSink`, version any prompt. (Not needed for this example.) |
-| 13 | **Tests at each interface** | `test/integration`, `test/http`, `workers/tests/workflows` | Use case against PostgreSQL with a fake `WorkflowGateway` (assert the start was requested after commit). HTTP test for 200/409/422 + idempotent replay. Workflow time-skipping test for release at the new time. |
+| 13 | **Tests at each interface** | `test/integration`, `test/http`, `workers/tests/workflows` | Use case against PostgreSQL with a fake `WorkflowGateway` (assert domain and DBOS command persistence/rollback together). HTTP test for 200/409/422 + idempotent replay. Workflow time-skipping test for release at the new time. |
 | 14 | **Frontend handoff** | published `openapi.json` | Tag the contract version. The frontend regenerates types and adds the Batch Review action. |
 | 15 | **Docs** | `docs/adr` only if an internal decision changed | Most features need no ADR. Update domain/events.md and the glossary when the language changes. |
 
@@ -1125,21 +1125,17 @@ Format: the `domain-modeling` skill's ADR format (title; context, decision, why;
 
 ### BTD-ADR-04 — In-process domain events with same-transaction handlers
 - **Context:** there is no message bus (SYS §3.5). Audit, usage and notifications must be written with the change.
-- **Decision:** aggregates collect events; the unit of work dispatches them before commit to handlers in consuming modules. External effects use after-commit hooks.
+- **Decision:** aggregates collect events; the unit of work dispatches them before commit to handlers in consuming modules. Workflow commands are enqueued through the same PostgreSQL transaction (BTD-ADR-05).
 - **Considered:**
-  - transactional outbox + relay: excluded at system level;
+  - moving internal handlers onto an asynchronous outbox: rejected because their writes must commit with the domain change; workflow commands use transactional DBOS enqueue;
   - a third-party event-emitter package: not in the stack, and it would hide transaction semantics.
 - **Consequences:** handler failures roll back the command, which is the desired atomicity. Handlers must be fast and must not call external systems.
 
-### BTD-ADR-05 — Commit-then-start with deterministic workflow ids + reconciliation
-- **Context:** starting a workflow can't join a PostgreSQL transaction.
-- **Decision:**
-  - Start or signal workflows in after-commit hooks, using deterministic ids (`task-{id}`, `post-{id}-{scheduleRevision}`, `index-{id}-{version}`), so a duplicate start is a no-op.
-  - A scheduled reconciliation workflow repairs rows whose workflow is missing.
-- **Considered:**
-  - start-then-commit: an orphan workflow if the commit fails;
-  - an outbox: excluded.
-- **Consequences:** a short window where a committed Task has no workflow. Reconciliation closes it, and the user sees "starting".
+### BTD-ADR-05 — Transactional DBOS enqueue in the application database
+- **Decision:** keep DBOS tables in the `dbos` schema of the application database. Use `enqueuePortableInTransaction` and `sendInTransaction` with the same open `pg` transaction as domain writes. Commit or rollback both together. No custom outbox or dispatch cron is required for these commands.
+- **Permissions:** retain separate DBOS role credentials and restrict Python to its authorized schemas and read views. Run DBOS schema migrations with a migration role before starting workers.
+- **Consequences:** enqueue failure rolls back the command. Workers run after commit. Stable workflow IDs and idempotent domain writes remain necessary. External provider effects require their own reconciliation.
+- **Cutover:** drain or migrate in-flight workflows from the former `busmora_dbos` database before switching all roles. Preserve old history until retention requirements are met. Drain pending outbox commands before the contract migration. Do not drop the old database automatically.
 
 ### BTD-ADR-06 — Workspace scope as an explicit repository parameter (api); row-level security for Python roles
 - **Context:** tenant isolation must hold in every store (G2).

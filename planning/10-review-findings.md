@@ -5,7 +5,7 @@
 
 ## I.1 Review basis
 
-Earlier reviews used a manual-effort capacity model, Meta App Review API prerequisites, late formal quality checkpoints and external administrative prerequisites. The approved execution strategy replaces those premises with 3×–5× AI-assisted engineering, **Composio Managed OAuth (`FACEBOOK_*`)** with **Temporal exact-minute holds (`D-49`, `D-54`)**, weekly staging/dogfooding and continuous tests. All 99 tasks and the 16-week commitment remain.
+Earlier reviews used a manual-effort capacity model, Meta App Review API prerequisites, late formal quality checkpoints and external administrative prerequisites. The approved execution strategy replaces those premises with 3×–5× AI-assisted engineering, **Composio Managed OAuth (`FACEBOOK_*`)** with **DBOS exact-minute holds (`D-49`, `D-54`)**, weekly staging/dogfooding and continuous tests. All 99 tasks and the 16-week commitment remain.
 
 Historical reviewer output is superseded for current planning decisions. The reports in [report/](../report/consolidated_review_report.md) retain finding IDs and explain the resolutions.
 
@@ -16,7 +16,7 @@ Historical reviewer output is superseded for current planning decisions. The rep
 | B1 — Capacity and fixed schedule | 1,950 manual-equivalent hours become 390–650 human hours; explicit DoD, human-review and repair allowances; continuously evaluated gates | Files 01, 02, 07, 11 |
 | B2 — Final repaired build regression | Per-change/weekly tests; Week-16 discoveries enter repair; T98 reruns all 57 scenarios after the final merge and T63 verifies the same build | Files 06, 07, 11 |
 | B3 — Value and Brain validation timing | Weekly staging and dogfooding begin in Week 1; comparative model/context experiments start early and continue on the implemented Brain; T93 consolidates results | Files 02, 04, 06, 11 |
-| B4 — Architecture and open decisions | Existing topology retained; Composio Managed OAuth (`FACEBOOK_*`) + Temporal hold replaces both Meta App Review and browser publishing; guarded `/admin/*` Web UI replaces CLI-only scripts; all DR-1–DR-13 & D-71–D-74 recorded | Files 09, 11 |
+| B4 — Architecture and open decisions | Existing topology retained; Composio Managed OAuth (`FACEBOOK_*`) + DBOS hold replaces both Meta App Review and browser publishing; guarded `/admin/*` Web UI replaces CLI-only scripts; all DR-1–DR-13 & D-71–D-74 recorded | Files 09, 11 |
 
 ## I.3 Major resolutions
 
@@ -40,4 +40,4 @@ The project owner confirms the 3×–5× multiplier is benchmarked and the full 
 
 ## I.6 Final contract hardening
 
-The [final readiness report](../report/final-readiness-and-execution-clearance.md) records the repository-scaffolding clearance. File 11 and the owning tasks now explicitly cover Composio Managed OAuth safety, Temporal exact-minute hold (`D-49`), durable dispatch/reconciliation boundaries, lazy dashboard `Reconnect`, immutable approved media, guarded Admin Web UI (`/admin/*`), Langfuse-only AI tracing (`D-33`), progressive provisioning and Week-1 staging evidence. These are refinements to existing work, not extra tasks or scope reductions.
+The [final readiness report](../report/final-readiness-and-execution-clearance.md) records the repository-scaffolding clearance. File 11 and the owning tasks now explicitly cover Composio Managed OAuth safety, DBOS exact-minute hold (`D-49`), durable dispatch/reconciliation boundaries, lazy dashboard `Reconnect`, immutable approved media, guarded Admin Web UI (`/admin/*`), Langfuse-only AI tracing (`D-33`), progressive provisioning and Week-1 staging evidence. These are refinements to existing work, not extra tasks or scope reductions.

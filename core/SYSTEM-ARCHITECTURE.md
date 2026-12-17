@@ -6,7 +6,7 @@
 > **Authority:** PRD v2.0 (30 October 2026) governs product scope and release gates. Existing engineering choices are retained where compatible; older-source conflicts are recorded in §9.5. Design coverage is not implementation or release evidence.
 > **Source aliases:** SYS means this document; BACKEND/BTD and FTD mean the linked technical designs. D/DR = [decision registry](../strategy/decision-registry.md); 01 = historical constraints; 04 = historical architecture decision (both available through [Git history](../README.md#historical-research)); EVAL = [evaluation](../strategy/evaluation.md); BM = [business model](../strategy/business-model-value-proposition.md); MVP = [release scope](../strategy/mvp-definition.md). Historical TA references have been replaced with current design sections.
 
-> **Implementation baseline update (14 Dec 2026):** This document now describes **DBOS Transact** as the durable workflow orchestrator, the provisional choice recorded in [Workflow Orchestrator Benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS checkpoint state lives in a shared PostgreSQL system database (`busmora_dbos`), and portable JSON contracts carry payloads between TypeScript and Python. Preserve the API as the only business-data writer and the existing worker ownership boundaries. Production adoption remains **provisional** until multi-process recovery, workflow code upgrades, database load and ambiguous publishing outcomes are validated. Legacy Temporal references in older task records and research are historical only; they do not describe the current runtime.
+> **Implementation baseline update (14 Dec 2026):** This document now describes **DBOS Transact** as the durable workflow orchestrator, the provisional choice recorded in [Workflow Orchestrator Benchmark](../Vault/02%20-%20Tasks/P1/E01/T01-Backend%20runs%20locally%20with%20automated%20checks/benchmark.md). DBOS checkpoint state lives in the `dbos` schema in the application PostgreSQL database, and portable JSON contracts carry payloads between TypeScript and Python. Preserve the API as the only business-data writer and the existing worker ownership boundaries. Production adoption remains **provisional** until multi-process recovery, workflow code upgrades, database load and ambiguous publishing outcomes are validated. If future tasks mention temporal ignore it and work with DBOS.
 
 ---
 
@@ -356,7 +356,7 @@ stateDiagram-v2
   requested --> cancelled
   running --> cancelled
 ```
-Capacity admission is a durable wait, not polling: a Task that cannot get a slot stays `requested` with `waitingReason=capacity`, and its `TaskExecutionWorkflow` waits for an `admit` signal. Whenever a slot is released (terminal state or clarification pause), the same API transaction that frees it picks the oldest `requested` Task of that Workspace (FIFO by `requestedAt`) under the workspace advisory lock, marks it admitted, and signals its workflow after commit with a deterministic signal id. A periodic reconciliation workflow re-signals admitted-but-not-running Tasks, so a lost signal cannot strand a Task (BACKEND §6.4.2). (`awaiting_budget_approval` is retired per D-55; fixed per-task LLM/tool/time ceilings stop gracefully with `partially_completed`.)
+Capacity admission is a durable wait, not polling: a Task that cannot get a slot stays `requested` with `waitingReason=capacity`, and its `TaskExecutionWorkflow` waits for an `admit` signal. Whenever a slot is released (terminal state or clarification pause), the same API transaction that frees it picks the oldest `requested` Task of that Workspace (FIFO by `requestedAt`) under the workspace advisory lock, marks it admitted, and sends its workflow signal in the same transaction with a deterministic signal id (BACKEND §6.4.2 and BTD-ADR-05). (`awaiting_budget_approval` is retired per D-55; fixed per-task LLM/tool/time ceilings stop gracefully with `partially_completed`.)
 
 Public `AgentCanvas` side panel maps requested to recorded planned stages, running (including recoverable retries) to active/Processing, clarification waits to awaiting_input, real holds to held, and final logical outcomes to completed/partial/error/cancelled. Partial results explicitly label completed versus ceiling-stopped work; no synthesized attempt graph or React Flow node diagram inside chat (`D-17`). Selection is Conversation → related Tasks → selected Task; only actual stage/source/draft records appear. Changing conversation does not cancel other Tasks.
 
@@ -445,7 +445,7 @@ Reconnect revalidates authority but never releases overdue or uncertain work aut
 
 ### 3.5 Public events and module boundaries
 
-Public envelope is `{eventId,workspaceId,actor,subjectId,subjectVersion,occurredAt,correlationId,payload}`; events are versioned `.v1`, contain minimal safe references, and map from internal domain events. The API writes audit, usage, notification and relevant conversation messages in the same transaction; no message bus. External workflow/index signals occur after commit, with deterministic IDs and reconciliation.
+Public envelope is `{eventId,workspaceId,actor,subjectId,subjectVersion,occurredAt,correlationId,payload}`; events are versioned `.v1`, contain minimal safe references, and map from internal domain events. The API writes audit, usage, notification and relevant conversation messages in the same transaction; no internal message bus. Workflow starts and signals use DBOS transactional APIs in the same PostgreSQL transaction as domain writes. The `dbos` schema shares the application database. Requests return after commit. T06 verifies the isolated stub path; business module adoption remains future work (BTD-ADR-05).
 
 | Owner | Events and consumers |
 |---|---|
@@ -489,9 +489,9 @@ sequenceDiagram
   Owner->>Web: Run eligible step
   Web->>API: run with plan/step versions and idempotency key
   API->>API: Check dependencies/authority and allocate Task and conversation
-  API->>DBOS: Start durable workflow after commit
+  API->>DBOS: Enqueue in the same transaction as Task
+  API-->>Web: Accepted / requested / waiting for capacity
   DBOS->>API: Atomic admission, at most two running Tasks
-  API-->>Web: Running or requested/waiting for capacity
   DBOS->>API: Complete typed result
   API->>Outputs: Create documents and/or Posts atomically
   API-->>Web: Stable result refs and execution evidence
@@ -590,8 +590,8 @@ flowchart LR
 | Deployable | Role | Responsibilities |
 |---|---|---|
 | `busmora-web` | `web` | Serves the frontend (§5) |
-| `busmora-api` (NestJS) | `api-http` | Public REST API; user auth (Argon2id, JWT, refresh rotation); rate limiting; OAuth consent callbacks + KMS encryption; uploads; SSE gateway reading Redis Streams; DBOS client (enqueues workflows and sends durable messages); internal HTTP client to `ai-http` |
-| | `api-workflows` | **DBOS TypeScript workflow app** hosting the "platform" workflows and steps: persist task progress and results, open and cancel Clarifications, save intake drafts, activate confirmed context and persist AI proposals, claim and record Post publishing, write audit, usage and notification rows |
+| `busmora-api` (NestJS) | `api-http` | Public REST API; user auth (Argon2id, JWT, refresh rotation); rate limiting; OAuth consent callbacks + KMS encryption; uploads; SSE gateway reading Redis Streams; atomic domain and DBOS workflow writes; internal HTTP client to `ai-http` |
+| | `api-workflows` | **DBOS TypeScript workflow app** hosting "platform" workflows and steps: persist task progress and results, open and cancel Clarifications, save intake drafts, activate confirmed context and persist AI proposals, claim and record Post publishing, write audit, usage and notification rows |
 | `busmora-workers` (Python) | `workers-workflows` | Workflow definitions: `TaskExecutionWorkflow`, `OnboardingWorkflow`, `PostReleaseWorkflow` (one active release per Post; ID includes schedule revision), `IndexingWorkflow`, `DataDeletionWorkflow`, `DataExportWorkflow`, `WorkspaceDeletionWorkflow`. Sequencing only; no domain rules. |
 | | `workers-publish` | **Composio Managed OAuth** publishing (`FACEBOOK_GET_USER_PAGES`, `FACEBOOK_CREATE_POST`, single-image support in Phase 2; `publish_instagram`, `publish_x` prepared for Phase 3); KMS decryption in memory; idempotent dispatch after DBOS `PostReleaseWorkflow` holds until the exact dispatch minute; read-back verification. **No database access.** |
 | `busmora-ai` (Python) | `ai-http` | **Internal-only** FastAPI: Router, quick replies, inline `Ask Director` (Brain + lightweight web search, no subagents), and Hybrid Brain retrieval (PostgreSQL full read by default; Qdrant + 1–2 hops at scale). **Never writes domain data.** |

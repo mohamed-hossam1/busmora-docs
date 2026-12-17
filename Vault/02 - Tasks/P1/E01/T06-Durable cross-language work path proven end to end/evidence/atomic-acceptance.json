@@ -1,0 +1,32 @@
+{
+  "acknowledgement_ms": [
+    60.29,
+    48.74,
+    41.07,
+    23.51,
+    32.95
+  ],
+  "event_delivery_ms": [
+    37,
+    109,
+    83,
+    44,
+    28,
+    90,
+    57,
+    23,
+    22,
+    85,
+    52
+  ],
+  "cases": [
+    "real asymmetric JWT synchronous call and invalid HTTP boundaries",
+    "Atomic enqueue with workers offline and recovery after restart",
+    "succeed: completion, ordered live SSE, reconnect replay, MAXLEN reset",
+    "fail: completion, ordered live SSE, reconnect replay, MAXLEN reset",
+    "kill-ai-agent: completion, ordered live SSE, reconnect replay, MAXLEN reset",
+    "kill-workers-workflows: completion, ordered live SSE, reconnect replay, MAXLEN reset",
+    "SIGKILL before commit: domain and workflow agree",
+    "SIGKILL after commit: domain and workflow agree"
+  ]
+}
